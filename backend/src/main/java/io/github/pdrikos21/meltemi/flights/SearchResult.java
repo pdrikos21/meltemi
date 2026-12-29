@@ -1,0 +1,19 @@
+package io.github.pdrikos21.meltemi.flights;
+
+import java.time.LocalDateTime;
+
+/**
+ * A flight that a passenger can book.
+ *
+ * @param departure local time at the origin
+ * @param arrival   local time at the destination
+ */
+record SearchResult(String code, Airport origin, Airport destination, LocalDateTime departure, LocalDateTime arrival,
+        int durationMinutes, long priceCents, int availableSeats) {
+
+    static SearchResult of(FlightSummary summary) {
+        FlightView flight = FlightView.of(summary);
+        return new SearchResult(flight.code(), flight.origin(), flight.destination(), flight.departure(),
+                flight.arrival(), flight.durationMinutes(), flight.priceCents(), flight.availableSeats());
+    }
+}

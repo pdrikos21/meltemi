@@ -2,6 +2,7 @@ import type { Account } from "../api";
 import { ButtonLink } from "../components/Button";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
+import { Search } from "./Search";
 
 export function Home({ account }: { account: Account | null }) {
   if (!account) {
@@ -20,19 +21,16 @@ export function Home({ account }: { account: Account | null }) {
       </Page>
     );
   }
+  if (account.role === "PASSENGER") return <Search account={account} />;
   return (
     <Page title={`Welcome, ${account.fullName}`}>
       <Notice />
-      {account.role === "ADMIN" ? (
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink to="/admin/flights">Manage flights</ButtonLink>
-          <ButtonLink to="/admin/users/new" secondary>
-            Add administrator
-          </ButtonLink>
-        </div>
-      ) : (
-        <p>Flight search is not open yet.</p>
-      )}
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink to="/admin/flights">Manage flights</ButtonLink>
+        <ButtonLink to="/admin/users/new" secondary>
+          Add administrator
+        </ButtonLink>
+      </div>
     </Page>
   );
 }

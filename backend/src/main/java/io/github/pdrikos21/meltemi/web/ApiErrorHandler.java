@@ -8,8 +8,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Turns the exceptions of every controller into the same kind of response. */
 @RestControllerAdvice
@@ -32,6 +34,20 @@ class ApiErrorHandler {
     @ExceptionHandler
     ResponseEntity<ApiError> onUnreadableBody(HttpMessageNotReadableException e) {
         return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", List.of()));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ApiError> onMissingParameter(MissingServletRequestParameterException e) {
+        return wrongParameter(e.getParameterName());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ApiError> onWrongParameter(MethodArgumentTypeMismatchException e) {
+        return wrongParameter(e.getName());
+    }
+
+    private static ResponseEntity<ApiError> wrongParameter(String name) {
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", List.of(name)));
     }
 
     @ExceptionHandler

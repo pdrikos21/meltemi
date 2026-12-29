@@ -116,9 +116,15 @@ export type Flight = {
   bookedSeats: number;
 };
 
+/** What a passenger sees of a flight. */
+export type SearchResult = Omit<Flight, "heldSeats" | "bookedSeats">;
+export type FlightSearch = { from: string; to: string; date: string };
+
 export type NewFlight = Pick<Flight, "origin" | "destination" | "departure" | "durationMinutes" | "priceCents">;
 
 export const fetchAirports = (signal?: AbortSignal) => get<Airport[]>("/airports", signal);
+export const searchFlights = (search: FlightSearch, signal?: AbortSignal) =>
+  get<SearchResult[]>(`/flights?${new URLSearchParams(search)}`, signal);
 export const fetchTimetable = (signal?: AbortSignal) => get<Flight[]>("/admin/flights", signal);
 export const createFlight = (flight: NewFlight) => post<Flight>("/admin/flights", flight);
 export const changePrice = (code: string, priceCents: number) =>

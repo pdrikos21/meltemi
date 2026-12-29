@@ -246,16 +246,18 @@ const sold = {
   bookedSeats: 2,
 };
 
+const airports = {
+  status: 200,
+  body: [
+    { code: "ATH", city: "Athens" },
+    { code: "SKG", city: "Thessaloniki" },
+    { code: "LHR", city: "London" },
+  ],
+};
+
 function signInAdmin() {
   answers["GET /auth/me"] = { status: 200, body: admin };
-  answers["GET /airports"] = {
-    status: 200,
-    body: [
-      { code: "ATH", city: "Athens" },
-      { code: "SKG", city: "Thessaloniki" },
-      { code: "LHR", city: "London" },
-    ],
-  };
+  answers["GET /airports"] = airports;
 }
 
 test("an administrator changes a price, and sees which flights are fixed", async () => {
@@ -353,4 +355,47 @@ test("an ended session leads to sign in", async () => {
   answers["GET /admin/flights"] = { status: 401, body: { code: "NOT_SIGNED_IN", fields: [] } };
   open("/admin/flights");
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+});
+
+test("a passenger searches and moves to the next day", async () => {
+  const { heldSeats: _held, bookedSeats: _booked, ...result } = flight;
+  answers["GET /auth/me"] = { status: 200, body: maria };
+  answers["GET /airports"] = airports;
+  answers["GET /flights?from=ATH&to=SKG&date=2099-08-13"] = { status: 200, body: [] };
+  answers["GET /flights?from=ATH&to=SKG&date=2099-08-14"] = {
+    status: 200,
+    body: [result, { ...result, code: "AT27081315", availableSeats: 1 }],
+  };
+  const user = open("/");
+
+  await screen.findAllByRole("option", { name: "Athens (ATH)" });
+  await user.click(screen.getByRole("button", { name: "Search flights" }));
+  expect(await screen.findAllByText("Choose an airport.")).toHaveLength(2);
+
+  await user.selectOptions(screen.getByLabelText("From"), "ATH");
+  await user.selectOptions(screen.getByLabelText("To"), "SKG");
+  await user.clear(screen.getByLabelText("Date"));
+  await user.type(screen.getByLabelText("Date"), "2099-08-13");
+  await user.click(screen.getByRole("button", { name: "Search flights" }));
+  expect(await screen.findByText(/No flights with free seats/)).toBeTruthy();
+
+  await user.click(screen.getByRole("link", { name: "Next day" }));
+  expect(await screen.findByText("AT27081310")).toBeTruthy();
+  expect(screen.getByText("220 seats free")).toBeTruthy();
+  expect(screen.getByText("Last seat")).toBeTruthy();
+  expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2099-08-14");
+});
+
+test("a search from a link works, and can be tried again", async () => {
+  answers["GET /auth/me"] = { status: 200, body: maria };
+  answers["GET /airports"] = airports;
+  answers["GET /flights?from=ATH&to=LHR&date=2099-08-13"] = [
+    { status: 500 },
+    { status: 200, body: [{ ...sold, availableSeats: 217 }] },
+  ];
+  const user = open("/?from=ATH&to=LHR&date=2099-08-13");
+
+  expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("217 seats free")).toBeTruthy();
 });

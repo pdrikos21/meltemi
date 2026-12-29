@@ -2,6 +2,11 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A day belongs to the airport of departure
+
+Flights are stored as exact moments, and a search for a date covers midnight to midnight at the origin.
+With UTC days, a flight that leaves Athens at 01:00 would appear under the previous date.
+
 ## Attempts are counted before the password is checked
 
 Counting only the failures afterwards would let a hundred simultaneous guesses pass before the first one is counted.

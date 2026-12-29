@@ -14,6 +14,19 @@ export const dayOf = (localTime: string) => localTime.slice(0, 10);
 export const timeOf = (localTime: string) => localTime.slice(11, 16);
 export const formatDay = (day: string) => DAY.format(new Date(`${day}T00:00:00Z`));
 
+/** The date that the calendar of this device shows, moved by some days. */
+export function localDay(offset: number, now = new Date()): string {
+  return addDays(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, offset);
+}
+
+export function addDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+const pad = (part: number) => String(part).padStart(2, "0");
+
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

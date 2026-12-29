@@ -4,11 +4,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.bson.Document;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -21,31 +18,21 @@ import io.github.pdrikos21.meltemi.web.ApiException;
 @Service
 class TimetableService {
 
-    /** Replaces the list of seats with three numbers. */
-    private static final String COUNT_SEATS = """
-            { "$project": {
-                "code": 1, "origin": 1, "destination": 1, "departureAt": 1, "durationMinutes": 1, "priceCents": 1,
-                "availableSeats": { "$size": { "$filter": {
-                    "input": "$seats", "cond": { "$eq": ["$$this.state", "AVAILABLE"] } } } },
-                "heldSeats": { "$size": { "$filter": {
-                    "input": "$seats", "cond": { "$eq": ["$$this.state", "HELD"] } } } },
-                "bookedSeats": { "$size": { "$filter": {
-                    "input": "$seats", "cond": { "$eq": ["$$this.state", "BOOKED"] } } } }
-            } }""";
-
     private final MongoTemplate mongo;
     private final FlightRepository flights;
+    private final FlightSummaries summaries;
     private final Clock clock;
 
-    TimetableService(MongoTemplate mongo, FlightRepository flights, Clock clock) {
+    TimetableService(MongoTemplate mongo, FlightRepository flights, FlightSummaries summaries, Clock clock) {
         this.mongo = mongo;
         this.flights = flights;
+        this.summaries = summaries;
         this.clock = clock;
     }
 
     /** Flights that have not departed, the next one first. */
     List<FlightSummary> upcoming() {
-        return summaries(Criteria.where("archivedAt").is(null).and("departureAt").gt(clock.instant()));
+        return summaries.find(Criteria.where("archivedAt").is(null).and("departureAt").gt(clock.instant()));
     }
 
     FlightSummary create(NewFlightRequest request) {
@@ -96,15 +83,7 @@ class TimetableService {
     }
 
     private FlightSummary summary(String code) {
-        return summaries(Criteria.where("code").is(code)).getFirst();
-    }
-
-    private List<FlightSummary> summaries(Criteria criteria) {
-        Aggregation pipeline = Aggregation.newAggregation(
-                Aggregation.match(criteria),
-                Aggregation.sort(Sort.by("departureAt", "code")),
-                Aggregation.stage(Document.parse(COUNT_SEATS)));
-        return mongo.aggregate(pipeline, Flight.class, FlightSummary.class).getMappedResults();
+        return summaries.find(Criteria.where("code").is(code)).getFirst();
     }
 
     private static ApiException invalid(String field) {
