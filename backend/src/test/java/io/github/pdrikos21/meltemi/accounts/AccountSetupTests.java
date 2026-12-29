@@ -49,7 +49,7 @@ class AccountSetupTests {
 
     @Test
     void theDatabaseRefusesASecondAccountWithTheSameEmail() {
-        UserAccount copy = new UserAccount(null, "boss@meltemi.example", "Somebody Else", "hash", Role.PASSENGER,
+        UserAccount copy = new UserAccount(null, "boss@meltemi.example", "somebody", "Somebody Else", "AB1234567", "hash", Role.PASSENGER,
                 AccountStatus.ACTIVE, false, Instant.EPOCH);
 
         assertThatThrownBy(() -> users.insert(copy)).isInstanceOf(DuplicateKeyException.class);

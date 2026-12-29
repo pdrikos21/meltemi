@@ -1,0 +1,34 @@
+package io.github.pdrikos21.meltemi.web;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Turns the exceptions of every controller into the same kind of response. */
+@RestControllerAdvice
+class ApiErrorHandler {
+
+    @ExceptionHandler
+    ResponseEntity<ApiError> onApiException(ApiException e) {
+        return ResponseEntity.status(e.status()).body(e.error());
+    }
+
+    /** Names the wrong fields, but never repeats their values, because one of them may be a password. */
+    @ExceptionHandler
+    ResponseEntity<ApiError> onInvalidInput(MethodArgumentNotValidException e) {
+        List<String> fields = e.getBindingResult().getFieldErrors().stream()
+                .map(FieldError::getField).distinct().sorted().toList();
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", fields));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ApiError> onFailedSignIn(AuthenticationException e) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiError("INVALID_CREDENTIALS", List.of()));
+    }
+}
