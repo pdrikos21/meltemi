@@ -1,0 +1,16 @@
+# Secrets and local data
+.env
+/data/
+
+# Build output
+target/
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Editors and logs
+.idea/
+.vscode/
+*.iml
+*.log

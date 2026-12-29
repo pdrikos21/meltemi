@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Meltemi palette: Aegean blue on whitewash */
+@theme {
+  --color-aegean: #0b4f8a;
+  --color-deep: #082f52;
+  --color-foam: #f3f8fc;
+  --color-line: #cfdfec;
+}
+
+body {
+  background: var(--color-foam);
+  color: var(--color-deep);
+}

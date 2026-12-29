@@ -1,0 +1,51 @@
+package io.github.pdrikos21.meltemi.flights;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.Test;
+
+/** Rules of a new flight. These need no database. */
+class FlightTests {
+
+    private static final LocalDateTime AUGUST_MORNING = LocalDateTime.of(2027, 8, 13, 10, 0);
+
+    @Test
+    void codeUsesTheCityInitialsAndTheLocalDeparture() {
+        Flight flight = Flight.schedule(Airport.ATH, Airport.SKG, AUGUST_MORNING, 55, 6_900);
+
+        assertThat(flight.code()).isEqualTo("AT27081310");
+    }
+
+    @Test
+    void departureIsStoredAsTheExactMoment() {
+        // Athens is three hours ahead of UTC in summer and two in winter
+        Flight summer = Flight.schedule(Airport.ATH, Airport.SKG, AUGUST_MORNING, 55, 6_900);
+        Flight winter = Flight.schedule(Airport.ATH, Airport.SKG, LocalDateTime.of(2027, 1, 13, 10, 0), 55, 6_900);
+
+        assertThat(summer.departureAt()).isEqualTo(Instant.parse("2027-08-13T07:00:00Z"));
+        assertThat(winter.departureAt()).isEqualTo(Instant.parse("2027-01-13T08:00:00Z"));
+    }
+
+    @Test
+    void startsWith220DifferentAvailableSeats() {
+        Flight flight = Flight.schedule(Airport.ATH, Airport.SKG, AUGUST_MORNING, 55, 6_900);
+
+        assertThat(flight.seats()).hasSize(220);
+        assertThat(flight.seats()).extracting(Seat::number).doesNotHaveDuplicates().contains("1A", "12A", "37F");
+        assertThat(flight.seats()).extracting(Seat::state).containsOnly(SeatState.AVAILABLE);
+    }
+
+    @Test
+    void refusesInvalidValues() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.ATH, AUGUST_MORNING, 55, 6_900));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.SKG, AUGUST_MORNING, 0, 6_900));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.SKG, AUGUST_MORNING, 55, 0));
+    }
+}
