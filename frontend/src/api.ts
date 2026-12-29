@@ -92,6 +92,12 @@ export const signOut = () => post<void>("/auth/logout");
 export const changePassword = (currentPassword: string, newPassword: string) =>
   post<Account>("/auth/change-password", { currentPassword, newPassword });
 
+/** Returns the code that opens the account again. The API never shows it a second time. */
+export const deactivateAccount = async (password: string) =>
+  (await post<{ code: string }>("/accounts/me/deactivate", { password })).code;
+export const reactivateAccount = (passport: string, code: string) =>
+  post<void>("/accounts/reactivate", { passport, code });
+
 /** Reads the system status. A 503 still has a body, because the API itself is alive. */
 export async function fetchStatus(signal?: AbortSignal): Promise<SystemStatus> {
   const response = await send("/status", { signal });

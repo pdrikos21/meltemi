@@ -22,7 +22,8 @@ export function Guard({ allow, children }: Props) {
       </Page>
     );
   }
-  if (account.isError) {
+  // When only a later refresh fails, the page stays as it is
+  if (account.data === undefined) {
     return (
       <Page title="Meltemi did not answer">
         <p className="mb-5">Check your connection and try again.</p>

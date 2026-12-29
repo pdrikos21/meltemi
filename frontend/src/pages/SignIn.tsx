@@ -7,6 +7,7 @@ import { signIn } from "../api";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
+import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
 import { showFailure } from "../formErrors";
 
@@ -33,6 +34,7 @@ export function SignIn() {
 
   return (
     <Page title="Sign in">
+      <Notice />
       <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
         <Field
           label="Email or username"
@@ -60,6 +62,12 @@ export function SignIn() {
         New to Meltemi?{" "}
         <Link to="/register" className="font-medium text-aegean underline underline-offset-4">
           Create account
+        </Link>
+      </p>
+      <p className="mt-3">
+        Account deactivated?{" "}
+        <Link to="/reactivate" className="font-medium text-aegean underline underline-offset-4">
+          Reactivate it
         </Link>
       </p>
     </Page>

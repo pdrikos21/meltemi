@@ -10,6 +10,9 @@ const MESSAGES: Record<string, string> = {
   SAME_PASSWORD: "Choose a password that is different from the current one.",
   PASSWORD_ALREADY_CHANGED: "The password was just changed from another device. Sign in again.",
   VALIDATION_FAILED: "Check this field.",
+  REACTIVATION_FAILED: "The passport or the code is not correct.",
+  TOO_MANY_ATTEMPTS: "Too many attempts. Wait 15 minutes, then try again.",
+  NOT_SIGNED_IN: "Your session has ended. Sign in again.",
   UNREACHABLE: "Meltemi did not answer. Check your connection and try again.",
 };
 

@@ -172,3 +172,52 @@ test("the status page tells an unreachable database apart from an unreachable AP
   expect(await screen.findByText("Ready on replica set rs0")).toBeTruthy();
   expect(screen.getByText("84 scheduled")).toBeTruthy();
 });
+
+test("closing an account shows the code, even after the session is gone", async () => {
+  answers["GET /auth/me"] = { status: 200, body: maria };
+  answers["POST /accounts/me/deactivate"] = [
+    { status: 400, body: { code: "WRONG_PASSWORD", fields: ["password"] } },
+    { status: 200, body: { code: "abcd2345efgh" } },
+  ];
+  const user = open("/");
+  await user.click(await screen.findByRole("link", { name: "Account" }));
+  await user.click(await screen.findByRole("link", { name: "Deactivate account" }));
+
+  await user.type(await screen.findByLabelText("Password"), "password1");
+  await user.click(screen.getByRole("button", { name: "Deactivate account" }));
+  expect(await screen.findByText("This is not your current password.")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Deactivate account" }));
+  expect(await screen.findByText("abcd2345efgh")).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
+
+  await user.click(screen.getByRole("link", { name: "I saved it" }));
+  expect(await screen.findByRole("heading", { name: "One seat. One passenger." })).toBeTruthy();
+});
+
+test("the code opens the account and leads to sign in", async () => {
+  answers["POST /accounts/reactivate"] = [
+    { status: 401, body: { code: "REACTIVATION_FAILED", fields: [] } },
+    { status: 429, body: { code: "TOO_MANY_ATTEMPTS", fields: [] } },
+    { status: 204 },
+  ];
+  const user = open("/login");
+  await user.click(await screen.findByRole("link", { name: "Reactivate it" }));
+  await user.type(await screen.findByLabelText("Passport"), "AB1234567");
+  await user.type(screen.getByLabelText("Code"), "abcd2345efgh");
+
+  const send = screen.getByRole("button", { name: "Reactivate account" });
+  await user.click(send);
+  expect((await screen.findByRole("alert")).textContent).toContain("is not correct");
+  await user.click(send);
+  expect(await screen.findByText(/Wait 15 minutes/)).toBeTruthy();
+  await user.click(send);
+  expect((await screen.findByRole("status")).textContent).toContain("Your account is open again");
+});
+
+test("an administrator cannot close the account", async () => {
+  answers["GET /auth/me"] = { status: 200, body: { ...newAdmin, mustChangePassword: false } };
+  open("/account/deactivate");
+  expect(await screen.findByRole("heading", { name: "Your account" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Deactivate account" })).toBeNull();
+});

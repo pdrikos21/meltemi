@@ -1,11 +1,9 @@
-import { useLocation } from "react-router";
 import type { Account } from "../api";
 import { ButtonLink } from "../components/Button";
+import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
 
 export function Home({ account }: { account: Account | null }) {
-  const notice = (useLocation().state as { notice?: string } | null)?.notice;
-
   if (!account) {
     return (
       <Page
@@ -24,17 +22,8 @@ export function Home({ account }: { account: Account | null }) {
   }
   return (
     <Page title={`Welcome, ${account.fullName}`}>
-      {notice && (
-        <p role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900">
-          {notice}
-        </p>
-      )}
-      <p className="mb-5">
-        {account.role === "ADMIN" ? "Flight management is not open yet." : "Flight search is not open yet."}
-      </p>
-      <ButtonLink to="/change-password" secondary>
-        Change password
-      </ButtonLink>
+      <Notice />
+      <p>{account.role === "ADMIN" ? "Flight management is not open yet." : "Flight search is not open yet."}</p>
     </Page>
   );
 }

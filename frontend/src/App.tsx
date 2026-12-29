@@ -3,8 +3,11 @@ import { ButtonLink } from "./components/Button";
 import { Guard } from "./components/Guard";
 import { Layout } from "./components/Layout";
 import { Page } from "./components/Page";
+import { AccountPage } from "./pages/AccountPage";
 import { ChangePassword } from "./pages/ChangePassword";
+import { Deactivate } from "./pages/Deactivate";
 import { Home } from "./pages/Home";
+import { Reactivate } from "./pages/Reactivate";
 import { Register } from "./pages/Register";
 import { SignIn } from "./pages/SignIn";
 import { Status } from "./pages/Status";
@@ -20,6 +23,16 @@ export default function App() {
           path="change-password"
           element={<Guard allow="signed-in">{(account) => account && <ChangePassword account={account} />}</Guard>}
         />
+        <Route
+          path="account"
+          element={<Guard allow="signed-in">{(account) => account && <AccountPage account={account} />}</Guard>}
+        />
+        {/* Open to everyone, because the code appears when the person is already signed out */}
+        <Route
+          path="account/deactivate"
+          element={<Guard allow="everyone">{(account) => <Deactivate account={account} />}</Guard>}
+        />
+        <Route path="reactivate" element={<Guard allow="visitors">{() => <Reactivate />}</Guard>} />
         {/* Works without an account, and also when the rest does not */}
         <Route path="status" element={<Status />} />
         <Route

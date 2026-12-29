@@ -23,11 +23,14 @@ class AuthController {
     private final AccountService accounts;
     private final AccountAuthenticationProvider authenticator;
     private final SessionService sessions;
+    private final AttemptLimiter limiter;
 
-    AuthController(AccountService accounts, AccountAuthenticationProvider authenticator, SessionService sessions) {
+    AuthController(AccountService accounts, AccountAuthenticationProvider authenticator, SessionService sessions,
+            AttemptLimiter limiter) {
         this.accounts = accounts;
         this.authenticator = authenticator;
         this.sessions = sessions;
+        this.limiter = limiter;
     }
 
     @PostMapping("/register")
@@ -39,8 +42,10 @@ class AuthController {
     @PostMapping("/login")
     AccountView login(@Valid @RequestBody LoginRequest body, HttpServletRequest request,
             HttpServletResponse response) {
+        String attempts = limiter.count("login", body.login(), request);
         Authentication authentication = authenticator.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(body.login(), body.password()));
+        limiter.clear(attempts);
         sessions.start(authentication, request, response);
         return AccountView.of(accounts.activeAccount(authentication.getName()));
     }

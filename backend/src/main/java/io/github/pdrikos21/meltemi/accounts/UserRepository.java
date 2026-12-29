@@ -10,4 +10,6 @@ interface UserRepository extends MongoRepository<UserAccount, String> {
 
     /** A username never contains @, so one text can match only one account. */
     Optional<UserAccount> findByEmailOrUsername(String email, String username);
+
+    Optional<UserAccount> findByPassport(String passport);
 }

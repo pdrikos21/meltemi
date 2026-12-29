@@ -6,8 +6,10 @@ const BASE =
 const PRIMARY = `${BASE} bg-aegean text-white hover:bg-deep`;
 const SECONDARY = `${BASE} border border-aegean text-aegean hover:bg-foam`;
 
-export function Button(props: ComponentProps<"button">) {
-  return <button type="button" {...props} className={PRIMARY} />;
+const DANGER = `${BASE} bg-red-700 text-white hover:bg-red-800`;
+
+export function Button({ danger, ...props }: ComponentProps<"button"> & { danger?: boolean }) {
+  return <button type="button" {...props} className={danger ? DANGER : PRIMARY} />;
 }
 
 export function ButtonLink({ to, secondary, children }: { to: string; secondary?: boolean; children: string }) {

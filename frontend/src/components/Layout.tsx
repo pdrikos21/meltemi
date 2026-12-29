@@ -42,7 +42,14 @@ export function Layout() {
             Meltemi
           </Link>
           <nav aria-label="Account" className="-mr-3 flex">
-            {account && <SignOut />}
+            {account && (
+              <>
+                <Link to="/account" className={NAV_ITEM}>
+                  Account
+                </Link>
+                <SignOut />
+              </>
+            )}
             {account === null && (
               <Link to="/login" className={NAV_ITEM}>
                 Sign in

@@ -65,7 +65,7 @@ class AccountSetup implements ApplicationRunner {
             return;
         }
         UserAccount admin = new UserAccount(null, adminEmail.trim().toLowerCase(Locale.ROOT), null, "Meltemi Admin", null,
-                passwordEncoder.encode(adminPassword), Role.ADMIN, AccountStatus.ACTIVE, true, Instant.now(clock));
+                passwordEncoder.encode(adminPassword), Role.ADMIN, AccountStatus.ACTIVE, true, Instant.now(clock), null);
         try {
             users.insert(admin);
             log.info("Created the first administrator");

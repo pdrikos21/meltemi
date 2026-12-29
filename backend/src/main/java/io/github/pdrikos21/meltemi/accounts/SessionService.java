@@ -40,13 +40,26 @@ class SessionService {
 
     /** After a password change every other device must sign in again. */
     void keepOnlyThisOne(UserAccount account, HttpServletRequest request, HttpServletResponse response) {
+        endOthers(account.id(), request.getSession(false));
+        SignedInUser user = SignedInUser.of(account);
+        start(UsernamePasswordAuthenticationToken.authenticated(user, null, user.authorities()), request, response);
+    }
+
+    /** Signs the person out everywhere, also on this device. */
+    void endAll(String accountId, HttpServletRequest request) {
         HttpSession current = request.getSession(false);
-        for (String id : List.copyOf(sessions.findByPrincipalName(account.id()).keySet())) {
+        endOthers(accountId, current);
+        if (current != null) {
+            current.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+    }
+
+    private void endOthers(String accountId, HttpSession current) {
+        for (String id : List.copyOf(sessions.findByPrincipalName(accountId).keySet())) {
             if (current == null || !id.equals(current.getId())) {
                 sessions.deleteById(id);
             }
         }
-        SignedInUser user = SignedInUser.of(account);
-        start(UsernamePasswordAuthenticationToken.authenticated(user, null, user.authorities()), request, response);
     }
 }

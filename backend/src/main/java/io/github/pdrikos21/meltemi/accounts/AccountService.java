@@ -34,7 +34,7 @@ class AccountService {
         PasswordRules.check(request.password(), "password");
         UserAccount account = new UserAccount(null, request.email(), request.username(), request.fullName(),
                 request.passport(), passwordEncoder.encode(request.password()), Role.PASSENGER, AccountStatus.ACTIVE,
-                false, Instant.now(clock));
+                false, Instant.now(clock), null);
         try {
             // No check before the insert: two simultaneous requests would both pass it
             return users.insert(account);

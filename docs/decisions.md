@@ -2,6 +2,12 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Attempts are counted before the password is checked
+
+Counting only the failures afterwards would let a hundred simultaneous guesses pass before the first one is counted.
+The counter lives in MongoDB, so two API instances share it, and a successful sign-in clears it.
+It belongs to one account and one address together, so nobody can lock another person out from a different place.
+
 ## Sessions live in MongoDB
 
 Two API instances must agree on who is signed in, so a session cannot stay in the memory of one of them.

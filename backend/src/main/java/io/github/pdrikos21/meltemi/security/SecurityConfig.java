@@ -32,10 +32,12 @@ class SecurityConfig {
                 .csrf(csrf -> csrf.spa())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/v1/status", "/actuator/health/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
+                                "/api/v1/accounts/reactivate").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Also open to people who still have to change a temporary password
                         .requestMatchers("/api/v1/auth/**").authenticated()
+                        .requestMatchers("/api/v1/accounts/me/**").hasRole("PASSENGER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().hasAnyRole("PASSENGER", "ADMIN"))
                 // Answers with a status instead of remembering the request and redirecting to a login page

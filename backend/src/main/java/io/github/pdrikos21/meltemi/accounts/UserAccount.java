@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param username           null for administrators, who sign in with their email
  * @param passport           null for administrators
  * @param mustChangePassword true while the account still has the password that somebody else chose for it
+ * @param reactivationHash   hash of the code that opens a deactivated account again, otherwise null
  */
 @Document("users")
 public record UserAccount(
@@ -23,7 +24,8 @@ public record UserAccount(
         Role role,
         AccountStatus status,
         boolean mustChangePassword,
-        Instant createdAt) {
+        Instant createdAt,
+        String reactivationHash) {
 
     /** Leaves out the password hash and the personal details, so that they never end up in a log. */
     @Override
