@@ -1,0 +1,23 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Account, fetchAccount } from "./api";
+
+const ACCOUNT_KEY = ["account"];
+
+/** Who is signed in. Every screen reads the same copy, so the header and the pages always agree. */
+export function useAccount() {
+  return useQuery({
+    queryKey: ACCOUNT_KEY,
+    queryFn: ({ signal }) => fetchAccount(signal),
+    staleTime: 60_000,
+  });
+}
+
+/** Call it with the answer of a sign-in, or with null after a sign-out. */
+export function useSetAccount() {
+  const queryClient = useQueryClient();
+  return (account: Account | null) => {
+    // Nothing that belonged to the previous person may stay on the screen
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ACCOUNT_KEY[0] });
+    queryClient.setQueryData(ACCOUNT_KEY, account);
+  };
+}

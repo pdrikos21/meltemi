@@ -1,0 +1,40 @@
+import type { ReactNode } from "react";
+import { Navigate } from "react-router";
+import { useAccount } from "../account";
+import type { Account } from "../api";
+import { Button } from "./Button";
+import { Page } from "./Page";
+
+type Props = {
+  /** who may see the screen */
+  allow: "everyone" | "visitors" | "signed-in";
+  children: (account: Account | null) => ReactNode;
+};
+
+/** Sends people to the screen that they can use. The API makes the same checks for the data. */
+export function Guard({ allow, children }: Props) {
+  const account = useAccount();
+
+  if (account.isPending) {
+    return (
+      <Page title="One moment">
+        <p>Checking your account...</p>
+      </Page>
+    );
+  }
+  if (account.isError) {
+    return (
+      <Page title="Meltemi did not answer">
+        <p className="mb-5">Check your connection and try again.</p>
+        <Button onClick={() => account.refetch()} disabled={account.isFetching}>
+          Try again
+        </Button>
+      </Page>
+    );
+  }
+  if (account.data && allow === "visitors") return <Navigate to="/" replace />;
+  if (!account.data && allow === "signed-in") return <Navigate to="/login" replace />;
+  // A temporary password opens only the screen that replaces it
+  if (account.data?.mustChangePassword && allow !== "signed-in") return <Navigate to="/change-password" replace />;
+  return children(account.data);
+}
