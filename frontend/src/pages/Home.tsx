@@ -23,7 +23,16 @@ export function Home({ account }: { account: Account | null }) {
   return (
     <Page title={`Welcome, ${account.fullName}`}>
       <Notice />
-      <p>{account.role === "ADMIN" ? "Flight management is not open yet." : "Flight search is not open yet."}</p>
+      {account.role === "ADMIN" ? (
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink to="/admin/flights">Manage flights</ButtonLink>
+          <ButtonLink to="/admin/users/new" secondary>
+            Add administrator
+          </ButtonLink>
+        </div>
+      ) : (
+        <p>Flight search is not open yet.</p>
+      )}
     </Page>
   );
 }

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -25,6 +26,12 @@ class ApiErrorHandler {
         List<String> fields = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getField).distinct().sorted().toList();
         return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", fields));
+    }
+
+    /** The body is not JSON, or a value has the wrong type, for example an airport that does not exist. */
+    @ExceptionHandler
+    ResponseEntity<ApiError> onUnreadableBody(HttpMessageNotReadableException e) {
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", List.of()));
     }
 
     @ExceptionHandler

@@ -9,38 +9,10 @@ import { Button, ButtonLink } from "../components/Button";
 import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
 import { Page } from "../components/Page";
+import { SecretCode } from "../components/SecretCode";
 import { showFailure } from "../formErrors";
 
 const schema = z.object({ password: z.string().min(1, "Enter your password.") });
-
-function CodeScreen({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-    } catch {
-      // The browser may refuse; the code is on the screen, so people can still select it
-      setCopied(false);
-    }
-  }
-
-  return (
-    <Page title="Save this code" intro="Your account is closed. This code opens it again, together with your passport.">
-      <p className="rounded-lg border border-line bg-foam px-4 py-5 text-center font-mono text-2xl font-semibold tracking-widest break-all select-all">
-        {code}
-      </p>
-      <p className="my-5">We show it only once, and it works only once. Without it, the account stays closed.</p>
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={copy}>{copied ? "Copied" : "Copy code"}</Button>
-        <ButtonLink to="/" secondary>
-          I saved it
-        </ButtonLink>
-      </div>
-    </Page>
-  );
-}
 
 export function Deactivate({ account }: { account: Account | null }) {
   // Lives only in this screen, never in the address or in the storage of the browser
@@ -51,7 +23,17 @@ export function Deactivate({ account }: { account: Account | null }) {
     defaultValues: { password: "" },
   });
 
-  if (code) return <CodeScreen code={code} />;
+  if (code) {
+    return (
+      <Page title="Save this code" intro="Your account is closed. This code opens it again, together with your passport.">
+        <SecretCode code={code} />
+        <p className="my-5">We show it only once, and it works only once. Without it, the account stays closed.</p>
+        <ButtonLink to="/" secondary>
+          I saved it
+        </ButtonLink>
+      </Page>
+    );
+  }
   if (!account) return <Navigate to="/login" replace />;
   if (account.role !== "PASSENGER") return <Navigate to="/account" replace />;
 

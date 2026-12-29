@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createQueryClient } from "./account";
 import App from "./App";
 
 const maria = {
@@ -19,6 +20,7 @@ const newAdmin = {
   role: "ADMIN",
   mustChangePassword: true,
 };
+const admin = { ...newAdmin, mustChangePassword: false };
 const healthy = { api: "UP", database: "UP", replicaSet: "rs0", transactionsSupported: true, upcomingFlights: 84 };
 
 type Answer = { status: number; body?: object };
@@ -51,7 +53,7 @@ afterEach(() => {
 });
 
 function open(path: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = createQueryClient(0);
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
@@ -128,7 +130,7 @@ test("signs in after a wrong password, and signs out", async () => {
 
 test("a temporary password leads only to the screen that replaces it", async () => {
   answers["GET /auth/me"] = { status: 200, body: newAdmin };
-  answers["POST /auth/change-password"] = { status: 200, body: { ...newAdmin, mustChangePassword: false } };
+  answers["POST /auth/change-password"] = { status: 200, body: admin };
   const user = open("/");
 
   expect(await screen.findByRole("heading", { name: "Choose your own password" })).toBeTruthy();
@@ -216,8 +218,139 @@ test("the code opens the account and leads to sign in", async () => {
 });
 
 test("an administrator cannot close the account", async () => {
-  answers["GET /auth/me"] = { status: 200, body: { ...newAdmin, mustChangePassword: false } };
+  answers["GET /auth/me"] = { status: 200, body: admin };
   open("/account/deactivate");
   expect(await screen.findByRole("heading", { name: "Your account" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Deactivate account" })).toBeNull();
+});
+
+const flight = {
+  code: "AT27081310",
+  origin: "ATH",
+  destination: "SKG",
+  departure: "2027-08-13T10:00:00",
+  arrival: "2027-08-13T10:55:00",
+  durationMinutes: 55,
+  priceCents: 6900,
+  availableSeats: 220,
+  heldSeats: 0,
+  bookedSeats: 0,
+};
+const sold = {
+  ...flight,
+  code: "AL27081408",
+  destination: "LHR",
+  departure: "2027-08-14T08:00:00",
+  availableSeats: 217,
+  heldSeats: 1,
+  bookedSeats: 2,
+};
+
+function signInAdmin() {
+  answers["GET /auth/me"] = { status: 200, body: admin };
+  answers["GET /airports"] = {
+    status: 200,
+    body: [
+      { code: "ATH", city: "Athens" },
+      { code: "SKG", city: "Thessaloniki" },
+      { code: "LHR", city: "London" },
+    ],
+  };
+}
+
+test("an administrator changes a price, and sees which flights are fixed", async () => {
+  signInAdmin();
+  answers["GET /admin/flights"] = [
+    { status: 200, body: [flight, sold] },
+    { status: 200, body: [{ ...flight, priceCents: 7950 }, sold] },
+  ];
+  answers["PATCH /admin/flights/AT27081310/price"] = { status: 200, body: flight };
+  const user = open("/admin/flights");
+
+  expect(await screen.findByText(/Friday.* 13 August 2027/)).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Athens to London" })).toBeTruthy();
+  expect(screen.getByText(/217 free, 1 held, 2 booked/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Archive AL27081408" })).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Change price of AT27081310" }));
+  const price = screen.getByLabelText("New price in euros");
+  await user.clear(price);
+  await user.type(price, "free");
+  await user.click(screen.getByRole("button", { name: "Save price" }));
+  expect(await screen.findByText(/Enter a price like/)).toBeTruthy();
+
+  await user.clear(price);
+  await user.type(price, "79,5");
+  await user.click(screen.getByRole("button", { name: "Save price" }));
+  expect(await screen.findByText(/79\.50/)).toBeTruthy();
+  expect(requests.find((request) => request.route.startsWith("PATCH"))?.body).toEqual({ priceCents: 7950 });
+});
+
+test("explains why a flight could not be archived", async () => {
+  signInAdmin();
+  answers["GET /admin/flights"] = { status: 200, body: [flight] };
+  answers["DELETE /admin/flights/AT27081310"] = { status: 409, body: { code: "SEATS_TAKEN", fields: [] } };
+  const user = open("/admin/flights");
+
+  await user.click(await screen.findByRole("button", { name: "Archive AT27081310" }));
+  await user.click(screen.getByRole("button", { name: "Archive AT27081310" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("A passenger just took a seat");
+});
+
+test("an administrator creates a flight", async () => {
+  signInAdmin();
+  answers["GET /admin/flights"] = { status: 200, body: [flight] };
+  answers["POST /admin/flights"] = [
+    { status: 409, body: { code: "FLIGHT_CODE_TAKEN", fields: ["departure"] } },
+    { status: 201, body: flight },
+  ];
+  const user = open("/admin/flights/new");
+
+  await screen.findAllByRole("option", { name: "Athens (ATH)" });
+  await user.selectOptions(screen.getByLabelText("From"), "ATH");
+  await user.selectOptions(screen.getByLabelText("To"), "ATH");
+  await user.type(screen.getByLabelText("Departure"), "2027-08-13T10:00");
+  await user.type(screen.getByLabelText("Duration in minutes"), "55");
+  await user.type(screen.getByLabelText("Price in euros"), "69");
+  await user.click(screen.getByRole("button", { name: "Create flight" }));
+  expect(await screen.findByText("Choose a different airport from the origin.")).toBeTruthy();
+
+  await user.selectOptions(screen.getByLabelText("To"), "SKG");
+  await user.click(screen.getByRole("button", { name: "Create flight" }));
+  expect(await screen.findByText(/already has a flight in the same hour/)).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Create flight" }));
+  expect((await screen.findByRole("status")).textContent).toContain("AT27081310");
+  expect(requests.find((request) => request.route === "POST /admin/flights")?.body).toEqual({
+    origin: "ATH",
+    destination: "SKG",
+    departure: "2027-08-13T10:00",
+    durationMinutes: 55,
+    priceCents: 6900,
+  });
+});
+
+test("a new administrator gets a password that appears once", async () => {
+  signInAdmin();
+  answers["POST /admin/users"] = { status: 201, body: { email: "b@example.com", temporaryPassword: "abcd2345efgh" } };
+  const user = open("/");
+
+  await user.click(await screen.findByRole("link", { name: "Add administrator" }));
+  await user.type(await screen.findByLabelText("Full name"), "Second Admin");
+  await user.type(screen.getByLabelText("Email"), "b@example.com");
+  await user.click(screen.getByRole("button", { name: "Add administrator" }));
+  expect(await screen.findByText("abcd2345efgh")).toBeTruthy();
+});
+
+test("a passenger cannot open the pages of administrators", async () => {
+  answers["GET /auth/me"] = { status: 200, body: maria };
+  open("/admin/flights");
+  expect(await screen.findByRole("heading", { name: "Welcome, Maria Papadaki" })).toBeTruthy();
+});
+
+test("an ended session leads to sign in", async () => {
+  signInAdmin();
+  answers["GET /admin/flights"] = { status: 401, body: { code: "NOT_SIGNED_IN", fields: [] } };
+  open("/admin/flights");
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
 });

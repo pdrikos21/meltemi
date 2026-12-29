@@ -13,14 +13,22 @@ const MESSAGES: Record<string, string> = {
   REACTIVATION_FAILED: "The passport or the code is not correct.",
   TOO_MANY_ATTEMPTS: "Too many attempts. Wait 15 minutes, then try again.",
   NOT_SIGNED_IN: "Your session has ended. Sign in again.",
+  FLIGHT_CODE_TAKEN: "This route already has a flight in the same hour. Choose another hour.",
+  FLIGHT_NOT_FOUND: "This flight is not in the timetable any more.",
+  SEATS_TAKEN: "A passenger just took a seat, so this flight cannot change.",
   UNREACHABLE: "Meltemi did not answer. Check your connection and try again.",
 };
 
+/** The message for a problem that has no field, for example of a button. */
+export function failureMessage(error: unknown): string {
+  const code = error instanceof ApiFailure ? error.code : "";
+  return MESSAGES[code] ?? "Something went wrong. Try again in a moment.";
+}
+
 /** Shows the error next to its field, or above the button when it is not about one. */
 export function showFailure<T extends FieldValues>(error: unknown, setError: UseFormSetError<T>, fields: Path<T>[]) {
-  const failure = error instanceof ApiFailure ? error : new ApiFailure(0, "UNEXPECTED");
-  const message = MESSAGES[failure.code] ?? "Something went wrong. Try again in a moment.";
-  const wrong = fields.filter((field) => failure.fields.includes(field));
+  const message = failureMessage(error);
+  const wrong = error instanceof ApiFailure ? fields.filter((field) => error.fields.includes(field)) : [];
   if (wrong.length === 0) {
     setError("root", { message });
   }

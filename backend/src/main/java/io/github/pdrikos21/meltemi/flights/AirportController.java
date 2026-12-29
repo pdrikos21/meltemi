@@ -1,0 +1,19 @@
+package io.github.pdrikos21.meltemi.flights;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class AirportController {
+
+    record AirportView(String code, String city) {
+    }
+
+    @GetMapping("/api/v1/airports")
+    List<AirportView> airports() {
+        return Arrays.stream(Airport.values()).map(airport -> new AirportView(airport.name(), airport.city())).toList();
+    }
+}

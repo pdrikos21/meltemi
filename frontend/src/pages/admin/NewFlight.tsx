@@ -1,0 +1,116 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { z } from "zod";
+import { useAirports } from "../../airports";
+import { ApiFailure, createFlight } from "../../api";
+import { Button, ButtonLink } from "../../components/Button";
+import { Field, SelectField } from "../../components/Field";
+import { FormMessage } from "../../components/FormMessage";
+import { Page } from "../../components/Page";
+import { Problem } from "../../components/Problem";
+import { showFailure } from "../../formErrors";
+import { priceInCents } from "../../priceRules";
+
+const schema = z
+  .object({
+    origin: z.string().min(1, "Choose an airport."),
+    destination: z.string().min(1, "Choose an airport."),
+    departure: z.string().min(1, "Choose a date and time."),
+    durationMinutes: z
+      .string()
+      .trim()
+      .regex(/^\d{1,4}$/, "Enter the minutes, like 55.")
+      .transform(Number)
+      .refine((minutes) => minutes >= 1 && minutes <= 1440, "Use 1 to 1440 minutes."),
+    priceCents: priceInCents,
+  })
+  .refine((flight) => flight.origin !== flight.destination, {
+    path: ["destination"],
+    message: "Choose a different airport from the origin.",
+  });
+
+export function NewFlight() {
+  const airports = useAirports();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { register, handleSubmit, setError, formState } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { origin: "", destination: "", departure: "", durationMinutes: "", priceCents: "" },
+  });
+  const { errors, isSubmitting } = formState;
+
+  const submit = handleSubmit(async (values) => {
+    try {
+      const flight = await createFlight(values);
+      await queryClient.invalidateQueries({ queryKey: ["timetable"] });
+      await navigate("/admin/flights", { state: { notice: `Flight ${flight.code} is in the timetable.` } });
+    } catch (error) {
+      showFailure(error, setError, ["origin", "destination", "departure", "durationMinutes", "priceCents"]);
+      if (error instanceof ApiFailure && error.code === "VALIDATION_FAILED" && error.fields.includes("departure")) {
+        // The only rule that this form cannot check by itself
+        setError("departure", { message: "Choose a future time that exists at the origin." });
+      }
+    }
+  });
+
+  if (airports.isError) {
+    return (
+      <Page title="New flight">
+        <Problem error={airports.error} retry={() => airports.refetch()} busy={airports.isFetching} />
+      </Page>
+    );
+  }
+
+  const options = airports.data?.map((airport) => (
+    <option key={airport.code} value={airport.code}>
+      {airport.city} ({airport.code})
+    </option>
+  ));
+
+  return (
+    <Page title="New flight" intro="It starts with 220 free seats.">
+      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+        <SelectField label="From" registration={register("origin")} error={errors.origin}>
+          <option value="">Choose</option>
+          {options}
+        </SelectField>
+        <SelectField label="To" registration={register("destination")} error={errors.destination}>
+          <option value="">Choose</option>
+          {options}
+        </SelectField>
+        <Field
+          label="Departure"
+          type="datetime-local"
+          hint="Local time at the origin."
+          registration={register("departure")}
+          error={errors.departure}
+        />
+        <Field
+          label="Duration in minutes"
+          inputMode="numeric"
+          autoComplete="off"
+          registration={register("durationMinutes")}
+          error={errors.durationMinutes}
+        />
+        <Field
+          label="Price in euros"
+          inputMode="decimal"
+          autoComplete="off"
+          registration={register("priceCents")}
+          error={errors.priceCents}
+        />
+        <FormMessage>{errors.root?.message}</FormMessage>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating flight..." : "Create flight"}
+          </Button>
+          <ButtonLink to="/admin/flights" secondary>
+            Cancel
+          </ButtonLink>
+        </div>
+      </form>
+    </Page>
+  );
+}

@@ -4,6 +4,9 @@ import { Guard } from "./components/Guard";
 import { Layout } from "./components/Layout";
 import { Page } from "./components/Page";
 import { AccountPage } from "./pages/AccountPage";
+import { NewAdmin } from "./pages/admin/NewAdmin";
+import { NewFlight } from "./pages/admin/NewFlight";
+import { Timetable } from "./pages/admin/Timetable";
 import { ChangePassword } from "./pages/ChangePassword";
 import { Deactivate } from "./pages/Deactivate";
 import { Home } from "./pages/Home";
@@ -33,6 +36,9 @@ export default function App() {
           element={<Guard allow="everyone">{(account) => <Deactivate account={account} />}</Guard>}
         />
         <Route path="reactivate" element={<Guard allow="visitors">{() => <Reactivate />}</Guard>} />
+        <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
+        <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />
+        <Route path="admin/users/new" element={<Guard allow="admin">{() => <NewAdmin />}</Guard>} />
         {/* Works without an account, and also when the rest does not */}
         <Route path="status" element={<Status />} />
         <Route

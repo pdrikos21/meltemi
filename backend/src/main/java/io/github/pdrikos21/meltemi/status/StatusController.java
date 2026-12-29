@@ -39,7 +39,7 @@ public class StatusController {
             Document hello = mongo.executeCommand(new Document("hello", 1));
             String replicaSet = hello.getString("setName");
             boolean writable = hello.getBoolean("isWritablePrimary", false);
-            long upcomingFlights = flights.countByDepartureAtAfter(clock.instant());
+            long upcomingFlights = flights.countByArchivedAtIsNullAndDepartureAtAfter(clock.instant());
             return ResponseEntity.ok(new SystemStatus("UP", "UP", replicaSet, replicaSet != null && writable,
                     upcomingFlights));
         } catch (DataAccessException e) {

@@ -14,6 +14,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  *
  * @param departureAt exact moment of departure; the origin airport gives the time zone for the local time
  * @param priceCents  price in euro cents, because whole numbers never lose a cent to rounding
+ * @param archivedAt  when an administrator removed it from the timetable, otherwise null
  */
 @Document("flights")
 public record Flight(
@@ -24,13 +25,17 @@ public record Flight(
         Instant departureAt,
         int durationMinutes,
         long priceCents,
-        List<Seat> seats) {
+        List<Seat> seats,
+        Instant archivedAt) {
 
     /** Creates a new flight with every seat available. */
     public static Flight schedule(Airport origin, Airport destination, LocalDateTime localDeparture,
             int durationMinutes, long priceCents) {
         if (origin == destination) {
             throw new IllegalArgumentException("Origin and destination must be different");
+        }
+        if (!origin.hasLocalTime(localDeparture)) {
+            throw new IllegalArgumentException("The clocks skip this departure time");
         }
         if (durationMinutes <= 0) {
             throw new IllegalArgumentException("Duration must be positive");
@@ -40,6 +45,6 @@ public record Flight(
         }
         return new Flight(null, FlightCode.of(origin, destination, localDeparture), origin, destination,
                 localDeparture.atZone(origin.zone()).toInstant(), durationMinutes, priceCents,
-                SeatPlan.allAvailable());
+                SeatPlan.allAvailable(), null);
     }
 }

@@ -11,5 +11,5 @@ public interface FlightRepository extends MongoRepository<Flight, String> {
 
     Optional<Flight> findByCode(String code);
 
-    long countByDepartureAtAfter(Instant moment);
+    long countByArchivedAtIsNullAndDepartureAtAfter(Instant moment);
 }

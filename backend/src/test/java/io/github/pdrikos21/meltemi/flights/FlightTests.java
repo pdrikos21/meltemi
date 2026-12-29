@@ -40,6 +40,13 @@ class FlightTests {
     }
 
     @Test
+    void refusesATimeThatTheClocksSkip() {
+        // On 26 March 2028 the clocks in Athens jump from 03:00 to 04:00
+        assertThatIllegalArgumentException().isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.SKG,
+                LocalDateTime.of(2028, 3, 26, 3, 30), 55, 6_900));
+    }
+
+    @Test
     void refusesInvalidValues() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.ATH, AUGUST_MORNING, 55, 6_900));

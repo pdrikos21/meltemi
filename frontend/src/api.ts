@@ -56,17 +56,19 @@ function csrfToken(): string | null {
   return match?.[1] ?? null;
 }
 
-async function post<T>(path: string, body?: object): Promise<T> {
+async function change<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
   // Signing out removes the token, and any GET brings a new one
   if (!csrfToken()) await send("/auth/me", {});
   const response = await send(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrfToken() ?? "" },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw await failure(response);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
+
+const post = <T>(path: string, body?: object) => change<T>("POST", path, body);
 
 /** The signed-in account, or null for a visitor. */
 export async function fetchAccount(signal?: AbortSignal): Promise<Account | null> {
@@ -97,6 +99,35 @@ export const deactivateAccount = async (password: string) =>
   (await post<{ code: string }>("/accounts/me/deactivate", { password })).code;
 export const reactivateAccount = (passport: string, code: string) =>
   post<void>("/accounts/reactivate", { passport, code });
+
+export type Airport = { code: string; city: string };
+
+/** Times are local: the departure at the origin, the arrival at the destination. */
+export type Flight = {
+  code: string;
+  origin: string;
+  destination: string;
+  departure: string;
+  arrival: string;
+  durationMinutes: number;
+  priceCents: number;
+  availableSeats: number;
+  heldSeats: number;
+  bookedSeats: number;
+};
+
+export type NewFlight = Pick<Flight, "origin" | "destination" | "departure" | "durationMinutes" | "priceCents">;
+
+export const fetchAirports = (signal?: AbortSignal) => get<Airport[]>("/airports", signal);
+export const fetchTimetable = (signal?: AbortSignal) => get<Flight[]>("/admin/flights", signal);
+export const createFlight = (flight: NewFlight) => post<Flight>("/admin/flights", flight);
+export const changePrice = (code: string, priceCents: number) =>
+  change<Flight>("PATCH", `/admin/flights/${code}/price`, { priceCents });
+export const archiveFlight = (code: string) => change<void>("DELETE", `/admin/flights/${code}`);
+
+/** Returns the temporary password. The API never shows it a second time. */
+export const createAdmin = async (fullName: string, email: string) =>
+  (await post<{ temporaryPassword: string }>("/admin/users", { fullName, email })).temporaryPassword;
 
 /** Reads the system status. A 503 still has a body, because the API itself is alive. */
 export async function fetchStatus(signal?: AbortSignal): Promise<SystemStatus> {

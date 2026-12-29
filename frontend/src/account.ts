@@ -1,7 +1,22 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Account, fetchAccount } from "./api";
+import { MutationCache, QueryCache, QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Account, ApiFailure, fetchAccount } from "./api";
 
 const ACCOUNT_KEY = ["account"];
+
+/** Notices from any answer that the session has ended, so the app can lead to the sign-in screen. */
+export function createQueryClient(retry: number): QueryClient {
+  const onError = (error: unknown) => {
+    if (error instanceof ApiFailure && error.code === "NOT_SIGNED_IN") {
+      queryClient.setQueryData(ACCOUNT_KEY, null);
+    }
+  };
+  const queryClient = new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
+    defaultOptions: { queries: { retry } },
+  });
+  return queryClient;
+}
 
 /** Who is signed in. Every screen reads the same copy, so the header and the pages always agree. */
 export function useAccount() {

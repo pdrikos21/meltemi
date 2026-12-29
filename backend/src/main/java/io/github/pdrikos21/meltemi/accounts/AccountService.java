@@ -43,6 +43,18 @@ class AccountService {
         }
     }
 
+    /** @return the temporary password. Only its hash is stored, so nobody can read it again later. */
+    String createAdmin(NewAdminRequest request) {
+        String password = SecretCode.random();
+        try {
+            users.insert(new UserAccount(null, request.email(), null, request.fullName(), null,
+                    passwordEncoder.encode(password), Role.ADMIN, AccountStatus.ACTIVE, true, Instant.now(clock), null));
+            return password;
+        } catch (DuplicateKeyException e) {
+            throw alreadyTaken(e);
+        }
+    }
+
     UserAccount activeAccount(String id) {
         return users.findById(id)
                 .filter(account -> account.status() == AccountStatus.ACTIVE)

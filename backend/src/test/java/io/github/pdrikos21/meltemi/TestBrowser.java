@@ -24,6 +24,19 @@ public class TestBrowser {
     }
 
     public HttpResponse<String> post(String path, String json) throws IOException, InterruptedException {
+        return change("POST", path, json);
+    }
+
+    public HttpResponse<String> patch(String path, String json) throws IOException, InterruptedException {
+        return change("PATCH", path, json);
+    }
+
+    public HttpResponse<String> delete(String path) throws IOException, InterruptedException {
+        return change("DELETE", path, "");
+    }
+
+    private HttpResponse<String> change(String method, String path, String json)
+            throws IOException, InterruptedException {
         if (cookie("XSRF-TOKEN") == null) {
             // Any response brings the token, also this one
             get("/status");
@@ -31,7 +44,7 @@ public class TestBrowser {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .header("Content-Type", "application/json")
                 .header("X-XSRF-TOKEN", cookie("XSRF-TOKEN").getValue())
-                .POST(HttpRequest.BodyPublishers.ofString(json)));
+                .method(method, HttpRequest.BodyPublishers.ofString(json)));
     }
 
     public HttpResponse<String> postWithoutToken(String path, String json) throws IOException, InterruptedException {
