@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { z } from "zod";
 import { useAirports } from "../airports";
 import { type Account, type FlightSearch, type SearchResult, searchFlights } from "../api";
-import { Button } from "../components/Button";
+import { Button, ButtonLink } from "../components/Button";
 import { Field, SelectField } from "../components/Field";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
@@ -38,6 +38,11 @@ function Result({ flight }: { flight: SearchResult }) {
       <p className={`text-right text-sm ${flight.availableSeats < 10 ? "font-medium text-red-700" : "text-deep/75"}`}>
         {seatsText(flight.availableSeats)}
       </p>
+      <div className="col-span-2 mt-2">
+        <ButtonLink to={`/flights/${flight.code}/seats`} secondary label={`Choose a seat on ${flight.code}`}>
+          Choose a seat
+        </ButtonLink>
+      </div>
     </li>
   );
 }

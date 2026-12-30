@@ -56,12 +56,17 @@ function csrfToken(): string | null {
   return match?.[1] ?? null;
 }
 
-async function change<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
+async function change<T>(
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  body?: object,
+  headers?: Record<string, string>,
+): Promise<T> {
   // Signing out removes the token, and any GET brings a new one
   if (!csrfToken()) await send("/auth/me", {});
   const response = await send(path, {
     method,
-    headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrfToken() ?? "" },
+    headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrfToken() ?? "", ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw await failure(response);
@@ -125,6 +130,32 @@ export type NewFlight = Pick<Flight, "origin" | "destination" | "departure" | "d
 export const fetchAirports = (signal?: AbortSignal) => get<Airport[]>("/airports", signal);
 export const searchFlights = (search: FlightSearch, signal?: AbortSignal) =>
   get<SearchResult[]>(`/flights?${new URLSearchParams(search)}`, signal);
+
+export type SeatStatus = "FREE" | "MINE" | "HELD" | "BOOKED";
+export type Seat = { number: string; status: SeatStatus };
+export type Hold = { holdId: string; seat: string; expiresAt: string };
+
+/**
+ * @property now the clock of the server when it answered
+ * @property receivedAt the clock of this device at the same moment
+ */
+export type SeatMap = { flight: SearchResult; now: string; seats: Seat[]; myHolds: Hold[]; receivedAt: number };
+
+export async function fetchSeats(code: string, signal?: AbortSignal): Promise<SeatMap> {
+  const map = await get<Omit<SeatMap, "receivedAt">>(`/flights/${encodeURIComponent(code)}/seats`, signal);
+  return { ...map, receivedAt: Date.now() };
+}
+
+/** Milliseconds until a hold ends. This device only measures how long ago the server answered. */
+export function timeLeft(hold: Hold, map: SeatMap, time: number): number {
+  return Date.parse(hold.expiresAt) - Date.parse(map.now) - Math.max(0, time - map.receivedAt);
+}
+
+/** Keep the same key when you repeat a request, so a lost answer cannot turn into a second hold. */
+export const holdSeat = (code: string, seat: string, key: string) =>
+  change<Hold>("POST", `/flights/${encodeURIComponent(code)}/holds`, { seat }, { "Idempotency-Key": key });
+export const releaseHold = (holdId: string) => change<void>("DELETE", `/holds/${holdId}`);
+
 export const fetchTimetable = (signal?: AbortSignal) => get<Flight[]>("/admin/flights", signal);
 export const createFlight = (flight: NewFlight) => post<Flight>("/admin/flights", flight);
 export const changePrice = (code: string, priceCents: number) =>

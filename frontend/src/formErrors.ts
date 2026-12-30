@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   FLIGHT_CODE_TAKEN: "This route already has a flight in the same hour. Choose another hour.",
   FLIGHT_NOT_FOUND: "This flight is not in the timetable any more.",
   SEATS_TAKEN: "A passenger just took a seat, so this flight cannot change.",
+  SEAT_UNAVAILABLE: "Another passenger just took this seat. Choose another one.",
+  TOO_MANY_HOLDS: "You can hold up to four seats on a flight. Release one first.",
   UNREACHABLE: "Meltemi did not answer. Check your connection and try again.",
 };
 

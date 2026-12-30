@@ -2,6 +2,12 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The seat map asks every five seconds
+
+The map repeats its question while the tab is visible, and right after a hold of the passenger ends.
+It may be a few seconds old, and that is fine: the API decides who gets a seat, never the map.
+The countdown follows the clock of the server, so a wrong clock on a phone cannot promise more time.
+
 ## A hold is one atomic update, not a transaction
 
 Holding a seat is the busiest moment of the system, and all the seats of a flight live in one document.

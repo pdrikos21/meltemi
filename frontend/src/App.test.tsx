@@ -399,3 +399,112 @@ test("a search from a link works, and can be tried again", async () => {
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("217 seats free")).toBeTruthy();
 });
+
+/** The cabin of the API: 36 rows of six seats and a last row without C and D. */
+function cabin(mine: Record<string, number>, others: Record<string, string> = {}) {
+  const { heldSeats: _held, bookedSeats: _booked, ...result } = flight;
+  const now = Date.now();
+  const numbers = Array.from({ length: 37 }, (_, row) =>
+    [...(row === 36 ? "ABEF" : "ABCDEF")].map((letter) => `${row + 1}${letter}`),
+  ).flat();
+  return {
+    status: 200,
+    body: {
+      flight: result,
+      now: new Date(now).toISOString(),
+      seats: numbers.map((number) => ({ number, status: number in mine ? "MINE" : (others[number] ?? "FREE") })),
+      myHolds: Object.entries(mine).map(([seat, timeLeft]) => ({
+        holdId: `h_${seat}`,
+        seat,
+        expiresAt: new Date(now + timeLeft).toISOString(),
+      })),
+    },
+  };
+}
+
+function signInPassenger() {
+  answers["GET /auth/me"] = { status: 200, body: maria };
+  answers["GET /airports"] = airports;
+}
+
+const holdRequests = () => requests.filter((request) => request.route === "POST /flights/AT27081310/holds");
+
+test("a passenger holds a seat and releases it", async () => {
+  signInPassenger();
+  answers["GET /flights?from=ATH&to=SKG&date=2099-08-13"] = { status: 200, body: [flight] };
+  answers["GET /flights/AT27081310/seats"] = [cabin({}), cabin({ "12A": 600_000 }), cabin({})];
+  answers["POST /flights/AT27081310/holds"] = { status: 201, body: {} };
+  answers["DELETE /holds/h_12A"] = { status: 204 };
+  const user = open("/?from=ATH&to=SKG&date=2099-08-13");
+
+  await user.click(await screen.findByRole("link", { name: "Choose a seat on AT27081310" }));
+  expect(await screen.findByRole("heading", { name: "Athens to Thessaloniki" })).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: "12A, window, free" }));
+
+  expect(await screen.findByRole("button", { name: "12A, window, yours" })).toBeTruthy();
+  expect(screen.getByText(/^(10:00|9:59)$/)).toBeTruthy();
+  expect(holdRequests()[0]?.body).toEqual({ seat: "12A" });
+
+  await user.click(screen.getByRole("button", { name: "Release 12A" }));
+  expect(await screen.findByRole("button", { name: "12A, window, free" })).toBeTruthy();
+  expect(screen.getByText(/stays yours for 10 minutes/)).toBeTruthy();
+});
+
+test("a lost answer is asked again with the same key", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = [cabin({}), cabin({}, { "1C": "HELD" })];
+  answers["POST /flights/AT27081310/holds"] = [
+    { status: 503 },
+    { status: 409, body: { code: "SEAT_UNAVAILABLE", fields: ["seat"] } },
+  ];
+  const user = open("/flights/AT27081310/seats");
+
+  await user.click(await screen.findByRole("button", { name: "1C, aisle, free" }));
+
+  const alert = await screen.findByRole("alert", undefined, { timeout: 3000 });
+  expect(alert.textContent).toContain("1C: Another passenger just took this seat");
+  expect(await screen.findByRole("button", { name: "1C, aisle, held" })).toBeTruthy();
+  const keys = holdRequests().map((request) => request.headers["Idempotency-Key"]);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toMatch(/^[\w-]{36}$/);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test("the arrow keys walk through the cabin", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = cabin({}, { "1A": "BOOKED", "1D": "HELD" });
+  const user = open("/flights/AT27081310/seats");
+  const first = await screen.findByRole("button", { name: "1B, middle, free" });
+  const focused = () => document.activeElement?.getAttribute("data-seat");
+
+  first.focus();
+  await user.keyboard("{ArrowRight}{ArrowRight}");
+  expect(focused()).toBe("1D");
+  // A held seat can be read but not taken
+  await user.keyboard("{Enter}");
+  expect(holdRequests()).toHaveLength(0);
+
+  await user.keyboard("{ArrowUp}{End}");
+  expect(focused()).toBe("1F");
+  screen.getByRole("button", { name: "36C, aisle, free" }).focus();
+  await user.keyboard("{ArrowDown}");
+  expect(focused()).toBe("37B");
+  await user.keyboard("{ArrowRight}{ArrowDown}");
+  expect(focused()).toBe("37E");
+  // Tab stops once inside the cabin
+  expect(document.querySelectorAll("[data-seat][tabindex='0']")).toHaveLength(1);
+});
+
+test("tells when the time of a seat has ended", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = cabin({ "5E": 300 });
+  open("/flights/AT27081310/seats");
+  expect(await screen.findByText("Less than a minute left for 5E.")).toBeTruthy();
+
+  const later = cabin({});
+  later.body.now = new Date(Date.now() + 1000).toISOString();
+  answers["GET /flights/AT27081310/seats"] = later;
+  expect((await screen.findByRole("alert", undefined, { timeout: 3000 })).textContent).toContain(
+    "The 10 minutes for 5E have ended.",
+  );
+});

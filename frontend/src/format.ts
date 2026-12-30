@@ -33,6 +33,12 @@ export function formatDuration(minutes: number): string {
   return [hours > 0 && `${hours} h`, rest > 0 && `${rest} min`].filter(Boolean).join(" ");
 }
 
+/** Time left as 9:41. It reaches 0:00 only when nothing is left. */
+export function formatCountdown(milliseconds: number): string {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
+}
+
 /** Turns 69, 69.5 or 69,50 into cents without decimal numbers in between. Returns null for anything else. */
 export function parseCents(text: string): number | null {
   const match = /^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(text.trim());

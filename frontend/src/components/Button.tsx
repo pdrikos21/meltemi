@@ -13,9 +13,17 @@ export function Button({ danger, secondary, ...props }: ButtonProps) {
   return <button type="button" {...props} className={danger ? DANGER : secondary ? SECONDARY : PRIMARY} />;
 }
 
-export function ButtonLink({ to, secondary, children }: { to: string; secondary?: boolean; children: string }) {
+type ButtonLinkProps = {
+  to: string;
+  secondary?: boolean;
+  /** what screen readers say, when many links on a page have the same text */
+  label?: string;
+  children: string;
+};
+
+export function ButtonLink({ to, secondary, label, children }: ButtonLinkProps) {
   return (
-    <Link to={to} className={secondary ? SECONDARY : PRIMARY}>
+    <Link to={to} aria-label={label} className={secondary ? SECONDARY : PRIMARY}>
       {children}
     </Link>
   );

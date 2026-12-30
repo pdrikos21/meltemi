@@ -12,6 +12,7 @@ import { Deactivate } from "./pages/Deactivate";
 import { Home } from "./pages/Home";
 import { Reactivate } from "./pages/Reactivate";
 import { Register } from "./pages/Register";
+import { SeatsPage } from "./pages/seats/SeatsPage";
 import { SignIn } from "./pages/SignIn";
 import { Status } from "./pages/Status";
 
@@ -36,6 +37,7 @@ export default function App() {
           element={<Guard allow="everyone">{(account) => <Deactivate account={account} />}</Guard>}
         />
         <Route path="reactivate" element={<Guard allow="visitors">{() => <Reactivate />}</Guard>} />
+        <Route path="flights/:code/seats" element={<Guard allow="passenger">{() => <SeatsPage />}</Guard>} />
         <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
         <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />
         <Route path="admin/users/new" element={<Guard allow="admin">{() => <NewAdmin />}</Guard>} />

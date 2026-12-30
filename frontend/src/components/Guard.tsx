@@ -7,7 +7,7 @@ import { Page } from "./Page";
 
 type Props = {
   /** who may see the screen */
-  allow: "everyone" | "visitors" | "signed-in" | "admin";
+  allow: "everyone" | "visitors" | "signed-in" | "passenger" | "admin";
   children: (account: Account | null) => ReactNode;
 };
 
@@ -34,9 +34,10 @@ export function Guard({ allow, children }: Props) {
     );
   }
   if (account.data && allow === "visitors") return <Navigate to="/" replace />;
-  if (!account.data && (allow === "signed-in" || allow === "admin")) return <Navigate to="/login" replace />;
+  if (!account.data && allow !== "everyone" && allow !== "visitors") return <Navigate to="/login" replace />;
   // A temporary password opens only the screen that replaces it
   if (account.data?.mustChangePassword && allow !== "signed-in") return <Navigate to="/change-password" replace />;
   if (account.data?.role !== "ADMIN" && allow === "admin") return <Navigate to="/" replace />;
+  if (account.data?.role !== "PASSENGER" && allow === "passenger") return <Navigate to="/" replace />;
   return children(account.data);
 }
