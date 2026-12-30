@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { z } from "zod";
 import { useAirports } from "../../airports";
@@ -8,10 +8,12 @@ import { ApiFailure, createFlight } from "../../api";
 import { Button, ButtonLink } from "../../components/Button";
 import { Field, SelectField } from "../../components/Field";
 import { FormMessage } from "../../components/FormMessage";
+import { FormPage } from "../../components/FormPage";
 import { Page } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { showFailure } from "../../formErrors";
 import { priceInCents } from "../../priceRules";
+import { showToast } from "../../toasts";
 
 const schema = z
   .object({
@@ -35,17 +37,20 @@ export function NewFlight() {
   const airports = useAirports();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { register, handleSubmit, setError, formState } = useForm({
+  const { control, register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { origin: "", destination: "", departure: "", durationMinutes: "", priceCents: "" },
   });
   const { errors, isSubmitting } = formState;
+  // The picture beside the form follows the choice
+  const destination = useWatch({ control, name: "destination" });
 
   const submit = handleSubmit(async (values) => {
     try {
       const flight = await createFlight(values);
       await queryClient.invalidateQueries({ queryKey: ["timetable"] });
-      await navigate("/admin/flights", { state: { notice: `Flight ${flight.code} is in the timetable.` } });
+      showToast(`Flight ${flight.code} is in the timetable.`);
+      await navigate("/admin/flights");
     } catch (error) {
       showFailure(error, setError, ["origin", "destination", "departure", "durationMinutes", "priceCents"]);
       if (error instanceof ApiFailure && error.code === "VALIDATION_FAILED" && error.fields.includes("departure")) {
@@ -70,8 +75,8 @@ export function NewFlight() {
   ));
 
   return (
-    <Page title="New flight" intro="It starts with 220 free seats.">
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+    <FormPage title="New flight" intro="It starts with 220 free seats." airport={destination}>
+      <form onSubmit={submit} noValidate className="grid items-start gap-5 sm:grid-cols-2">
         <SelectField label="From" registration={register("origin")} error={errors.origin}>
           <option value="">Choose</option>
           {options}
@@ -80,13 +85,15 @@ export function NewFlight() {
           <option value="">Choose</option>
           {options}
         </SelectField>
-        <Field
-          label="Departure"
-          type="datetime-local"
-          hint="Local time at the origin."
-          registration={register("departure")}
-          error={errors.departure}
-        />
+        <div className="sm:col-span-2">
+          <Field
+            label="Departure"
+            type="datetime-local"
+            hint="Local time at the origin."
+            registration={register("departure")}
+            error={errors.departure}
+          />
+        </div>
         <Field
           label="Duration in minutes"
           inputMode="numeric"
@@ -101,16 +108,18 @@ export function NewFlight() {
           registration={register("priceCents")}
           error={errors.priceCents}
         />
-        <FormMessage>{errors.root?.message}</FormMessage>
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creating flight..." : "Create flight"}
-          </Button>
-          <ButtonLink to="/admin/flights" secondary>
-            Cancel
-          </ButtonLink>
+        <div className="grid gap-5 sm:col-span-2">
+          <FormMessage>{errors.root?.message}</FormMessage>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Creating flight..." : "Create flight"}
+            </Button>
+            <ButtonLink to="/admin/flights" secondary>
+              Cancel
+            </ButtonLink>
+          </div>
         </div>
       </form>
-    </Page>
+    </FormPage>
   );
 }

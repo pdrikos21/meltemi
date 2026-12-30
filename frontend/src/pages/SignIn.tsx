@@ -7,8 +7,8 @@ import { signIn } from "../api";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
+import { FormPage } from "../components/FormPage";
 import { Notice } from "../components/Notice";
-import { Page } from "../components/Page";
 import { showFailure } from "../formErrors";
 
 const schema = z.object({
@@ -34,9 +34,9 @@ export function SignIn() {
   });
 
   return (
-    <Page title="Sign in">
+    <FormPage title="Sign in">
       <Notice />
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+      <form onSubmit={submit} noValidate className="grid gap-5">
         <Field
           label="Email or username"
           autoComplete="username"
@@ -53,7 +53,7 @@ export function SignIn() {
           error={formState.errors.password}
         />
         <FormMessage>{formState.errors.root?.message}</FormMessage>
-        <div>
+        <div className="mt-2 grid">
           <Button type="submit" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
@@ -71,6 +71,6 @@ export function SignIn() {
           Reactivate it
         </Link>
       </p>
-    </Page>
+    </FormPage>
   );
 }

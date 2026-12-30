@@ -6,7 +6,7 @@ import { reactivateAccount } from "../api";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
-import { Page } from "../components/Page";
+import { FormPage } from "../components/FormPage";
 import { showFailure } from "../formErrors";
 
 const schema = z.object({
@@ -31,8 +31,8 @@ export function Reactivate() {
   });
 
   return (
-    <Page title="Reactivate account" intro="You need the code that you got when you deactivated it.">
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+    <FormPage title="Reactivate account" intro="You need the code that you got when you deactivated it.">
+      <form onSubmit={submit} noValidate className="grid gap-5">
         <Field
           label="Passport"
           autoComplete="off"
@@ -51,12 +51,12 @@ export function Reactivate() {
           error={formState.errors.code}
         />
         <FormMessage>{formState.errors.root?.message}</FormMessage>
-        <div>
+        <div className="mt-2 grid">
           <Button type="submit" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? "Opening account..." : "Reactivate account"}
           </Button>
         </div>
       </form>
-    </Page>
+    </FormPage>
   );
 }

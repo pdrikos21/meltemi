@@ -2,6 +2,29 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Good news passes, problems stay
+
+A message that something worked appears in a corner for six seconds and does not move the page.
+It lives outside of the screens, so it survives the step from a form to the next page. It is forty lines of our own instead of a library.
+Errors and instructions never use it. They stay beside the field or the button until the person has dealt with them.
+
+## Signing out belongs to the frame of the page
+
+The account is forgotten only when the start page is already there.
+A moment earlier, a protected page would still be open, and it would send the person to the sign-in form.
+That needs somebody who outlives the page, so the layout signs out and every button only asks it.
+
+## The email starts hidden
+
+People open their account page beside others, or share their screen. One button shows the whole address.
+It protects from curious eyes, not from attackers: the address is still in the answer of the API.
+
+## The administrator's numbers come from the timetable
+
+The overview adds up the list that the timetable already loads, so the two can never disagree.
+The value of the sold seats is exact, because the price of a flight is fixed from its first passenger.
+With thousands of flights the sums would move into MongoDB.
+
 ## The map belongs to us
 
 The coast comes from Natural Earth, which is in the public domain. `npm run map` cuts out Europe and keeps the Greek islands in detail.

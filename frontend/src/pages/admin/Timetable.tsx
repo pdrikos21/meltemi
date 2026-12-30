@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
 import { useAirports } from "../../airports";
 import { type Flight, fetchTimetable } from "../../api";
 import { ButtonLink } from "../../components/Button";
-import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
+import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { dayOf, formatDay } from "../../format";
 import { FlightRow } from "./FlightRow";
@@ -15,6 +15,7 @@ export function Timetable() {
   const timetable = useQuery({ queryKey: ["timetable"], queryFn: ({ signal }) => fetchTimetable(signal) });
   const airports = useAirports();
   const [route, setRoute] = useState("");
+  useTitle("Timetable");
 
   const cities = new Map(airports.data?.map((airport) => [airport.code, airport.city]));
   const city = (code: string) => cities.get(code) ?? code;
@@ -27,28 +28,34 @@ export function Timetable() {
   const days = [...new Set(shown.map((flight) => dayOf(flight.departure)))].sort();
 
   return (
-    <Page title="Flights" intro="Every flight that has not departed. Times are local to each airport.">
-      <Notice />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <ButtonLink to="/admin/flights/new">New flight</ButtonLink>
-        {routes.length > 1 && (
-          <label className="font-medium">
-            Route
-            <select
-              value={chosen}
-              onChange={(event) => setRoute(event.target.value)}
-              className="mt-1.5 block h-11 rounded-lg border border-field bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-aegean"
-            >
-              <option value="">All routes</option>
-              {routes.map((key) => (
-                <option key={key} value={key}>
-                  {key.split("-").map(city).join(" to ")}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Timetable</h1>
+          <p className="mt-2 text-lg text-deep/75">Every flight that has not departed. Times are local to each airport.</p>
+        </div>
+        <ButtonLink to="/admin/flights/new">
+          <CalendarPlus className="size-5" aria-hidden="true" />
+          New flight
+        </ButtonLink>
       </div>
+      {routes.length > 1 && (
+        <label className="mt-6 block max-w-sm font-medium">
+          Route
+          <select
+            value={chosen}
+            onChange={(event) => setRoute(event.target.value)}
+            className="mt-1.5 block h-12 w-full rounded-xl border border-field bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-aegean"
+          >
+            <option value="">All routes</option>
+            {routes.map((key) => (
+              <option key={key} value={key}>
+                {key.split("-").map(city).join(" to ")}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {timetable.isPending && <p className="mt-6">Loading flights...</p>}
       {timetable.isError && (
@@ -59,9 +66,9 @@ export function Timetable() {
       {timetable.isSuccess && flights.length === 0 && <p className="mt-6">There are no upcoming flights.</p>}
 
       {days.map((day) => (
-        <section key={day} className="mt-8">
-          <h2 className="border-b border-line pb-2 text-lg font-semibold">{formatDay(day)}</h2>
-          <ul className="divide-y divide-line">
+        <section key={day} className="mt-10">
+          <h2 className="text-2xl font-bold tracking-tight">{formatDay(day)}</h2>
+          <ul className="mt-4 grid gap-4">
             {shown
               .filter((flight) => dayOf(flight.departure) === day)
               .map((flight) => (
@@ -74,6 +81,6 @@ export function Timetable() {
           </ul>
         </section>
       ))}
-    </Page>
+    </main>
   );
 }

@@ -6,6 +6,7 @@ import { createAdmin } from "../../api";
 import { Button, ButtonLink } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { FormMessage } from "../../components/FormMessage";
+import { FormPage } from "../../components/FormPage";
 import { Page } from "../../components/Page";
 import { SecretCode } from "../../components/SecretCode";
 import { showFailure } from "../../formErrors";
@@ -45,8 +46,8 @@ export function NewAdmin() {
   }
 
   return (
-    <Page title="Add administrator" intro="Administrators manage flights and add other administrators.">
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+    <FormPage title="Add administrator" intro="Administrators manage flights and add other administrators.">
+      <form onSubmit={submit} noValidate className="grid gap-5">
         <Field label="Full name" autoComplete="off" registration={register("fullName")} error={errors.fullName} />
         <Field
           label="Email"
@@ -65,6 +66,6 @@ export function NewAdmin() {
           </ButtonLink>
         </div>
       </form>
-    </Page>
+    </FormPage>
   );
 }

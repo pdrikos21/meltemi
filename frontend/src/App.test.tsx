@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "./account";
 import App from "./App";
 import { addDays } from "./format";
+import { closeAllToasts } from "./toasts";
 
 // Drawing needs WebGL, which exists only in real browsers. The list beside the map works without it
 vi.mock("./pages/map/EuropeMap", () => ({ EuropeMap: () => null }));
@@ -17,6 +18,7 @@ beforeAll(async () => {
     import("./pages/seats/SeatsPage"),
     import("./pages/bookings/PaymentPage"),
     import("./pages/bookings/TicketPage"),
+    import("./pages/admin/Dashboard"),
     import("./pages/admin/Timetable"),
     import("./pages/admin/NewFlight"),
     import("./pages/admin/NewAdmin"),
@@ -67,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  closeAllToasts();
   vi.unstubAllGlobals();
 });
 
@@ -164,7 +167,10 @@ test("a temporary password leads only to the screen that replaces it", async () 
   await user.clear(screen.getByLabelText("New password again"));
   await user.type(screen.getByLabelText("New password again"), "my-own-password-2");
   await user.click(screen.getByRole("button", { name: "Change password" }));
-  expect((await screen.findByRole("status")).textContent).toContain("Your password was changed");
+  // The message survives the change of screen, and can be closed
+  expect(await screen.findByText(/^Your password was changed/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Close message" }));
+  expect(screen.queryByText(/^Your password was changed/)).toBeNull();
 });
 
 test("a visitor is sent to sign in first", async () => {
@@ -238,6 +244,32 @@ test("the code opens the account and leads to sign in", async () => {
   expect((await screen.findByRole("status")).textContent).toContain("Your account is open again");
 });
 
+test("the account hides the email until somebody asks for it", async () => {
+  answers["GET /auth/me"] = { status: 200, body: maria };
+  answers["POST /auth/logout"] = { status: 204 };
+  const user = open("/account");
+
+  expect(await screen.findByText("m\u2022\u2022\u2022\u2022@example.com")).toBeTruthy();
+  expect(screen.queryByText("maria@example.com")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Show email" }));
+  expect(screen.getByText("maria@example.com")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(await screen.findByText("You are signed out.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "One seat. One passenger." })).toBeTruthy();
+});
+
+test("a password can be shown while typing", async () => {
+  const user = open("/login");
+  const password = (await screen.findByLabelText("Password")) as HTMLInputElement;
+
+  await user.type(password, "password1");
+  expect(password.type).toBe("password");
+  await user.click(screen.getByRole("button", { name: "Show password" }));
+  expect(password.type).toBe("text");
+  expect(password.value).toBe("password1");
+});
+
 test("an administrator cannot close the account", async () => {
   answers["GET /auth/me"] = { status: 200, body: admin };
   open("/account/deactivate");
@@ -309,6 +341,18 @@ test("an administrator changes a price, and sees which flights are fixed", async
   expect(requests.find((request) => request.route.startsWith("PATCH"))?.body).toEqual({ priceCents: 7950 });
 });
 
+test("an administrator starts with the numbers of the coming flights", async () => {
+  signInAdmin();
+  answers["GET /admin/flights"] = { status: 200, body: [flight, sold] };
+  open("/");
+
+  expect(await screen.findByRole("heading", { name: "Welcome, Meltemi" })).toBeTruthy();
+  // Two seats of 69 euros
+  expect(await screen.findByText("\u20ac138.00")).toBeTruthy();
+  expect(await screen.findByText("Athens to London")).toBeTruthy();
+  expect(screen.getByText("2 sold, 217 free")).toBeTruthy();
+});
+
 test("explains why a flight could not be archived", async () => {
   signInAdmin();
   answers["GET /admin/flights"] = { status: 200, body: [flight] };
@@ -343,7 +387,7 @@ test("an administrator creates a flight", async () => {
   expect(await screen.findByText(/already has a flight in the same hour/)).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Create flight" }));
-  expect((await screen.findByRole("status")).textContent).toContain("AT27081310");
+  expect(await screen.findByText("Flight AT27081310 is in the timetable.")).toBeTruthy();
   expect(requests.find((request) => request.route === "POST /admin/flights")?.body).toEqual({
     origin: "ATH",
     destination: "SKG",

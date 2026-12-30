@@ -1,10 +1,12 @@
+import { lazy, Suspense } from "react";
 import type { Account } from "../api";
 import { ButtonLink } from "../components/Button";
 import { Hero } from "../components/Hero";
-import { Notice } from "../components/Notice";
 import { Page, useTitle } from "../components/Page";
 import { Explore } from "./Explore";
 import { Search } from "./Search";
+
+const Dashboard = lazy(async () => ({ default: (await import("./admin/Dashboard")).Dashboard }));
 
 /** What a visitor sees first. */
 function Welcome() {
@@ -36,14 +38,14 @@ export function Home({ account }: { account: Account | null }) {
   if (!account) return <Welcome />;
   if (account.role === "PASSENGER") return <Search account={account} />;
   return (
-    <Page title={`Welcome, ${account.fullName}`}>
-      <Notice />
-      <div className="flex flex-wrap gap-3">
-        <ButtonLink to="/admin/flights">Manage flights</ButtonLink>
-        <ButtonLink to="/admin/users/new" secondary>
-          Add administrator
-        </ButtonLink>
-      </div>
-    </Page>
+    <Suspense
+      fallback={
+        <Page title="One moment">
+          <p>Loading this page...</p>
+        </Page>
+      }
+    >
+      <Dashboard account={account} />
+    </Suspense>
   );
 }

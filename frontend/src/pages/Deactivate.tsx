@@ -8,6 +8,7 @@ import { type Account, deactivateAccount } from "../api";
 import { Button, ButtonLink } from "../components/Button";
 import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
+import { FormPage } from "../components/FormPage";
 import { Page } from "../components/Page";
 import { SecretCode } from "../components/SecretCode";
 import { showFailure } from "../formErrors";
@@ -47,8 +48,8 @@ export function Deactivate({ account }: { account: Account | null }) {
   });
 
   return (
-    <Page title="Deactivate account" intro="You will be signed out everywhere. Your booking history is kept.">
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+    <FormPage title="Deactivate account" intro="You will be signed out everywhere. Your booking history is kept.">
+      <form onSubmit={submit} noValidate className="grid gap-5">
         <p>You will get a code. Only this code, together with your passport, can open the account again.</p>
         <Field
           label="Password"
@@ -67,6 +68,6 @@ export function Deactivate({ account }: { account: Account | null }) {
           </ButtonLink>
         </div>
       </form>
-    </Page>
+    </FormPage>
   );
 }

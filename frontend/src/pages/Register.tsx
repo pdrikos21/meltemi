@@ -7,7 +7,7 @@ import { register as createAccount, signIn } from "../api";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
-import { Page } from "../components/Page";
+import { FormPage } from "../components/FormPage";
 import { showFailure } from "../formErrors";
 import { newPassword, PASSWORD_HINT } from "../passwordRules";
 import { fullName, PASSPORT_HINT, passport } from "../personRules";
@@ -43,24 +43,26 @@ export function Register() {
   });
 
   return (
-    <Page title="Create account">
-      <form onSubmit={submit} noValidate className="grid max-w-md gap-5">
+    <FormPage title="Create account">
+      <form onSubmit={submit} noValidate className="grid gap-5">
         <Field label="Full name" autoComplete="name" registration={register("fullName")} error={errors.fullName} />
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="email"
-          registration={register("email")}
-          error={errors.email}
-        />
-        <Field
-          label="Username"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          registration={register("username")}
-          error={errors.username}
-        />
+        <div className="grid items-start gap-5 sm:grid-cols-2">
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            registration={register("email")}
+            error={errors.email}
+          />
+          <Field
+            label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            registration={register("username")}
+            error={errors.username}
+          />
+        </div>
         <Field
           label="Passport"
           hint={PASSPORT_HINT}
@@ -79,7 +81,7 @@ export function Register() {
           error={errors.password}
         />
         <FormMessage>{errors.root?.message}</FormMessage>
-        <div>
+        <div className="mt-2 grid">
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Creating account..." : "Create account"}
           </Button>
@@ -91,6 +93,6 @@ export function Register() {
           Sign in
         </Link>
       </p>
-    </Page>
+    </FormPage>
   );
 }

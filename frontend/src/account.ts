@@ -1,5 +1,8 @@
-import { MutationCache, QueryCache, QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Account, ApiFailure, fetchAccount } from "./api";
+import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { type Account, ApiFailure, fetchAccount, signOut } from "./api";
+import { showToast } from "./toasts";
 
 const ACCOUNT_KEY = ["account"];
 
@@ -35,4 +38,39 @@ export function useSetAccount() {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ACCOUNT_KEY[0] });
     queryClient.setQueryData(ACCOUNT_KEY, account);
   };
+}
+
+/**
+ * Signs out and leads to the start page. Only the layout calls it, because it outlives the page that people leave.
+ *
+ * <p>The account is forgotten when the start page is there. A moment earlier, the old page would still be open,
+ * and it would ask the person to sign in again.
+ */
+export function useSignOutToStart() {
+  const setAccount = useSetAccount();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (!leaving || pathname !== "/") return;
+    setLeaving(false);
+    setAccount(null);
+    showToast("You are signed out.");
+  }, [leaving, pathname, setAccount]);
+  return useMutation({
+    mutationFn: signOut,
+    onSuccess: async () => {
+      setLeaving(true);
+      await navigate("/");
+    },
+  });
+}
+
+/** The sign-out of the layout, for every button that needs it. */
+export const SignOutContext = createContext<ReturnType<typeof useSignOutToStart> | null>(null);
+
+export function useSignOut() {
+  const signOutToStart = useContext(SignOutContext);
+  if (!signOutToStart) throw new Error("Only screens inside the layout can sign out");
+  return signOutToStart;
 }

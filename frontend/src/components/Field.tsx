@@ -1,4 +1,5 @@
-import { type ComponentProps, type ReactNode, useId } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 
 type Common = {
@@ -9,7 +10,7 @@ type Common = {
 };
 
 const CONTROL =
-  "mt-1.5 block h-11 w-full rounded-lg border border-field bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-aegean aria-invalid:border-red-700";
+  "block h-12 w-full rounded-xl border border-field bg-white px-3.5 text-base transition-colors hover:border-aegean focus-visible:outline-2 focus-visible:outline-aegean aria-invalid:border-red-700";
 
 /** The label, the hint and the error around a control. Screen readers hear all three together. */
 function useFrame({ label, hint, error }: Common) {
@@ -24,7 +25,7 @@ function useFrame({ label, hint, error }: Common) {
   };
   const frame = (children: ReactNode) => (
     <div>
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="mb-1.5 block font-medium">
         {label}
       </label>
       {children}
@@ -44,9 +45,31 @@ function useFrame({ label, hint, error }: Common) {
 }
 
 export function Field(props: ComponentProps<"input"> & Common) {
-  const { label: _label, hint: _hint, error: _error, registration, ...input } = props;
+  const { label, hint: _hint, error: _error, registration, type, ...input } = props;
   const { control, frame } = useFrame(props);
-  return frame(<input {...control} {...input} {...registration} />);
+  const [visible, setVisible] = useState(false);
+  if (type !== "password") return frame(<input type={type} {...control} {...input} {...registration} />);
+  const Icon = visible ? EyeOff : Eye;
+  return frame(
+    <div className="relative">
+      <input
+        type={visible ? "text" : "password"}
+        {...control}
+        {...input}
+        {...registration}
+        className={`${CONTROL} pr-13`}
+      />
+      <button
+        type="button"
+        aria-label={`Show ${label.toLowerCase()}`}
+        aria-pressed={visible}
+        onClick={() => setVisible(!visible)}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-xl text-deep/75 hover:text-aegean focus-visible:outline-2 focus-visible:outline-aegean"
+      >
+        <Icon className="size-5" aria-hidden="true" />
+      </button>
+    </div>,
+  );
 }
 
 export function SelectField(props: ComponentProps<"select"> & Common) {

@@ -1,14 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
+import { CircleCheck, CircleX } from "lucide-react";
 import { fetchStatus } from "../api";
 import { Button } from "../components/Button";
 import { Page } from "../components/Page";
 
 function Row({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
+  const Icon = ok ? CircleCheck : CircleX;
   return (
     <li className="flex items-center justify-between gap-6 py-4">
       <span className="font-medium">{label}</span>
       {/* State is written in words too, never shown by colour alone */}
-      <span className={ok ? "text-emerald-800" : "text-red-700"}>{detail}</span>
+      <span className={`flex items-center gap-2 font-semibold ${ok ? "text-emerald-800" : "text-red-700"}`}>
+        <Icon className="size-5" aria-hidden="true" />
+        {detail}
+      </span>
     </li>
   );
 }

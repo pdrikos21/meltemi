@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { LockKeyhole } from "lucide-react";
 import { type SubmitEvent, useId, useState } from "react";
 import { archiveFlight, changePrice, type Flight } from "../../api";
 import { Button } from "../../components/Button";
@@ -6,15 +7,20 @@ import { FormMessage } from "../../components/FormMessage";
 import { failureMessage } from "../../formErrors";
 import { formatDuration, formatPrice, timeOf } from "../../format";
 import { priceInCents } from "../../priceRules";
+import { showToast } from "../../toasts";
+import { Occupancy } from "./Occupancy";
 
 type PanelProps = { flight: Flight; close: () => void };
 
 /** After any change the whole list is read again, so the numbers on the screen are the real ones. */
-function useFlightChange<T>(change: (input: T) => Promise<unknown>, close: () => void) {
+function useFlightChange<T>(change: (input: T) => Promise<unknown>, done: string, close: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSuccess: close,
+    onSuccess: () => {
+      showToast(done);
+      close();
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["timetable"] }),
   });
 }
@@ -23,7 +29,11 @@ function PricePanel({ flight, close }: PanelProps) {
   const id = useId();
   const [text, setText] = useState((flight.priceCents / 100).toFixed(2));
   const [problem, setProblem] = useState<string>();
-  const save = useFlightChange((cents: number) => changePrice(flight.code, cents), close);
+  const save = useFlightChange(
+    (cents: number) => changePrice(flight.code, cents),
+    `The new price of ${flight.code} was saved.`,
+    close,
+  );
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -46,7 +56,7 @@ function PricePanel({ flight, close }: PanelProps) {
           autoComplete="off"
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? `${id}-error` : undefined}
-          className="h-11 w-32 rounded-lg border border-field bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-aegean aria-invalid:border-red-700"
+          className="h-12 w-32 rounded-xl border border-field bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-aegean aria-invalid:border-red-700"
         />
         <Button type="submit" disabled={save.isPending}>
           Save price
@@ -66,7 +76,7 @@ function PricePanel({ flight, close }: PanelProps) {
 }
 
 function ArchivePanel({ flight, close }: PanelProps) {
-  const archive = useFlightChange(() => archiveFlight(flight.code), close);
+  const archive = useFlightChange(() => archiveFlight(flight.code), `Flight ${flight.code} was archived.`, close);
   return (
     <div className="mt-4 grid gap-3">
       <p>Passengers will not find {flight.code} any more. You cannot bring it back.</p>
@@ -89,20 +99,32 @@ export function FlightRow({ flight, route }: { flight: Flight; route: string }) 
   const close = () => setOpen(null);
 
   return (
-    <li className="py-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h3 className="font-semibold">{route}</h3>
-        <p className="font-semibold tabular-nums">{formatPrice(flight.priceCents)}</p>
+    <li className="appear rounded-2xl bg-white p-5 shadow-lg shadow-aegean/10 sm:p-6">
+      <div className="grid gap-x-8 gap-y-4 md:grid-cols-[1fr_20rem_auto] md:items-center">
+        <div>
+          <h3 className="text-xl font-bold tracking-tight">{route}</h3>
+          <p className="mt-1 text-deep/75 tabular-nums">
+            {timeOf(flight.departure)} to {timeOf(flight.arrival)}, {formatDuration(flight.durationMinutes)}
+          </p>
+        </div>
+        <div>
+          <Occupancy flight={flight} />
+          <p className="mt-2 text-sm text-deep/75 tabular-nums">
+            {flight.code}: {flight.availableSeats} free, {flight.heldSeats} held, {flight.bookedSeats} booked
+          </p>
+        </div>
+        <p className="text-2xl font-bold tracking-tight tabular-nums md:min-w-28 md:text-right">
+          {formatPrice(flight.priceCents)}
+        </p>
       </div>
-      <p className="mt-1 tabular-nums">
-        {timeOf(flight.departure)} to {timeOf(flight.arrival)}, {formatDuration(flight.durationMinutes)}
-      </p>
-      <p className="mt-1 text-sm text-deep/75 tabular-nums">
-        {flight.code}: {flight.availableSeats} free, {flight.heldSeats} held, {flight.bookedSeats} booked
-      </p>
-      {taken && !open && <p className="mt-3 text-sm">The price is fixed, because passengers already have seats.</p>}
+      {taken && !open && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-deep/75">
+          <LockKeyhole className="size-4" aria-hidden="true" />
+          The price is fixed, because passengers already have seats.
+        </p>
+      )}
       {!taken && !open && (
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap gap-3">
           <Button secondary onClick={() => setOpen("price")} aria-label={`Change price of ${flight.code}`}>
             Change price
           </Button>

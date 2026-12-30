@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { FormMessage } from "../../components/FormMessage";
 import { failureMessage } from "../../formErrors";
 import { formatPrice } from "../../format";
+import { showToast } from "../../toasts";
 
 /** Asks once more before the seat is lost. */
 export function Cancellation({ booking }: { booking: Booking }) {
@@ -16,6 +17,7 @@ export function Cancellation({ booking }: { booking: Booking }) {
     mutationFn: () => cancelBooking(booking.code, key),
     retry: (count, error) => count < 2 && answerWasLost(error),
     onSuccess: (cancelled) => {
+      showToast(`Your booking ${booking.code} was cancelled.`);
       queryClient.setQueryData(["booking", booking.code], cancelled);
       queryClient.removeQueries({ queryKey: ["bookings"] });
       return queryClient.invalidateQueries({ queryKey: ["seats", booking.flightCode] });

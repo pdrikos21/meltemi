@@ -3,7 +3,6 @@ import { useAirports } from "../airports";
 import type { Account, FlightSearch } from "../api";
 import { firstName } from "../components/AccountMenu";
 import { Hero } from "../components/Hero";
-import { Notice } from "../components/Notice";
 import { useTitle } from "../components/Page";
 import { Problem } from "../components/Problem";
 import { localDay } from "../format";
@@ -40,9 +39,6 @@ function StartPage({ account, values, onSearch }: FormProps & { account: Account
       <div className="relative mx-auto -mt-20 max-w-7xl px-4 sm:-mt-24 sm:px-6">
         <div className="appear-later">
           <SearchForm values={values} onSearch={onSearch} />
-        </div>
-        <div className="mt-6 empty:hidden">
-          <Notice />
         </div>
         <Explore signedIn />
       </div>

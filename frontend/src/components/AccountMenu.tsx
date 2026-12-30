@@ -1,9 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
 import { ChevronDown, LockKeyhole, LogOut } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
-import { useSetAccount } from "../account";
-import { type Account, signOut } from "../api";
+import { Link, useLocation } from "react-router";
+import { useSignOut } from "../account";
+import type { Account } from "../api";
 
 const ITEM =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-foam focus-visible:outline-2 focus-visible:outline-aegean disabled:opacity-60";
@@ -19,15 +18,7 @@ export function initials(name: string): string {
 }
 
 function SignOut() {
-  const setAccount = useSetAccount();
-  const navigate = useNavigate();
-  const leave = useMutation({
-    mutationFn: signOut,
-    onSuccess: async () => {
-      await navigate("/");
-      setAccount(null);
-    },
-  });
+  const leave = useSignOut();
   return (
     <button type="button" onClick={() => leave.mutate()} disabled={leave.isPending} className={ITEM}>
       <LogOut className="size-5" aria-hidden="true" />
