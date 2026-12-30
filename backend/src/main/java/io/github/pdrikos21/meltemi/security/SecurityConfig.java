@@ -39,6 +39,8 @@ class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").authenticated()
                         .requestMatchers("/api/v1/accounts/me/**").hasRole("PASSENGER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/flights/*/holds").hasRole("PASSENGER")
+                        .requestMatchers("/api/v1/holds/**").hasRole("PASSENGER")
                         .anyRequest().hasAnyRole("PASSENGER", "ADMIN"))
                 // Answers with a status instead of remembering the request and redirecting to a login page
                 .requestCache(cache -> cache.disable())

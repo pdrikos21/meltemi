@@ -94,7 +94,8 @@ class AdminApiTests {
         assertThat(changed.body()).contains("\"priceCents\":9900");
 
         mongo.updateFirst(Query.query(Criteria.where("code").is("AT40081510").and("seats.number").is("12A")),
-                new Update().set("seats.$.state", "HELD"), Flight.class);
+                new Update().set("seats.$.state", "HELD").set("seats.$.expiresAt", Instant.parse("2040-01-01T10:10:00Z")),
+                Flight.class);
 
         HttpResponse<String> late = admin.patch("/admin/flights/AT40081510/price", "{\"priceCents\":100}");
         assertThat(late.statusCode()).isEqualTo(409);
@@ -102,6 +103,12 @@ class AdminApiTests {
         assertThat(admin.delete("/admin/flights/AT40081510").statusCode()).isEqualTo(409);
         assertThat(admin.get("/admin/flights").body())
                 .contains("\"priceCents\":9900,\"availableSeats\":219,\"heldSeats\":1");
+
+        // A hold that has ended locks nothing, even before the cleanup job removes it
+        mongo.updateFirst(Query.query(Criteria.where("code").is("AT40081510").and("seats.number").is("12A")),
+                new Update().set("seats.$.expiresAt", Instant.parse("2040-01-01T10:00:00Z")), Flight.class);
+        assertThat(admin.patch("/admin/flights/AT40081510/price", "{\"priceCents\":5000}").body())
+                .contains("\"priceCents\":5000,\"availableSeats\":220,\"heldSeats\":0");
     }
 
     @Test

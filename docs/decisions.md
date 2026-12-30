@@ -2,6 +2,17 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A hold is one atomic update, not a transaction
+
+Holding a seat is the busiest moment of the system, and all the seats of a flight live in one document.
+A single update waits for its turn inside MongoDB. Transactions on the same document would fail and start again.
+The filter of the update checks everything: the flight, the seat, the time and how many seats the person already holds.
+
+## A repeated request returns the first answer
+
+Every hold starts by writing down its key together with a fixed hold id and end time.
+When the answer gets lost and the web app asks again, it finds the same hold and does not get ten more minutes.
+
 ## A day belongs to the airport of departure
 
 Flights are stored as exact moments, and a search for a date covers midnight to midnight at the origin.

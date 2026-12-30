@@ -2,13 +2,14 @@ package io.github.pdrikos21.meltemi.flights;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.List;
 
+import org.bson.Document;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -55,13 +56,13 @@ class TimetableService {
     }
 
     FlightSummary changePrice(String code, long priceCents) {
-        updateWhileEmpty(code, new Update().set("priceCents", priceCents));
+        updateWhileEmpty(code, new Document("priceCents", priceCents));
         return summary(code);
     }
 
     /** Hides the flight but keeps it, because old bookings still point to it. */
     void archive(String code) {
-        updateWhileEmpty(code, new Update().set("archivedAt", clock.instant()));
+        updateWhileEmpty(code, new Document("archivedAt", Date.from(clock.instant())));
     }
 
     /**
@@ -69,10 +70,13 @@ class TimetableService {
      *
      * <p>The check and the change are one operation of MongoDB, so a passenger cannot take a seat between them.
      */
-    private void updateWhileEmpty(String code, Update update) {
-        Query empty = Query.query(Criteria.where("code").is(code).and("archivedAt").is(null)
-                .and("seats.state").nin(SeatState.HELD, SeatState.BOOKED));
-        if (mongo.updateFirst(empty, update, Flight.class).getMatchedCount() == 1) {
+    private void updateWhileEmpty(String code, Document values) {
+        Document noSeatTaken = new Document("$not",
+                new Document("$elemMatch", SeatConditions.taken(clock.instant())));
+        Document empty = new Document("code", code).append("archivedAt", null).append("seats", noSeatTaken);
+        long matched = mongo.execute(Flight.class, collection ->
+                collection.updateOne(empty, new Document("$set", values)).getMatchedCount());
+        if (matched == 1) {
             return;
         }
         boolean exists = mongo.exists(

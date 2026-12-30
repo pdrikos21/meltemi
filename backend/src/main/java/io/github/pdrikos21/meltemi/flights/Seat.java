@@ -1,5 +1,22 @@
 package io.github.pdrikos21.meltemi.flights;
 
-/** One seat of one flight, for example 12A. */
-public record Seat(String number, SeatState state) {
+import java.time.Instant;
+
+/**
+ * One seat of one flight, for example 12A.
+ *
+ * @param holdId    which hold keeps the seat, null when it is available
+ * @param holderId  account that keeps the seat, null when it is available
+ * @param expiresAt when the hold ends. After it the seat is free, even if the state still says HELD
+ */
+public record Seat(String number, SeatState state, String holdId, String holderId, Instant expiresAt) {
+
+    static Seat available(String number) {
+        return new Seat(number, SeatState.AVAILABLE, null, null, null);
+    }
+
+    /** The same rule as SeatConditions.free, for a seat that we have already read. */
+    public boolean isFree(Instant now) {
+        return state == SeatState.AVAILABLE || state == SeatState.HELD && !expiresAt.isAfter(now);
+    }
 }

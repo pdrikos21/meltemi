@@ -38,9 +38,7 @@ class SearchController {
         Instant nextDayStart = date.plusDays(1).atStartOfDay(from.zone()).toInstant();
         return flights.find(Criteria.where("origin").is(from).and("destination").is(to)
                 .and("departureAt").gt(clock.instant()).gte(dayStart).lt(nextDayStart)
-                .and("archivedAt").is(null)
-                // At least one seat is free
-                .and("seats.state").is(SeatState.AVAILABLE))
-                .stream().map(SearchResult::of).toList();
+                .and("archivedAt").is(null))
+                .stream().filter(flight -> flight.availableSeats() > 0).map(SearchResult::of).toList();
     }
 }

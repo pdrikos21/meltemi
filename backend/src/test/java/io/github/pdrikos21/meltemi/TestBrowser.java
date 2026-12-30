@@ -27,6 +27,11 @@ public class TestBrowser {
         return change("POST", path, json);
     }
 
+    /** @param key the Idempotency-Key, which stays the same when a request is repeated */
+    public HttpResponse<String> post(String path, String json, String key) throws IOException, InterruptedException {
+        return change("POST", path, json, "Idempotency-Key", key);
+    }
+
     public HttpResponse<String> patch(String path, String json) throws IOException, InterruptedException {
         return change("PATCH", path, json);
     }
@@ -35,16 +40,20 @@ public class TestBrowser {
         return change("DELETE", path, "");
     }
 
-    private HttpResponse<String> change(String method, String path, String json)
+    private HttpResponse<String> change(String method, String path, String json, String... headers)
             throws IOException, InterruptedException {
         if (cookie("XSRF-TOKEN") == null) {
             // Any response brings the token, also this one
             get("/status");
         }
-        return send(HttpRequest.newBuilder(URI.create(baseUrl + path))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .header("Content-Type", "application/json")
                 .header("X-XSRF-TOKEN", cookie("XSRF-TOKEN").getValue())
-                .method(method, HttpRequest.BodyPublishers.ofString(json)));
+                .method(method, HttpRequest.BodyPublishers.ofString(json));
+        if (headers.length > 0) {
+            request.headers(headers);
+        }
+        return send(request);
     }
 
     public HttpResponse<String> postWithoutToken(String path, String json) throws IOException, InterruptedException {

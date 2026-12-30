@@ -27,7 +27,7 @@ final class SeatPlan {
 
     private static void addRow(List<Seat> seats, int row, String letters) {
         for (char letter : letters.toCharArray()) {
-            seats.add(new Seat(row + String.valueOf(letter), SeatState.AVAILABLE));
+            seats.add(Seat.available(row + String.valueOf(letter)));
         }
     }
 }
