@@ -9,6 +9,7 @@ import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { failureMessage } from "../../formErrors";
 import { dayOf, formatCountdown, formatDay, formatPrice, timeOf } from "../../format";
+import { t } from "../../language";
 import { LAST_MINUTE, useTime } from "../../time";
 import { FlightSummary } from "../seats/FlightSummary";
 import { placeOf } from "../seats/seatPlan";
@@ -24,32 +25,32 @@ function Summary({ hold, map, city }: { hold: Hold; map: SeatMap; city: (code: s
   return (
     <>
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 bg-white px-4 py-3 shadow-lg shadow-aegean/10 sm:mx-0 sm:rounded-2xl sm:px-6 lg:hidden">
-        <span className="text-lg font-bold">Seat {hold.seat}</span>
+        <span className="text-lg font-bold">{t("Seat {{seat}}", { seat: hold.seat })}</span>
         <span className="tabular-nums">{price}</span>
         <span className={`rounded-lg px-3 py-1.5 font-semibold tabular-nums ${clock}`}>{formatCountdown(left)}</span>
       </div>
       <aside
-        aria-label="Your flight"
+        aria-label={t("Your flight")}
         className="self-start rounded-2xl bg-white shadow-xl shadow-aegean/15 max-lg:hidden lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1"
       >
         <FlightSummary flight={map.flight} city={city} />
         <div className="grid gap-4 p-6">
           <p className="text-lg">
-            <span className="font-bold">Seat {hold.seat}</span>, {placeOf(hold.seat)}
+            <span className="font-bold">{t("Seat {{seat}}", { seat: hold.seat })}</span>, {placeOf(hold.seat)}
           </p>
           <p className={`flex items-center gap-3 rounded-xl px-4 py-3 ${clock}`}>
             <Clock className="size-5" aria-hidden="true" />
             <span>
-              Seat held for <span className="text-lg font-bold tabular-nums">{formatCountdown(left)}</span>
+              {t("Seat held for")} <span className="text-lg font-bold tabular-nums">{formatCountdown(left)}</span>
             </span>
           </p>
           <p className="flex items-baseline justify-between border-t border-line pt-4">
-            Total <span className="text-3xl font-bold tabular-nums">{price}</span>
+            {t("Total")} <span className="text-3xl font-bold tabular-nums">{price}</span>
           </p>
         </div>
       </aside>
       <span role="status" className="sr-only">
-        {ending && "Less than a minute left for this seat."}
+        {ending && t("Less than a minute left for this seat.")}
       </span>
     </>
   );
@@ -61,7 +62,7 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
   const navigate = useNavigate();
   const city = useCity();
   const map = useSeats(code);
-  useTitle("Pay for your seat");
+  useTitle(t("Pay for your seat"));
 
   // Remembers what was already paid, so a second press continues where the first one stopped
   const attempt = useRef<{ input: string; paymentId: string; key: string }>(null);
@@ -81,7 +82,7 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
       queryClient.setQueryData(["booking", ticket.code], ticket);
       await navigate(`/bookings/${ticket.code}`, {
         replace: true,
-        state: { notice: `Seat ${ticket.seat} is yours. Have a good flight!`, next },
+        state: { fresh: true, next },
       });
     },
     onError: (error) => {
@@ -103,11 +104,11 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
 
   if (!map.data) {
     return (
-      <Page title="Pay for your seat">
+      <Page title={t("Pay for your seat")}>
         {map.isError ? (
           <Problem error={map.error} retry={() => map.refetch()} busy={map.isFetching} />
         ) : (
-          <p>Loading your seat...</p>
+          <p>{t("Loading your seat...")}</p>
         )}
       </Page>
     );
@@ -115,13 +116,13 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
   const { flight } = map.data;
   if (!hold) {
     return (
-      <Page title="This seat is not held for you">
+      <Page title={t("This seat is not held for you")}>
         <p role="alert" className="mb-5">
           {booking.isError
-            ? failureMessage(booking.error)
-            : "A seat stays yours for 10 minutes. If you did not get a ticket, nothing was charged."}
+            ? t(failureMessage(booking.error))
+            : t("A seat stays yours for 10 minutes. If you did not get a ticket, nothing was charged.")}
         </p>
-        <ButtonLink to={`/flights/${code}/seats`}>Choose a seat</ButtonLink>
+        <ButtonLink to={`/flights/${code}/seats`}>{t("Choose a seat")}</ButtonLink>
       </Page>
     );
   }
@@ -132,12 +133,16 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
         className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
       >
         <ArrowLeft className="size-5" aria-hidden="true" />
-        Back to the seats
+        {t("Back to the seats")}
       </Link>
-      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">Pay for your seat</h1>
+      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">{t("Pay for your seat")}</h1>
       <p className="mt-2 text-lg text-deep/75 lg:hidden">
-        {city(flight.origin)} to {city(flight.destination)}, {formatDay(dayOf(flight.departure))},{" "}
-        {timeOf(flight.departure)}.
+        {t("{{from}} to {{to}}, {{day}}, {{start}}.", {
+          from: city(flight.origin),
+          to: city(flight.destination),
+          day: formatDay(dayOf(flight.departure)),
+          start: timeOf(flight.departure),
+        })}
       </p>
       <div className="mt-6 grid gap-x-8 gap-y-5 lg:grid-cols-[1fr_23rem]">
         <Summary hold={hold} map={map.data} city={city} />

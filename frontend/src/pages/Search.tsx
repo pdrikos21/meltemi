@@ -6,6 +6,7 @@ import { Hero } from "../components/Hero";
 import { useTitle } from "../components/Page";
 import { Problem } from "../components/Problem";
 import { localDay } from "../format";
+import { t } from "../language";
 import { Explore } from "./Explore";
 import { ResultsPage } from "./results/ResultsPage";
 import { SearchBar } from "./SearchBar";
@@ -22,19 +23,19 @@ function SearchForm({ values, onSearch }: FormProps) {
       {airports.isError ? (
         <Problem error={airports.error} retry={() => airports.refetch()} busy={airports.isFetching} />
       ) : (
-        <p>Loading airports...</p>
+        <p>{t("Loading airports...")}</p>
       )}
     </div>
   );
 }
 
 function StartPage({ account, values, onSearch }: FormProps & { account: Account }) {
-  useTitle("Flights");
+  useTitle(t("Flights"));
   return (
     <main className="flex-1 pb-16">
       <Hero>
-        <p className="text-xl font-medium">Welcome back, {firstName(account.fullName)}</p>
-        <h1 className="mt-2 text-5xl font-bold tracking-tight sm:text-7xl">Where to next?</h1>
+        <p className="text-xl font-medium">{t("Welcome back, {{name}}", { name: firstName(account.fullName) })}</p>
+        <h1 className="mt-2 text-5xl font-bold tracking-tight sm:text-7xl">{t("Where to next?")}</h1>
       </Hero>
       <div className="relative mx-auto -mt-20 max-w-7xl px-4 sm:-mt-24 sm:px-6">
         <div className="appear-later">

@@ -9,7 +9,9 @@ import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/** Prepares the collection of the requests and turns on the cleanup job. */
+import io.github.pdrikos21.meltemi.flights.Flight;
+
+/** Prepares the indexes of the holds and turns on the scheduled jobs. */
 @Configuration
 @EnableScheduling
 class InventorySetup implements ApplicationRunner {
@@ -25,5 +27,8 @@ class InventorySetup implements ApplicationRunner {
         IndexOperations indexes = mongo.indexOps(HoldRequest.class);
         indexes.createIndex(new Index().on("requestKey", Sort.Direction.ASC).unique().named("request_key_unique"));
         indexes.createIndex(new Index().on("deleteAt", Sort.Direction.ASC).expire(0).named("expiry"));
+        // The cleanup looks for ended holds every few seconds, and only held seats have an end
+        mongo.indexOps(Flight.class).createIndex(
+                new Index().on("seats.expiresAt", Sort.Direction.ASC).named("hold_ends"));
     }
 }

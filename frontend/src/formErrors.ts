@@ -1,7 +1,8 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiFailure } from "./api";
+import type { Words } from "./language";
 
-const MESSAGES: Record<string, string> = {
+const MESSAGES: Record<string, Words> = {
   INVALID_CREDENTIALS: "The email, username or password is not correct.",
   EMAIL_TAKEN: "An account with this email already exists.",
   USERNAME_TAKEN: "This username is taken.",
@@ -32,8 +33,8 @@ const MESSAGES: Record<string, string> = {
   UNREACHABLE: "Meltemi did not answer. Check your connection and try again.",
 };
 
-/** The message for a problem that has no field, for example of a button. */
-export function failureMessage(error: unknown): string {
+/** The message for a problem that has no field, for example of a button. The caller translates it. */
+export function failureMessage(error: unknown): Words {
   const code = error instanceof ApiFailure ? error.code : "";
   return MESSAGES[code] ?? "Something went wrong. Try again in a moment.";
 }

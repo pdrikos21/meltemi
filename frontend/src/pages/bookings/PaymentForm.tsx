@@ -7,6 +7,7 @@ import { Field } from "../../components/Field";
 import { FormMessage } from "../../components/FormMessage";
 import { showFailure } from "../../formErrors";
 import { formatPrice } from "../../format";
+import { t } from "../../language";
 import { fullName, PASSPORT_HINT, passport } from "../../personRules";
 import { CardPicture } from "./CardPicture";
 import { sameCard, TEST_CARDS, testCard } from "./testCards";
@@ -40,17 +41,17 @@ export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
   return (
     <form onSubmit={submit} noValidate className="appear grid gap-10 rounded-2xl bg-white p-6 shadow-lg shadow-aegean/10 sm:p-8 lg:col-start-1 lg:row-start-1">
       <fieldset>
-        <legend className="mb-4 text-2xl font-bold tracking-tight">Who is flying?</legend>
+        <legend className="mb-4 text-2xl font-bold tracking-tight">{t("Who is flying?")}</legend>
         <div className="grid items-start gap-5 sm:grid-cols-2">
           <Field
-            label="Full name"
+            label={t("Full name")}
             autoComplete="off"
             registration={register("passenger.fullName")}
             error={errors.passenger?.fullName}
           />
           <Field
-            label="Passport"
-            hint={PASSPORT_HINT}
+            label={t("Passport")}
+            hint={t(PASSPORT_HINT)}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -60,8 +61,8 @@ export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-1 text-2xl font-bold tracking-tight">Payment</legend>
-        <p className="text-deep/75">No money moves here. Choose a test card, and never type a real one.</p>
+        <legend className="mb-1 text-2xl font-bold tracking-tight">{t("Payment")}</legend>
+        <p className="text-deep/75">{t("No money moves here. Choose a test card, and never type a real one.")}</p>
         <div className="mt-5 grid items-start gap-6 sm:grid-cols-2">
           <ul className="grid gap-3">
             {TEST_CARDS.map((card) => (
@@ -73,7 +74,7 @@ export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
                   className="grid min-h-16 w-full rounded-xl border border-line px-4 py-2.5 text-left transition-colors hover:border-aegean hover:bg-foam focus-visible:outline-2 focus-visible:outline-aegean aria-pressed:border-aegean aria-pressed:bg-foam aria-pressed:ring-1 aria-pressed:ring-aegean"
                 >
                   <span className="font-semibold tabular-nums">{card.number}</span>
-                  <span className="text-sm text-deep/75">{card.result}</span>
+                  <span className="text-sm text-deep/75">{t(card.result)}</span>
                 </button>
               </li>
             ))}
@@ -82,7 +83,7 @@ export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
             <CardPicture number={chosen} />
             {/* The browser must not offer the saved cards of the person */}
             <Field
-              label="Card number"
+              label={t("Card number")}
               inputMode="numeric"
               autoComplete="off"
               maxLength={19}
@@ -96,7 +97,7 @@ export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
         <FormMessage>{errors.root?.message}</FormMessage>
         <Button type="submit" disabled={busy}>
           <LockKeyhole className="size-5" aria-hidden="true" />
-          {busy ? "Booking your seat..." : `Pay ${formatPrice(priceCents)}`}
+          {busy ? t("Booking your seat...") : t("Pay {{price}}", { price: formatPrice(priceCents) })}
         </Button>
       </div>
     </form>

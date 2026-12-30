@@ -4,6 +4,7 @@ import { ButtonLink } from "./components/Button";
 import { Guard } from "./components/Guard";
 import { Layout } from "./components/Layout";
 import { Page } from "./components/Page";
+import { t, useLanguage } from "./language";
 import { AccountPage } from "./pages/AccountPage";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { CheckPage } from "./pages/check/CheckPage";
@@ -25,6 +26,8 @@ const NewFlight = lazy(async () => ({ default: (await import("./pages/admin/NewF
 const NewAdmin = lazy(async () => ({ default: (await import("./pages/admin/NewAdmin")).NewAdmin }));
 
 export default function App() {
+  // Nothing below remembers its last drawing, so this one line translates every screen
+  useLanguage();
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -65,8 +68,8 @@ export default function App() {
         <Route
           path="*"
           element={
-            <Page title="This page does not exist">
-              <ButtonLink to="/">Go to the start page</ButtonLink>
+            <Page title={t("This page does not exist")}>
+              <ButtonLink to="/">{t("Go to the start page")}</ButtonLink>
             </Page>
           }
         />

@@ -1,7 +1,8 @@
 import { ArrowRight, Clock, X } from "lucide-react";
 import { type Hold, type SeatMap, timeLeft } from "../../api";
 import { ButtonLink } from "../../components/Button";
-import { formatCountdown, formatPrice } from "../../format";
+import { formatCountdown, formatList, formatPrice } from "../../format";
+import { t } from "../../language";
 import { LAST_MINUTE, useTime } from "../../time";
 import { placeOf } from "./seatPlan";
 
@@ -24,12 +25,12 @@ export function MySeats({ flightCode, map, busySeat, onRelease }: Props) {
   return (
     <>
       <div className="flex items-baseline justify-between text-xl font-bold tracking-tight">
-        <h2>Your seats</h2>
+        <h2>{t("Your seats")}</h2>
         {/* A phone has no room for a separate line */}
         {next && <span className="tabular-nums lg:hidden">{total}</span>}
       </div>
       {holds.length === 0 ? (
-        <p className="mt-1 text-deep/75">Choose an available seat, and it stays yours for 10 minutes.</p>
+        <p className="mt-1 text-deep/75">{t("Choose an available seat, and it stays yours for 10 minutes.")}</p>
       ) : (
         <ul className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-1">
           {holds.map((hold) => {
@@ -47,8 +48,8 @@ export function MySeats({ flightCode, map, busySeat, onRelease }: Props) {
                 </span>
                 <button
                   type="button"
-                  aria-label={`Release ${hold.seat}`}
-                  title="Release"
+                  aria-label={t("Release {{seat}}", { seat: hold.seat })}
+                  title={t("Release")}
                   disabled={hold.seat === busySeat}
                   onClick={() => onRelease(hold)}
                   className="flex size-11 items-center justify-center rounded-xl text-deep hover:bg-white focus-visible:outline-2 focus-visible:outline-aegean disabled:opacity-60"
@@ -63,15 +64,17 @@ export function MySeats({ flightCode, map, busySeat, onRelease }: Props) {
       {next && (
         <>
           <p className="mt-5 flex items-baseline justify-between border-t border-line pt-4 max-lg:hidden">
-            <span>{holds.length === 1 ? "Total" : `Total for ${holds.length} seats`}</span>
+            <span>{holds.length === 1 ? t("Total") : t("Total for {{number}} seats", { number: holds.length })}</span>
             <span className="text-3xl font-bold tabular-nums">{total}</span>
           </p>
           {holds.length > 1 && (
-            <p className="mt-2 text-sm text-deep/75 lg:mt-1">Each seat is paid separately, {next.seat} first.</p>
+            <p className="mt-2 text-sm text-deep/75 lg:mt-1">
+              {t("Each seat is paid separately, {{seat}} first.", { seat: next.seat })}
+            </p>
           )}
           <div className="mt-3 grid lg:mt-4">
             <ButtonLink to={`/flights/${flightCode}/pay/${next.holdId}`}>
-              Pay for {next.seat}
+              {t("Pay for {{seat}}", { seat: next.seat })}
               <ArrowRight className="size-5" aria-hidden="true" />
             </ButtonLink>
           </div>
@@ -79,7 +82,7 @@ export function MySeats({ flightCode, map, busySeat, onRelease }: Props) {
       )}
       {/* The numbers change too often to be read aloud, so this speaks once */}
       <p role="status" className="sr-only">
-        {ending.length > 0 && `Less than a minute left for ${ending.join(" and ")}.`}
+        {ending.length > 0 && t("Less than a minute left for {{seats}}.", { seats: formatList(ending) })}
       </p>
     </>
   );

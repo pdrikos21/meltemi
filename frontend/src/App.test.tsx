@@ -1,11 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "./account";
 import App from "./App";
 import { addDays } from "./format";
+import { preferredLanguage, speak } from "./language";
 import { closeAllToasts } from "./toasts";
 
 // Drawing needs WebGL, which exists only in real browsers. The list beside the map works without it
@@ -48,7 +49,21 @@ type Answer = { status: number; body?: object };
 let answers: Record<string, Answer | Answer[]>;
 let requests: { route: string; headers: Record<string, string>; body: unknown }[];
 
+/** A connection that opens, speaks and breaks only when a test says so. */
+class TestSocket {
+  static all: TestSocket[] = [];
+  onopen?: () => void;
+  onmessage?: () => void;
+  onclose?: () => void;
+  close = vi.fn();
+  constructor(readonly address: URL) {
+    TestSocket.all.push(this);
+  }
+}
+
 beforeEach(() => {
+  TestSocket.all = [];
+  vi.stubGlobal("WebSocket", TestSocket);
   document.cookie = "XSRF-TOKEN=token-1; path=/";
   vi.stubGlobal("scrollTo", vi.fn());
   answers = { "GET /auth/me": { status: 401, body: { code: "NOT_SIGNED_IN", fields: [] } } };
@@ -67,9 +82,11 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   closeAllToasts();
+  localStorage.clear();
+  await speak("en");
   vi.unstubAllGlobals();
 });
 
@@ -257,6 +274,25 @@ test("the account hides the email until somebody asks for it", async () => {
   await user.click(screen.getByRole("button", { name: "Sign out" }));
   expect(await screen.findByText("You are signed out.")).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "One seat. One passenger." })).toBeTruthy();
+});
+
+test("the language changes at once and keeps what somebody has typed", async () => {
+  const user = open("/login");
+  await user.type(await screen.findByLabelText("Email or username"), "maria");
+  await user.click(within(screen.getByRole("main")).getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText("Enter your password.")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: /ελληνικά/ }));
+  expect(await screen.findByRole("heading", { name: "Σύνδεση" })).toBeTruthy();
+  expect((screen.getByLabelText("Email ή όνομα χρήστη") as HTMLInputElement).value).toBe("maria");
+  // Also a message that was already there
+  expect(screen.getByText("Γράψτε τον κωδικό πρόσβασης.")).toBeTruthy();
+  expect(document.title).toBe("Σύνδεση | Meltemi");
+  expect(document.documentElement.lang).toBe("el");
+  expect(preferredLanguage()).toBe("el");
+
+  await user.click(screen.getByRole("button", { name: /English/ }));
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
 });
 
 test("a password can be shown while typing", async () => {
@@ -574,6 +610,31 @@ test("the arrow keys walk through the cabin", async () => {
   expect(focused()).toBe("37E");
   // Tab stops once inside the cabin
   expect(document.querySelectorAll("[data-seat][tabindex='0']")).toHaveLength(1);
+});
+
+test("the seats change by themselves while the connection is open", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = cabin({});
+  open("/flights/AT27081310/seats");
+  expect(await screen.findByText("Seats refresh every few seconds")).toBeTruthy();
+  await waitFor(() => expect(TestSocket.all).toHaveLength(1));
+  const socket = TestSocket.all[0]!;
+  expect(socket.address.href).toBe("ws://localhost:3000/api/v1/flights/AT27081310/live");
+
+  await act(async () => socket.onopen?.());
+  expect(await screen.findByText(/^Live/)).toBeTruthy();
+  answers["GET /flights/AT27081310/seats"] = cabin({}, { "7A": "HELD" });
+  await act(async () => socket.onmessage?.());
+  // Sooner than any timer would ask
+  expect(await screen.findByRole("button", { name: "7A, window, held" })).toBeTruthy();
+
+  // The connection breaks, and a new one opens by itself
+  await act(async () => socket.onclose?.());
+  expect(screen.getByText("Seats refresh every few seconds")).toBeTruthy();
+  await waitFor(() => expect(TestSocket.all).toHaveLength(2), { timeout: 2000 });
+
+  cleanup();
+  expect(TestSocket.all[1]!.close).toHaveBeenCalled();
 });
 
 test("tells when the time of a seat has ended", async () => {

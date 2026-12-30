@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Booking } from "../../api";
 import { Logo } from "../../components/Logo";
 import { dayOf, formatDay, formatDuration, formatPrice, timeOf } from "../../format";
+import { t } from "../../language";
 import { BookingState } from "./BookingState";
 import { checkAddress, QrCode } from "./QrCode";
 
@@ -32,25 +33,25 @@ function Holes() {
 export function BoardingPass({ booking, city }: { booking: Booking; city: (code: string) => string }) {
   const cancelled = booking.status === "CANCELLED";
   const details = [
-    ["Passenger", booking.passenger],
-    ["Flight", booking.flightCode],
-    ["Date", formatDay(dayOf(booking.departure))],
-    ["Passport", `ends in ${booking.passportEnding}`],
+    [t("Passenger"), booking.passenger],
+    [t("Flight"), booking.flightCode],
+    [t("Date"), formatDay(dayOf(booking.departure))],
+    [t("Passport"), t("ends in {{digits}}", { digits: booking.passportEnding })],
   ];
   return (
     <article
-      aria-label="Boarding pass"
+      aria-label={t("Boarding pass")}
       className="grid rounded-3xl bg-white shadow-xl shadow-aegean/15 [print-color-adjust:exact] lg:grid-cols-[1fr_18rem] print:grid-cols-[1fr_14rem] print:border print:border-line print:shadow-none"
     >
       <div>
         <div
-          className={`flex h-20 items-center justify-between rounded-t-3xl px-6 text-white sm:px-8 lg:rounded-tr-none print:rounded-tr-none ${cancelled ? "bg-field" : "bg-aegean"}`}
+          className={`flex h-20 items-center justify-between gap-4 rounded-t-3xl px-6 text-white sm:px-8 lg:rounded-tr-none print:rounded-tr-none ${cancelled ? "bg-field" : "bg-aegean"}`}
         >
           <p className="flex items-center gap-3 text-2xl font-bold tracking-tight">
             <Logo />
             Meltemi
           </p>
-          <p className="font-medium">Boarding pass</p>
+          <p className="text-right leading-tight font-medium">{t("Boarding pass")}</p>
         </div>
         <div className={`p-6 sm:p-8 ${cancelled ? "opacity-60" : ""}`}>
           <div className="flex items-start justify-between gap-4 sm:gap-8">
@@ -75,7 +76,11 @@ export function BoardingPass({ booking, city }: { booking: Booking; city: (code:
             ))}
           </dl>
           <p className="mt-6 text-sm text-deep/75">
-            Paid {formatPrice(booking.priceCents)} with test card {booking.cardLast4}. Demo ticket, not valid for travel.
+            {t("Paid {{price}} with test card {{card}}", {
+              price: formatPrice(booking.priceCents),
+              card: booking.cardLast4,
+            })}
+            . {t("Demo ticket, not valid for travel.")}
           </p>
         </div>
       </div>
@@ -84,12 +89,12 @@ export function BoardingPass({ booking, city }: { booking: Booking; city: (code:
         <div
           className={`flex h-20 items-center justify-center gap-3 text-white max-lg:hidden lg:rounded-tr-3xl print:flex print:rounded-tr-3xl ${cancelled ? "bg-field" : "bg-aegean"}`}
         >
-          <span className="font-medium">Seat</span>
+          <span className="font-medium">{t("Seat")}</span>
           <span className="text-3xl font-bold">{booking.seat}</span>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
           <p className="text-2xl font-bold lg:hidden print:hidden" aria-hidden="true">
-            Seat {booking.seat}
+            {t("Seat {{seat}}", { seat: booking.seat })}
           </p>
           {cancelled ? (
             <Ban className="size-24 text-red-700/70" strokeWidth={1.25} aria-hidden="true" />
@@ -99,11 +104,11 @@ export function BoardingPass({ booking, city }: { booking: Booking; city: (code:
               to={`/check/${booking.boardingToken}`}
               className="w-48 rounded-xl focus-visible:outline-2 focus-visible:outline-aegean"
             >
-              <QrCode text={checkAddress(booking.boardingToken)} label="QR code that opens the check of this ticket" />
+              <QrCode text={checkAddress(booking.boardingToken)} label={t("QR code that opens the check of this ticket")} />
             </Link>
           )}
           <div>
-            <p className="text-sm text-deep/75">Booking code</p>
+            <p className="text-sm text-deep/75">{t("Booking code")}</p>
             <p className="text-3xl font-bold tracking-widest">{booking.code}</p>
           </div>
           <BookingState booking={booking} />

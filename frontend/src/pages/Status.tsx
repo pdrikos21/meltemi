@@ -3,6 +3,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 import { fetchStatus } from "../api";
 import { Button } from "../components/Button";
 import { Page } from "../components/Page";
+import { t } from "../language";
 
 function Row({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
   const Icon = ok ? CircleCheck : CircleX;
@@ -26,33 +27,33 @@ export function Status() {
   });
 
   return (
-    <Page title="System status" intro="Whether every part of Meltemi is connected.">
+    <Page title={t("System status")} intro={t("Whether every part of Meltemi is connected.")}>
       <div aria-live="polite">
-        {isPending && <p className="pb-4">Checking the system...</p>}
-        {isError && <p className="pb-4 text-red-700">The API did not answer. Start the backend, then check again.</p>}
+        {isPending && <p className="pb-4">{t("Checking the system...")}</p>}
+        {isError && <p className="pb-4 text-red-700">{t("The API did not answer. Start the backend, then check again.")}</p>}
         {status && !isError && (
           <ul className="-mt-4 divide-y divide-line">
-            <Row label="API" ok={status.api === "UP"} detail={status.api === "UP" ? "Running" : "Down"} />
+            <Row label="API" ok={status.api === "UP"} detail={status.api === "UP" ? t("Running") : t("Down")} />
             <Row
               label="MongoDB"
               ok={status.database === "UP"}
-              detail={status.database === "UP" ? "Connected" : "Not reachable"}
+              detail={status.database === "UP" ? t("Connected") : t("Not reachable")}
             />
             <Row
-              label="Transactions"
+              label={t("Transactions")}
               ok={status.transactionsSupported}
-              detail={status.transactionsSupported ? `Ready on replica set ${status.replicaSet}` : "Not available"}
+              detail={status.transactionsSupported ? t("Ready on replica set {{name}}", { name: status.replicaSet }) : t("Not available")}
             />
             <Row
-              label="Upcoming flights"
+              label={t("Upcoming flights")}
               ok={status.upcomingFlights > 0}
-              detail={status.upcomingFlights > 0 ? `${status.upcomingFlights} scheduled` : "None yet"}
+              detail={status.upcomingFlights > 0 ? t("{{number}} scheduled", { number: status.upcomingFlights }) : t("None yet")}
             />
           </ul>
         )}
       </div>
       <Button onClick={() => refetch()} disabled={isFetching}>
-        Check again
+        {t("Check again")}
       </Button>
     </Page>
   );

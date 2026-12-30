@@ -3,6 +3,7 @@ import regularFont from "@expo-google-fonts/commissioner/400Regular/Commissioner
 import type { jsPDF } from "jspdf";
 import type { Booking } from "../../api";
 import { dayOf, formatDay, formatDuration, formatPrice, timeOf } from "../../format";
+import { t } from "../../language";
 import { checkAddress, qrSquares } from "./QrCode";
 
 const AEGEAN = "#0a50f0";
@@ -45,7 +46,7 @@ export async function createTicketPdf(booking: Booking, city: (code: string) => 
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
   await Promise.all([addFont(pdf, regularFont, "normal"), addFont(pdf, boldFont, "bold")]);
-  pdf.setProperties({ title: `Meltemi boarding pass ${booking.code}` });
+  pdf.setProperties({ title: t("Meltemi boarding pass {{code}}", { code: booking.code }) });
 
   const write = (
     text: string, x: number, y: number, size: number, color = DEEP, style: "normal" | "bold" = "normal",
@@ -68,8 +69,8 @@ export async function createTicketPdf(booking: Booking, city: (code: string) => 
   pdf.setDrawColor(LINE).setLineWidth(0.3).roundedRect(LEFT, TOP, WIDTH, HEIGHT, 4, 4, "S");
   drawLogo(pdf);
   write("Meltemi", LEFT + 20, TOP + 10.5, 16, "#ffffff", "bold");
-  write("Boarding pass", STUB - 7, TOP + 10.2, 11, "#ffffff", "normal", "right");
-  write(`Seat ${booking.seat}`, LEFT + WIDTH - 7, TOP + 10.2, 13, "#ffffff", "bold", "right");
+  write(t("Boarding pass"), STUB - 7, TOP + 10.2, 11, "#ffffff", "normal", "right");
+  write(t("Seat {{seat}}", { seat: booking.seat }), LEFT + WIDTH - 7, TOP + 10.2, 13, "#ffffff", "bold", "right");
   pdf.setLineDashPattern([1.5, 1.5], 0).line(STUB, TOP + HEADER, STUB, TOP + HEIGHT).setLineDashPattern([], 0);
 
   // The route
@@ -88,11 +89,12 @@ export async function createTicketPdf(booking: Booking, city: (code: string) => 
 
   // The details
   pdf.setDrawColor(LINE).setLineWidth(0.3).line(start, TOP + 51, end, TOP + 51);
-  detail("Passenger", booking.passenger, start, TOP + 58, 62);
-  detail("Flight", booking.flightCode, start + 70, TOP + 58, 40);
-  detail("Date", formatDay(dayOf(booking.departure)), start, TOP + 71, 62);
-  detail("Passport", `ends in ${booking.passportEnding}`, start + 70, TOP + 71, 40);
-  write(`Paid ${formatPrice(booking.priceCents)} with test card ${booking.cardLast4}`, start, TOP + 86, 8, GREY);
+  detail(t("Passenger"), booking.passenger, start, TOP + 58, 62);
+  detail(t("Flight"), booking.flightCode, start + 70, TOP + 58, 40);
+  detail(t("Date"), formatDay(dayOf(booking.departure)), start, TOP + 71, 62);
+  detail(t("Passport"), t("ends in {{digits}}", { digits: booking.passportEnding }), start + 70, TOP + 71, 40);
+  const paid = { price: formatPrice(booking.priceCents), card: booking.cardLast4 };
+  write(t("Paid {{price}} with test card {{card}}", paid), start, TOP + 86, 8, GREY);
 
   // The part for the gate
   const squares = qrSquares(checkAddress(booking.boardingToken));
@@ -105,11 +107,11 @@ export async function createTicketPdf(booking: Booking, city: (code: string) => 
       if (dark) pdf.rect(qrLeft + x * size, TOP + HEADER + 6 + y * size, size + 0.02, size + 0.02, "F");
     }),
   );
-  write("Booking code", STUB + 26, TOP + 68, 8, GREY, "normal", "center");
+  write(t("Booking code"), STUB + 26, TOP + 68, 8, GREY, "normal", "center");
   write(booking.code, STUB + 26, TOP + 77, 20, DEEP, "bold", "center");
-  write("Scan to check this ticket", STUB + 26, TOP + 86, 8, GREY, "normal", "center");
+  write(t("Scan to check this ticket"), STUB + 26, TOP + 86, 8, GREY, "normal", "center");
 
-  write("Meltemi is a demo project. This ticket is not valid for travel.", LEFT, TOP + HEIGHT + 9, 9, GREY);
+  write(t("Meltemi is a demo project. This ticket is not valid for travel."), LEFT, TOP + HEIGHT + 9, 9, GREY);
   return pdf;
 }
 

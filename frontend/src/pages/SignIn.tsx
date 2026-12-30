@@ -10,10 +10,11 @@ import { FormMessage } from "../components/FormMessage";
 import { FormPage } from "../components/FormPage";
 import { Notice } from "../components/Notice";
 import { showFailure } from "../formErrors";
+import { t, words } from "../language";
 
 const schema = z.object({
-  login: z.string().trim().min(1, "Enter your email or username."),
-  password: z.string().min(1, "Enter your password."),
+  login: z.string().trim().min(1, words("Enter your email or username.")),
+  password: z.string().min(1, words("Enter your password.")),
 });
 
 export function SignIn() {
@@ -34,11 +35,11 @@ export function SignIn() {
   });
 
   return (
-    <FormPage title="Sign in">
+    <FormPage title={t("Sign in")}>
       <Notice />
       <form onSubmit={submit} noValidate className="grid gap-5">
         <Field
-          label="Email or username"
+          label={t("Email or username")}
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -46,7 +47,7 @@ export function SignIn() {
           error={formState.errors.login}
         />
         <Field
-          label="Password"
+          label={t("Password")}
           type="password"
           autoComplete="current-password"
           registration={register("password")}
@@ -55,20 +56,20 @@ export function SignIn() {
         <FormMessage>{formState.errors.root?.message}</FormMessage>
         <div className="mt-2 grid">
           <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? "Signing in..." : "Sign in"}
+            {formState.isSubmitting ? t("Signing in...") : t("Sign in")}
           </Button>
         </div>
       </form>
       <p className="mt-6">
-        New to Meltemi?{" "}
+        {t("New to Meltemi?")}{" "}
         <Link to="/register" state={state} className="font-medium text-aegean underline underline-offset-4">
-          Create account
+          {t("Create account")}
         </Link>
       </p>
       <p className="mt-3">
-        Account deactivated?{" "}
+        {t("Account deactivated?")}{" "}
         <Link to="/reactivate" className="font-medium text-aegean underline underline-offset-4">
-          Reactivate it
+          {t("Reactivate it")}
         </Link>
       </p>
     </FormPage>

@@ -10,6 +10,7 @@ import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { dayOf, formatDay, formatMoment, formatPrice, timeOf } from "../../format";
+import { t } from "../../language";
 import { BookingState } from "./BookingState";
 
 function Choice({ label, ...select }: ComponentProps<"select"> & { label: string }) {
@@ -44,7 +45,7 @@ function Extreme({ label, icon: Icon, booking }: { label: string; icon: LucideIc
             to={`/bookings/${booking.code}`}
             className="inline-flex min-h-11 items-center font-medium text-aegean underline underline-offset-4"
           >
-            {city(booking.origin)} to {city(booking.destination)}, {booking.seat}
+            {t("{{from}} to {{to}}", { from: city(booking.origin), to: city(booking.destination) })}, {booking.seat}
           </Link>
           {booking.status === "CANCELLED" && (
             <div>
@@ -69,15 +70,19 @@ function Row({ booking }: { booking: Booking }) {
       <div className="flex flex-col gap-3 p-5 sm:p-6">
         <div className="flex items-baseline justify-between gap-4 text-xl font-bold tracking-tight sm:text-2xl">
           <h3>
-            {city(booking.origin)} to {city(booking.destination)}
+            {t("{{from}} to {{to}}", { from: city(booking.origin), to: city(booking.destination) })}
           </h3>
           <p className="tabular-nums">{formatPrice(booking.priceCents)}</p>
         </div>
         <div>
           <p>
-            {formatDay(dayOf(booking.departure))}, {timeOf(booking.departure)}, seat {booking.seat}
+            {t("{{day}}, {{time}}, seat {{seat}}", {
+              day: formatDay(dayOf(booking.departure)),
+              time: timeOf(booking.departure),
+              seat: booking.seat,
+            })}
           </p>
-          <p className="mt-1 text-sm text-deep/75">Booked on {formatMoment(booking.bookedAt)}</p>
+          <p className="mt-1 text-sm text-deep/75">{t("Booked on {{day}}", { day: formatMoment(booking.bookedAt) })}</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <BookingState booking={booking} />
@@ -85,7 +90,7 @@ function Row({ booking }: { booking: Booking }) {
             to={`/bookings/${booking.code}`}
             className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
           >
-            Ticket {booking.code}
+            {t("Ticket {{code}}", { code: booking.code })}
             <ArrowRight className="size-5" aria-hidden="true" />
           </Link>
         </div>
@@ -101,7 +106,7 @@ function History({ filter }: { filter: HistoryFilter }) {
     queryFn: ({ signal }) => fetchBookings(filter, signal),
   });
 
-  if (bookings.isPending) return <p className="mt-6">Loading your bookings...</p>;
+  if (bookings.isPending) return <p className="mt-6">{t("Loading your bookings...")}</p>;
   if (bookings.isError) {
     return (
       <div className="mt-6">
@@ -112,7 +117,7 @@ function History({ filter }: { filter: HistoryFilter }) {
   if (bookings.data.length === 0) {
     return (
       <p className="mt-6 rounded-2xl bg-white p-10 text-center text-lg shadow-lg shadow-aegean/10">
-        You have no bookings to {city(filter.destination)}.
+        {t("You have no bookings to {{city}}.", { city: city(filter.destination) })}
       </p>
     );
   }
@@ -129,7 +134,7 @@ export function BookingsPage() {
   // The filter lives in the address, so the back button returns to the same list
   const [params, setParams] = useSearchParams();
   const airports = useAirports();
-  useTitle("My bookings");
+  useTitle(t("My bookings"));
   const extremes = useQuery({
     queryKey: ["bookings", "extremes"],
     queryFn: ({ signal }) => fetchExtremes(signal),
@@ -142,11 +147,11 @@ export function BookingsPage() {
 
   if (!extremes.data) {
     return (
-      <Page title="My bookings">
+      <Page title={t("My bookings")}>
         {extremes.isError ? (
           <Problem error={extremes.error} retry={() => extremes.refetch()} busy={extremes.isFetching} />
         ) : (
-          <p>Loading your bookings...</p>
+          <p>{t("Loading your bookings...")}</p>
         )}
       </Page>
     );
@@ -154,26 +159,26 @@ export function BookingsPage() {
   const { mostExpensive, cheapest } = extremes.data;
   if (!mostExpensive || !cheapest) {
     return (
-      <Page title="My bookings">
-        <p className="mb-5">You have no bookings yet.</p>
-        <ButtonLink to="/">Search flights</ButtonLink>
+      <Page title={t("My bookings")}>
+        <p className="mb-5">{t("You have no bookings yet.")}</p>
+        <ButtonLink to="/">{t("Search flights")}</ButtonLink>
       </Page>
     );
   }
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14">
-      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">My bookings</h1>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t("My bookings")}</h1>
       <dl className="mt-8 grid gap-5 sm:grid-cols-2">
-        <Extreme label="Most expensive" icon={Gem} booking={mostExpensive} />
-        <Extreme label="Cheapest" icon={PiggyBank} booking={cheapest} />
+        <Extreme label={t("Most expensive")} icon={Gem} booking={mostExpensive} />
+        <Extreme label={t("Cheapest")} icon={PiggyBank} booking={cheapest} />
       </dl>
       <div className="mt-8 grid gap-5 sm:grid-cols-2">
         <Choice
-          label="Destination"
+          label={t("Destination")}
           value={filter.destination}
           onChange={(event) => change({ destination: event.target.value })}
         >
-          <option value="">All destinations</option>
+          <option value="">{t("All destinations")}</option>
           {airports.data?.map((airport) => (
             <option key={airport.code} value={airport.code}>
               {airport.city}
@@ -181,15 +186,15 @@ export function BookingsPage() {
           ))}
         </Choice>
         <Choice
-          label="Order"
+          label={t("Order")}
           value={filter.sort}
           onChange={(event) => change({ sort: event.target.value === "oldest" ? "oldest" : "newest" })}
         >
-          <option value="newest">Newest booking first</option>
-          <option value="oldest">Oldest booking first</option>
+          <option value="newest">{t("Newest booking first")}</option>
+          <option value="oldest">{t("Oldest booking first")}</option>
         </Choice>
       </div>
-      <section aria-label="Bookings" aria-live="polite">
+      <section aria-label={t("Bookings")} aria-live="polite">
         <History filter={filter} />
       </section>
     </main>

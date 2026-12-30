@@ -4,6 +4,7 @@ import type { FlightSearch } from "../../api";
 import { DestinationArt } from "../../art/DestinationArt";
 import { Photo } from "../../art/Photo";
 import { formatDay } from "../../format";
+import { t } from "../../language";
 import { RouteFlight } from "./RouteFlight";
 
 /** The picture of the destination. A new destination fades in over the one before it. */
@@ -35,7 +36,7 @@ export function Banner({ search, city, searching, editing, onEdit }: Props) {
       <div className="absolute inset-0 bg-linear-to-r from-deep/85 via-deep/60 to-deep/30 sm:via-deep/35 sm:to-transparent" />
       <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6 sm:pt-12">
         <h1 className="flex flex-wrap items-center gap-x-4 text-4xl font-bold tracking-tight sm:text-6xl">
-          {city(from)} <span className="sr-only">to</span>{" "}
+          {city(from)} <span className="sr-only">{t("to")}</span>{" "}
           <ArrowRight className="size-8 sm:size-12" aria-hidden="true" />
           {city(to)}
         </h1>
@@ -48,7 +49,7 @@ export function Banner({ search, city, searching, editing, onEdit }: Props) {
           className="mt-4 inline-flex min-h-12 items-center gap-3 rounded-xl border border-white bg-deep/30 px-6 font-semibold hover:bg-white hover:text-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <Pencil className="size-5" aria-hidden="true" />
-          Edit search
+          {t("Edit search")}
         </button>
       </div>
     </section>

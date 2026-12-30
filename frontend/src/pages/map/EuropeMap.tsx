@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import type { Airport, Destination } from "../../api";
 import europeUrl from "../../assets/map/europe.json?url";
 import { formatShortPrice } from "../../format";
+import { t } from "../../language";
 import { onRoute, pointOf, routeLine } from "./geo";
 
 setWorkerUrl(workerUrl);
@@ -35,6 +36,11 @@ function createMap(container: HTMLElement): MapLibre {
     keyboard: false,
     // On a phone one finger scrolls the page and two fingers move the map
     cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
+    locale: {
+      "CooperativeGesturesHandler.MobileHelpText": t("Use two fingers to move the map"),
+      "NavigationControl.ZoomIn": t("Zoom in"),
+      "NavigationControl.ZoomOut": t("Zoom out"),
+    },
     attributionControl: { compact: false, customAttribution: "Map data: Natural Earth" },
     style: {
       version: 8,
@@ -209,7 +215,7 @@ export function EuropeMap({ airports, origin, destinations, chosen, view, onChoo
   if (failed) {
     return (
       <p className="flex size-full items-center justify-center p-8 text-center">
-        This device cannot draw the map. The list has the same cities.
+        {t("This device cannot draw the map. The list has the same cities.")}
       </p>
     );
   }
@@ -225,7 +231,7 @@ export function EuropeMap({ airports, origin, destinations, chosen, view, onChoo
           if (code !== origin.code && !destination) {
             return (
               <Pin key={code} map={map} airport={airport}>
-                <span title={`No flights to ${city}`} className="block size-4 rounded-full border-4 border-white bg-field/60" />
+                <span title={t("No flights to {{city}}", { city })} className="block size-4 rounded-full border-4 border-white bg-field/60" />
               </Pin>
             );
           }

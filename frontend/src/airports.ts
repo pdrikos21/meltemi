@@ -1,5 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchAirports } from "./api";
+import { type Airport, fetchAirports } from "./api";
+import { t, type Words } from "./language";
+
+/** The API writes the cities in English, and a city that nobody has translated stays so. */
+const inOurLanguage = (airports: Airport[]) =>
+  airports.map((airport) => ({ ...airport, city: t(airport.city as Words) }));
 
 export function useAirports() {
   return useQuery({
@@ -7,6 +12,8 @@ export function useAirports() {
     queryFn: ({ signal }) => fetchAirports(signal),
     // The list changes only with a new version of the API
     staleTime: Number.POSITIVE_INFINITY,
+    // A new function on every drawing, so a change of the language is seen
+    select: (airports) => inOurLanguage(airports),
   });
 }
 

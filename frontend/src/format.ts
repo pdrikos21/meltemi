@@ -1,34 +1,50 @@
-const EUROS = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
-const DAY = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
+import { language, t } from "./language";
 
-export const formatPrice = (cents: number) => EUROS.format(cents / 100);
+/** Everything that a language writes in its own way. Making a formatter is slow, so each one is made once. */
+function formatsOf(locale: string, moneyLocale = locale) {
+  const day = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+  const money = { style: "currency", currency: "EUR" } as const;
+  return {
+    price: new Intl.NumberFormat(moneyLocale, money),
+    shortPrice: new Intl.NumberFormat(moneyLocale, { ...money, trailingZeroDisplay: "stripIfInteger" }),
+    number: new Intl.NumberFormat(locale),
+    list: new Intl.ListFormat(locale),
+    day: day({ weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    weekday: day({ weekday: "short" }),
+    date: day({ day: "numeric", month: "short" }),
+    // In the time zone of the device
+    moment: new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }),
+  };
+}
+
+const FORMATS = { en: formatsOf("en-GB", "en-IE"), el: formatsOf("el-GR") };
+const formats = () => FORMATS[language()];
+
+export const formatPrice = (cents: number) => formats().price.format(cents / 100);
+export const formatNumber = (number: number) => formats().number.format(number);
+/** 5A, 5B and 5C */
+export const formatList = (items: string[]) => formats().list.format(items);
 
 /** A price for small places: 69 euros instead of 69.00 euros. */
-export const formatShortPrice = (cents: number) => formatPrice(cents).replace(/\.00$/, "");
+export const formatShortPrice = (cents: number) => formats().shortPrice.format(cents / 100);
 
 /** Local times arrive as text, like 2027-08-13T10:00:00, and stay text, so no time zone can move them. */
 export const dayOf = (localTime: string) => localTime.slice(0, 10);
 export const timeOf = (localTime: string) => localTime.slice(11, 16);
-export const formatDay = (day: string) => DAY.format(new Date(`${day}T00:00:00Z`));
+export const formatDay = (day: string) => formats().day.format(new Date(`${day}T00:00:00Z`));
 
 /** Splits a day into "Sun" and "3 Jan". */
 export function shortDay(day: string): { weekday: string; date: string } {
   const at = new Date(`${day}T00:00:00Z`);
   return {
-    weekday: at.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
-    date: at.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }),
+    weekday: formats().weekday.format(at),
+    date: formats().date.format(at),
   };
 }
 
 /** The day of an exact moment, as the calendar of this device shows it. */
-export const formatMoment = (moment: string) =>
-  new Date(moment).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+export const formatMoment = (moment: string) => formats().moment.format(new Date(moment));
 
 /** The date that the calendar of this device shows, moved by some days. */
 export function localDay(offset: number, now = new Date()): string {
@@ -46,7 +62,9 @@ const pad = (part: number) => String(part).padStart(2, "0");
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return [hours > 0 && `${hours} h`, rest > 0 && `${rest} min`].filter(Boolean).join(" ");
+  return [hours > 0 && t("{{hours}} h", { hours }), rest > 0 && t("{{minutes}} min", { minutes: rest })]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Time left as 9:41. It reaches 0:00 only when nothing is left. */

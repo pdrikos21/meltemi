@@ -1,5 +1,6 @@
 import { Coffee, Toilet } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "../../language";
 
 // The same light falls on every part of the plane, so the parts look like one body
 const BODY = "bg-[linear-gradient(to_right,#b9c9de,#f3f7fc_7%,#fff_20%,#fff_80%,#f3f7fc_93%,#b9c9de)]";
@@ -82,8 +83,8 @@ const WINDOWS =
 export function Exits() {
   return (
     <div aria-hidden="true" className="flex justify-between text-[0.625rem] font-bold tracking-wider text-red-700">
-      <span>&laquo; EXIT</span>
-      <span>EXIT &raquo;</span>
+      <span>&laquo; {t("EXIT")}</span>
+      <span>{t("EXIT")} &raquo;</span>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useCity } from "../../airports";
 import { type FlightSearch, searchFlights } from "../../api";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
+import { t } from "../../language";
 import { Banner } from "./Banner";
 import { DayStrip } from "./DayStrip";
 import { CardSkeleton, FlightCard } from "./FlightCard";
@@ -22,7 +23,7 @@ export function ResultsPage({ search, children }: Props) {
     queryKey: ["flights", search],
     queryFn: ({ signal }) => searchFlights(search, signal),
   });
-  useTitle(`${city(search.from)} to ${city(search.to)}`);
+  useTitle(t("{{from}} to {{to}}", { from: city(search.from), to: city(search.to) }));
 
   return (
     <main className="flex-1 pb-16">
@@ -39,17 +40,17 @@ export function ResultsPage({ search, children }: Props) {
 
         <section className="mt-10" aria-live="polite" aria-busy={flights.isPending}>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Available flights</h2>
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{t("Available flights")}</h2>
             <p className="flex items-center gap-2 text-deep/75">
               <Info className="size-5" aria-hidden="true" />
-              All times are local
+              {t("All times are local")}
             </p>
           </div>
 
           <div className="mt-6">
             {flights.isPending && (
               <>
-                <p className="sr-only">Searching...</p>
+                <p className="sr-only">{t("Searching...")}</p>
                 <CardSkeleton />
               </>
             )}
@@ -61,8 +62,8 @@ export function ResultsPage({ search, children }: Props) {
             {flights.isSuccess && flights.data.length === 0 && (
               <div className="appear rounded-2xl bg-white px-6 py-14 text-center shadow-lg shadow-aegean/10">
                 <CalendarX2 className="mx-auto size-12 text-aegean" strokeWidth={1.5} aria-hidden="true" />
-                <p className="mt-4 text-2xl font-semibold">No flights with free seats</p>
-                <p className="mt-1 text-deep/75">Try another day, or edit your search.</p>
+                <p className="mt-4 text-2xl font-semibold">{t("No flights with free seats")}</p>
+                <p className="mt-1 text-deep/75">{t("Try another day, or edit your search.")}</p>
               </div>
             )}
             {flights.isSuccess && flights.data.length > 0 && (

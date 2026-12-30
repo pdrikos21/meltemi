@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useAccount } from "../account";
 import type { Account } from "../api";
+import { t } from "../language";
 import { Button } from "./Button";
 import { Page } from "./Page";
 
@@ -18,18 +19,18 @@ export function Guard({ allow, children }: Props) {
 
   if (account.isPending) {
     return (
-      <Page title="One moment">
-        <p>Checking your account...</p>
+      <Page title={t("One moment")}>
+        <p>{t("Checking your account...")}</p>
       </Page>
     );
   }
   // When only a later refresh fails, the page stays as it is
   if (account.data === undefined) {
     return (
-      <Page title="Meltemi did not answer">
-        <p className="mb-5">Check your connection and try again.</p>
+      <Page title={t("Meltemi did not answer")}>
+        <p className="mb-5">{t("Check your connection and try again.")}</p>
         <Button onClick={() => account.refetch()} disabled={account.isFetching}>
-          Try again
+          {t("Try again")}
         </Button>
       </Page>
     );

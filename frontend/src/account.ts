@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQuery
 import { createContext, useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { type Account, ApiFailure, fetchAccount, signOut } from "./api";
+import { t } from "./language";
 import { showToast } from "./toasts";
 
 const ACCOUNT_KEY = ["account"];
@@ -55,7 +56,7 @@ export function useSignOutToStart() {
     if (!leaving || pathname !== "/") return;
     setLeaving(false);
     setAccount(null);
-    showToast("You are signed out.");
+    showToast(t("You are signed out."));
   }, [leaving, pathname, setAccount]);
   return useMutation({
     mutationFn: signOut,

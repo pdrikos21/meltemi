@@ -1,10 +1,11 @@
 import type { Seat } from "../../api";
+import { t, type Words } from "../../language";
 
 export const LETTERS = ["A", "B", "C", "D", "E", "F"];
 export const LEFT_SIDE = LETTERS.slice(0, 3);
 export const RIGHT_SIDE = LETTERS.slice(3);
 
-const PLACES: Record<string, string> = {
+const PLACES: Record<string, Words> = {
   A: "window",
   B: "middle",
   C: "aisle",
@@ -18,7 +19,10 @@ export type Row = { number: string; seats: Record<string, Seat> };
 const letterOf = (seat: string) => seat.slice(-1);
 const rowOf = (seat: string) => seat.slice(0, -1);
 
-export const placeOf = (seat: string) => PLACES[letterOf(seat)] ?? "";
+export function placeOf(seat: string): string {
+  const place = PLACES[letterOf(seat)];
+  return place ? t(place) : "";
+}
 
 /** Groups the seats of the API into rows, from the front to the back. */
 export function toRows(seats: Seat[]): Row[] {

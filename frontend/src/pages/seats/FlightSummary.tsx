@@ -3,6 +3,7 @@ import type { SearchResult } from "../../api";
 import { DestinationArt } from "../../art/DestinationArt";
 import { Photo } from "../../art/Photo";
 import { dayOf, formatDay, timeOf } from "../../format";
+import { t } from "../../language";
 
 /** The flight as the top of a paper ticket. Its holes stand on the line where the ticket could be torn. */
 export function FlightSummary({ flight, city }: { flight: SearchResult; city: (code: string) => string }) {
@@ -31,7 +32,7 @@ export function FlightSummary({ flight, city }: { flight: SearchResult; city: (c
       </p>
       <p className="mt-2 flex items-center gap-3 px-6 tabular-nums">
         <Clock className="size-5" aria-hidden="true" />
-        {timeOf(departure)} to {timeOf(arrival)}
+        {t("{{start}} to {{end}}", { start: timeOf(departure), end: timeOf(arrival) })}
       </p>
       <span className="absolute -bottom-3 -left-3 size-6 rounded-full bg-foam" aria-hidden="true" />
       <span className="absolute -right-3 -bottom-3 size-6 rounded-full bg-foam" aria-hidden="true" />

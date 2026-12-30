@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useSignOut } from "../account";
 import type { Account } from "../api";
+import { t } from "../language";
 
 const ITEM =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-foam focus-visible:outline-2 focus-visible:outline-aegean disabled:opacity-60";
@@ -22,7 +23,7 @@ function SignOut() {
   return (
     <button type="button" onClick={() => leave.mutate()} disabled={leave.isPending} className={ITEM}>
       <LogOut className="size-5" aria-hidden="true" />
-      {leave.isError ? "Sign out failed, try again" : "Sign out"}
+      {leave.isError ? t("Sign out failed, try again") : t("Sign out")}
     </button>
   );
 }
@@ -65,7 +66,7 @@ export function AccountMenu({ account, children }: { account: Account; children:
         ref={button}
         type="button"
         aria-expanded={open}
-        aria-label={`Menu of ${account.fullName}`}
+        aria-label={t("Menu of {{name}}", { name: account.fullName })}
         onClick={() => setOpen(!open)}
         className="flex min-h-12 items-center gap-3 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aegean"
       >
@@ -79,11 +80,11 @@ export function AccountMenu({ account, children }: { account: Account; children:
         <div className="appear absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-line bg-white p-2 shadow-xl shadow-deep/15">
           <p className="truncate px-3 pt-2 font-semibold">{account.fullName}</p>
           <p className="mb-2 truncate px-3 pb-2 text-sm text-deep/75">{account.email}</p>
-          <div className="border-t border-line pt-2 md:hidden">{children}</div>
+          <div className="border-t border-line pt-2 lg:hidden">{children}</div>
           <div className="border-t border-line pt-2">
             <Link to="/change-password" className={ITEM}>
               <LockKeyhole className="size-5" aria-hidden="true" />
-              Change password
+              {t("Change password")}
             </Link>
             <SignOut />
           </div>

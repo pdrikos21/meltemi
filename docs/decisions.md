@@ -2,6 +2,42 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The English text is the key of its translation
+
+The screens say `t("Choose your seat")`, so they stay readable, and English needs no list of its own.
+The Greek texts are one typed file. A text without a translation does not compile, and a test finds translations that nobody uses.
+i18next does the lookup. The Greek file and its font arrive only for people who read Greek.
+
+## One line translates every screen
+
+Only `App` listens for a change of the language, and React draws everything below it again.
+That works because no component here is wrapped in `memo`. Whoever adds one must read the language inside it.
+Forms keep what somebody has typed, and the messages of the forms change too, because they stay in English until they are shown.
+
+## The API speaks codes, not sentences
+
+The answers of the API carry codes such as `SEAT_UNAVAILABLE`, so the backend did not change for a second language.
+City names are the exception. They arrive in English and the web app translates them.
+
+## The database tells the instances what changed
+
+Every instance listens to the change stream of the flights, so it hears about a seat that was taken through another instance.
+MongoDB already runs as a replica set for the transactions, so this needs no Redis and no message broker.
+The code that changes a seat knows nothing about viewers, and nobody can forget to tell them.
+When the stream breaks, the instance opens a new one and tells every viewer to look again.
+
+## The live message carries no data
+
+The WebSocket says only "changed", and the web app reads the seats with the usual request.
+So the rules about who may see what live in one place, and a socket that outlives its session gives nothing away.
+The price is one more request per viewer. At most one message leaves every 0.3 seconds for a flight, however many seats change.
+Server-Sent Events would be enough for one direction, but over HTTP/1.1 a browser allows only six of them for all of its tabs.
+
+## A socket must come from our own page
+
+A browser sends the session cookie also when another site opens the socket, and the CSRF token does not protect a GET.
+So the API compares the Origin with its own address. A proxy in front of it must therefore pass on the original host.
+
 ## Good news passes, problems stay
 
 A message that something worked appears in a corner for six seconds and does not move the page.
@@ -100,9 +136,10 @@ A payment works once, for one hold of one person, and its amount comes from the 
 People can close an account and still take the flight that they paid for.
 The bookings are there again when they open the account with their code.
 
-## The seat map asks every five seconds
+## Without a live connection, the seat map asks every five seconds
 
 The map repeats its question while the tab is visible, and right after a hold of the passenger ends.
+With a live connection it asks every thirty seconds, in case the connection died without telling anybody.
 It may be a few seconds old, and that is fine: the API decides who gets a seat, never the map.
 The countdown follows the clock of the server, so a wrong clock on a phone cannot promise more time.
 

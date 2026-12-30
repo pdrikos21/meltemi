@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
+import { t, type Words } from "../language";
 
 type Common = {
   label: string;
@@ -36,7 +37,7 @@ function useFrame({ label, hint, error }: Common) {
       )}
       {error && (
         <p id={errorId} className="mt-1.5 text-sm text-red-700">
-          {error.message}
+          {t(error.message as Words)}
         </p>
       )}
     </div>
@@ -61,7 +62,7 @@ export function Field(props: ComponentProps<"input"> & Common) {
       />
       <button
         type="button"
-        aria-label={`Show ${label.toLowerCase()}`}
+        aria-label={t("Show {{field}}", { field: label.toLowerCase() })}
         aria-pressed={visible}
         onClick={() => setVisible(!visible)}
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-xl text-deep/75 hover:text-aegean focus-visible:outline-2 focus-visible:outline-aegean"

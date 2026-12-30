@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../language";
 import { Button } from "./Button";
 
 /** A code that appears only once, with a button that copies it. */
@@ -21,7 +22,7 @@ export function SecretCode({ code }: { code: string }) {
         {code}
       </p>
       <div>
-        <Button onClick={copy}>{copied ? "Copied" : "Copy code"}</Button>
+        <Button onClick={copy}>{copied ? t("Copied") : t("Copy code")}</Button>
       </div>
     </div>
   );

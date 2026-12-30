@@ -7,6 +7,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.WebSocket;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.LinkedBlockingQueue;
 
 /** Calls the API like a browser: it keeps the cookies and returns the CSRF token in a header. */
 public class TestBrowser {
@@ -53,6 +57,26 @@ public class TestBrowser {
 
     public HttpResponse<String> post(String path, String json) throws IOException, InterruptedException {
         return change("POST", path, json);
+    }
+
+    /**
+     * Opens a WebSocket with the cookies of this browser.
+     *
+     * @param origin the site whose page opens it
+     * @return the messages, as they arrive
+     */
+    public BlockingQueue<String> watch(String path, String origin) {
+        BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+        client.newWebSocketBuilder().header("Origin", origin)
+                .buildAsync(URI.create(baseUrl.replace("http", "ws") + path), new WebSocket.Listener() {
+                    @Override
+                    public CompletionStage<?> onText(WebSocket socket, CharSequence text, boolean last) {
+                        messages.add(text.toString());
+                        socket.request(1);
+                        return null;
+                    }
+                }).join();
+        return messages;
     }
 
     /** @param key the Idempotency-Key, which stays the same when a request is repeated */

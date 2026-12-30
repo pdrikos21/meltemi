@@ -4,6 +4,7 @@ import { type ReactNode, useId, useState } from "react";
 import { type FieldError, useForm } from "react-hook-form";
 import type { Airport, FlightSearch } from "../api";
 import { localDay } from "../format";
+import { t } from "../language";
 import { searchSchema } from "./searchRules";
 
 const CONTROL =
@@ -83,17 +84,17 @@ export function SearchBar({ airports, values, onSearch }: Props) {
       noValidate
       className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-aegean/15 lg:flex-row lg:items-start lg:gap-2 lg:p-5"
     >
-      <Part label="From" icon={<PlaneTakeoff className="size-7" aria-hidden="true" />} error={errors.from} arrow>
+      <Part label={t("From")} icon={<PlaneTakeoff className="size-7" aria-hidden="true" />} error={errors.from} arrow>
         {(control) => (
           <select {...control} {...register("from")}>
-            <option value="">Choose</option>
+            <option value="">{t("Choose")}</option>
             {options}
           </select>
         )}
       </Part>
       <button
         type="button"
-        aria-label="Swap the airports"
+        aria-label={t("Swap the airports")}
         onClick={swap}
         className="flex size-12 shrink-0 items-center justify-center self-center rounded-full bg-foam text-aegean hover:bg-aegean hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aegean lg:mt-2 lg:self-start"
       >
@@ -103,23 +104,23 @@ export function SearchBar({ airports, values, onSearch }: Props) {
           aria-hidden="true"
         />
       </button>
-      <Part label="To" icon={<PlaneLanding className="size-7" aria-hidden="true" />} error={errors.to} arrow>
+      <Part label={t("To")} icon={<PlaneLanding className="size-7" aria-hidden="true" />} error={errors.to} arrow>
         {(control) => (
           <select {...control} {...register("to")}>
-            <option value="">Choose</option>
+            <option value="">{t("Choose")}</option>
             {options}
           </select>
         )}
       </Part>
       <div className="hidden w-px self-stretch bg-line lg:block" />
-      <Part label="Departure" icon={<CalendarDays className="size-7" aria-hidden="true" />} error={errors.date}>
+      <Part label={t("Departure")} icon={<CalendarDays className="size-7" aria-hidden="true" />} error={errors.date}>
         {(control) => <input type="date" min={localDay(0)} {...control} {...register("date")} />}
       </Part>
       <button
         type="submit"
         className="group flex min-h-14 items-center justify-center gap-3 rounded-xl bg-aegean px-8 text-lg font-semibold text-white hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aegean lg:mt-1"
       >
-        Search flights
+        {t("Search flights")}
         <ArrowRight className="size-5 transition-transform motion-safe:group-hover:translate-x-1" aria-hidden="true" />
       </button>
     </form>

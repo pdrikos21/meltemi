@@ -1,8 +1,10 @@
 import { Check, X } from "lucide-react";
+import { useState } from "react";
 import type { SeatStatus } from "../../api";
+import type { Words } from "../../language";
 
 /** Every state has its own word and its own sign, so nobody depends on colour alone. */
-export const LOOKS: Record<SeatStatus, { word: string; edge: string; cushion: string; text: string }> = {
+export const LOOKS: Record<SeatStatus, { word: Words; edge: string; cushion: string; text: string }> = {
   FREE: { word: "available", edge: "#7fb0e6", cushion: "#cfe6fc", text: "text-deep/80" },
   MINE: { word: "selected", edge: "#0638ad", cushion: "#0a50f0", text: "text-white" },
   HELD: { word: "held", edge: "#c2690a", cushion: "#fff1d6", text: "text-amber-800" },
@@ -36,4 +38,16 @@ export function SeatShape({ status, label }: { status: SeatStatus; label?: strin
       </span>
     </>
   );
+}
+
+/** A ring that spreads once from a seat when its state changes, so the eye finds what is new among 220 seats. */
+export function SeatChange({ status }: { status: SeatStatus }) {
+  const [last, setLast] = useState(status);
+  const [changes, setChanges] = useState(0);
+  if (status !== last) {
+    setLast(status);
+    setChanges(changes + 1);
+  }
+  // A new key starts the animation again
+  return changes > 0 && <span key={changes} aria-hidden="true" className="seat-change" />;
 }

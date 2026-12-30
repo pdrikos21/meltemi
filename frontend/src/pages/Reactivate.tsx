@@ -8,10 +8,11 @@ import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
 import { FormPage } from "../components/FormPage";
 import { showFailure } from "../formErrors";
+import { t, words } from "../language";
 
 const schema = z.object({
-  passport: z.string().trim().min(1, "Enter your passport."),
-  code: z.string().trim().min(1, "Enter the code."),
+  passport: z.string().trim().min(1, words("Enter your passport.")),
+  code: z.string().trim().min(1, words("Enter the code.")),
 });
 
 export function Reactivate() {
@@ -24,17 +25,17 @@ export function Reactivate() {
   const submit = handleSubmit(async ({ passport, code }) => {
     try {
       await reactivateAccount(passport, code);
-      await navigate("/login", { state: { notice: "Your account is open again. Sign in with your old password." } });
+      await navigate("/login", { state: { notice: words("Your account is open again. Sign in with your old password.") } });
     } catch (error) {
       showFailure(error, setError, ["passport", "code"]);
     }
   });
 
   return (
-    <FormPage title="Reactivate account" intro="You need the code that you got when you deactivated it.">
+    <FormPage title={t("Reactivate account")} intro={t("You need the code that you got when you deactivated it.")}>
       <form onSubmit={submit} noValidate className="grid gap-5">
         <Field
-          label="Passport"
+          label={t("Passport")}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
@@ -42,8 +43,8 @@ export function Reactivate() {
           error={formState.errors.passport}
         />
         <Field
-          label="Code"
-          hint="12 letters and digits."
+          label={t("Code")}
+          hint={t("12 letters and digits.")}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -53,7 +54,7 @@ export function Reactivate() {
         <FormMessage>{formState.errors.root?.message}</FormMessage>
         <div className="mt-2 grid">
           <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? "Opening account..." : "Reactivate account"}
+            {formState.isSubmitting ? t("Opening account...") : t("Reactivate account")}
           </Button>
         </div>
       </form>

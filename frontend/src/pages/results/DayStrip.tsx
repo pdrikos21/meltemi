@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { type FlightSearch, fetchDays } from "../../api";
 import { addDays, formatShortPrice, localDay, shortDay } from "../../format";
+import { t } from "../../language";
 
 const DAYS = 5;
 
@@ -41,10 +42,10 @@ export function DayStrip({ search }: { search: FlightSearch }) {
 
   return (
     <nav
-      aria-label="Days"
+      aria-label={t("Days")}
       className="grid grid-cols-[2rem_1fr_2rem] items-stretch rounded-2xl bg-white p-2 shadow-xl shadow-aegean/15 sm:grid-cols-[4rem_1fr_4rem]"
     >
-      {arrow(addDays(date, -1), "Previous day", <ChevronLeft className="size-7" aria-hidden="true" />)}
+      {arrow(addDays(date, -1), t("Previous day"), <ChevronLeft className="size-7" aria-hidden="true" />)}
       <ul className="grid grid-cols-5 gap-1 sm:divide-x sm:divide-line">
         {Array.from({ length: DAYS }, (_, index) => addDays(start, index)).map((day) => {
           const { weekday, date: text } = shortDay(day);
@@ -63,7 +64,7 @@ export function DayStrip({ search }: { search: FlightSearch }) {
                   {price === null && (
                     <>
                       <span aria-hidden="true">-</span>
-                      <span className="sr-only">no flights</span>
+                      <span className="sr-only">{t("no flights")}</span>
                     </>
                   )}
                   {price != null && formatShortPrice(price)}
@@ -73,7 +74,7 @@ export function DayStrip({ search }: { search: FlightSearch }) {
           );
         })}
       </ul>
-      {arrow(addDays(date, 1), "Next day", <ChevronRight className="size-7" aria-hidden="true" />)}
+      {arrow(addDays(date, 1), t("Next day"), <ChevronRight className="size-7" aria-hidden="true" />)}
     </nav>
   );
 }

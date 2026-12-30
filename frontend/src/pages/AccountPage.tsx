@@ -10,6 +10,7 @@ import { Photo } from "../art/Photo";
 import { initials } from "../components/AccountMenu";
 import { FormMessage } from "../components/FormMessage";
 import { useTitle } from "../components/Page";
+import { t } from "../language";
 
 /** maria@example.com becomes m****@example.com with round dots, for people who show their screen to others. */
 export function maskEmail(email: string): string {
@@ -46,10 +47,10 @@ function Email({ email }: { email: string }) {
   const Icon = visible ? EyeOff : Eye;
   return (
     <>
-      {visible ? email : <span aria-label="Hidden">{maskEmail(email)}</span>}
+      {visible ? email : <span aria-label={t("Hidden")}>{maskEmail(email)}</span>}
       <button
         type="button"
-        aria-label="Show email"
+        aria-label={t("Show email")}
         aria-pressed={visible}
         onClick={() => setVisible(!visible)}
         className="-mr-3 flex size-11 items-center justify-center rounded-xl text-deep/75 hover:text-aegean focus-visible:outline-2 focus-visible:outline-aegean"
@@ -75,11 +76,11 @@ function ActionText({ icon: Icon, children }: { icon: LucideIcon; children: stri
 
 export function AccountPage({ account }: { account: Account }) {
   const signOut = useSignOut();
-  useTitle("Your account");
+  useTitle(t("Your account"));
   if (account.mustChangePassword) return <Navigate to="/change-password" replace />;
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
-      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Your account</h1>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t("Your account")}</h1>
       <div className="appear mt-8 overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/10">
         <div className="relative h-44 overflow-hidden sm:h-64">
           <Photo name="hero" className="slow-zoom">
@@ -95,51 +96,51 @@ export function AccountPage({ account }: { account: Account }) {
           </span>
           <div className="pb-1 sm:pb-3">
             <p className="text-3xl font-bold tracking-tight wrap-anywhere">{account.fullName}</p>
-            <p className="text-lg text-deep/75">{account.username ? `@${account.username}` : "Administrator"}</p>
+            <p className="text-lg text-deep/75">{account.username ? `@${account.username}` : t("Administrator")}</p>
           </div>
         </div>
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <Card title="Personal details" icon={UserRound}>
+        <Card title={t("Personal details")} icon={UserRound}>
           <dl className="-mb-3 divide-y divide-line">
-            <Detail label="Name" icon={UserRound}>
+            <Detail label={t("Name")} icon={UserRound}>
               {account.fullName}
             </Detail>
-            <Detail label="Email" icon={Mail}>
+            <Detail label={t("Email")} icon={Mail}>
               <Email email={account.email} />
             </Detail>
             {account.username && (
-              <Detail label="Username" icon={AtSign}>
+              <Detail label={t("Username")} icon={AtSign}>
                 {account.username}
               </Detail>
             )}
           </dl>
         </Card>
-        <Card title="Security" icon={ShieldCheck}>
+        <Card title={t("Security")} icon={ShieldCheck}>
           <ul className="-mb-3 divide-y divide-line">
             <li>
               <Link to="/change-password" className={ACTION}>
-                <ActionText icon={LockKeyhole}>Change password</ActionText>
+                <ActionText icon={LockKeyhole}>{t("Change password")}</ActionText>
               </Link>
             </li>
             <li>
               <button type="button" onClick={() => signOut.mutate()} disabled={signOut.isPending} className={ACTION}>
-                <ActionText icon={LogOut}>Sign out</ActionText>
+                <ActionText icon={LogOut}>{t("Sign out")}</ActionText>
               </button>
             </li>
             {/* Administrators have no passport, so they could not open the account again */}
             {account.role === "PASSENGER" && (
               <li>
                 <Link to="/account/deactivate" className={`${ACTION} text-red-700 hover:text-red-900`}>
-                  <ActionText icon={Trash2}>Deactivate account</ActionText>
+                  <ActionText icon={Trash2}>{t("Deactivate account")}</ActionText>
                 </Link>
               </li>
             )}
           </ul>
           {signOut.isError && (
             <div className="mt-6">
-              <FormMessage>You are still signed in. Try to sign out again.</FormMessage>
+              <FormMessage>{t("You are still signed in. Try to sign out again.")}</FormMessage>
             </div>
           )}
         </Card>

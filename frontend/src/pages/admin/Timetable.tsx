@@ -7,6 +7,7 @@ import { ButtonLink } from "../../components/Button";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { dayOf, formatDay } from "../../format";
+import { t } from "../../language";
 import { FlightRow } from "./FlightRow";
 
 const routeOf = (flight: Flight) => `${flight.origin}-${flight.destination}`;
@@ -15,10 +16,14 @@ export function Timetable() {
   const timetable = useQuery({ queryKey: ["timetable"], queryFn: ({ signal }) => fetchTimetable(signal) });
   const airports = useAirports();
   const [route, setRoute] = useState("");
-  useTitle("Timetable");
+  useTitle(t("Timetable"));
 
   const cities = new Map(airports.data?.map((airport) => [airport.code, airport.city]));
   const city = (code: string) => cities.get(code) ?? code;
+  function routeText(route: string) {
+    const [from = "", to = ""] = route.split("-").map(city);
+    return t("{{from}} to {{to}}", { from, to });
+  }
 
   const flights = timetable.data ?? [];
   const routes = [...new Set(flights.map(routeOf))].sort();
@@ -31,26 +36,26 @@ export function Timetable() {
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Timetable</h1>
-          <p className="mt-2 text-lg text-deep/75">Every flight that has not departed. Times are local to each airport.</p>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t("Timetable")}</h1>
+          <p className="mt-2 text-lg text-deep/75">{t("Every flight that has not departed. Times are local to each airport.")}</p>
         </div>
         <ButtonLink to="/admin/flights/new">
           <CalendarPlus className="size-5" aria-hidden="true" />
-          New flight
+          {t("New flight")}
         </ButtonLink>
       </div>
       {routes.length > 1 && (
         <label className="mt-6 block max-w-sm font-medium">
-          Route
+          {t("Route")}
           <select
             value={chosen}
             onChange={(event) => setRoute(event.target.value)}
             className="mt-1.5 block h-12 w-full rounded-xl border border-field bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-aegean"
           >
-            <option value="">All routes</option>
+            <option value="">{t("All routes")}</option>
             {routes.map((key) => (
               <option key={key} value={key}>
-                {key.split("-").map(city).join(" to ")}
+                {routeText(key)}
               </option>
             ))}
           </select>
@@ -63,7 +68,7 @@ export function Timetable() {
           <Problem error={timetable.error} retry={() => timetable.refetch()} busy={timetable.isFetching} />
         </div>
       )}
-      {timetable.isSuccess && flights.length === 0 && <p className="mt-6">There are no upcoming flights.</p>}
+      {timetable.isSuccess && flights.length === 0 && <p className="mt-6">{t("There are no upcoming flights.")}</p>}
 
       {days.map((day) => (
         <section key={day} className="mt-10">
@@ -75,7 +80,7 @@ export function Timetable() {
                 <FlightRow
                   key={flight.code}
                   flight={flight}
-                  route={`${city(flight.origin)} to ${city(flight.destination)}`}
+                  route={routeText(routeOf(flight))}
                 />
               ))}
           </ul>

@@ -6,6 +6,7 @@ import { Button } from "../../components/Button";
 import { FormMessage } from "../../components/FormMessage";
 import { failureMessage } from "../../formErrors";
 import { formatDuration, formatPrice, timeOf } from "../../format";
+import { t, type Words } from "../../language";
 import { priceInCents } from "../../priceRules";
 import { showToast } from "../../toasts";
 import { Occupancy } from "./Occupancy";
@@ -31,7 +32,7 @@ function PricePanel({ flight, close }: PanelProps) {
   const [problem, setProblem] = useState<string>();
   const save = useFlightChange(
     (cents: number) => changePrice(flight.code, cents),
-    `The new price of ${flight.code} was saved.`,
+    t("The new price of {{flight}} was saved.", { flight: flight.code }),
     close,
   );
 
@@ -45,7 +46,7 @@ function PricePanel({ flight, close }: PanelProps) {
   return (
     <form onSubmit={submit} noValidate className="mt-4 grid gap-3">
       <label htmlFor={id} className="font-medium">
-        New price in euros
+        {t("New price in euros")}
       </label>
       <div className="flex flex-wrap gap-3">
         <input
@@ -59,15 +60,15 @@ function PricePanel({ flight, close }: PanelProps) {
           className="h-12 w-32 rounded-xl border border-field bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-aegean aria-invalid:border-red-700"
         />
         <Button type="submit" disabled={save.isPending}>
-          Save price
+          {t("Save price")}
         </Button>
         <Button secondary onClick={close}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
       {problem && (
         <p id={`${id}-error`} className="text-sm text-red-700">
-          {problem}
+          {t(problem as Words)}
         </p>
       )}
       <FormMessage>{save.isError ? failureMessage(save.error) : undefined}</FormMessage>
@@ -76,16 +77,22 @@ function PricePanel({ flight, close }: PanelProps) {
 }
 
 function ArchivePanel({ flight, close }: PanelProps) {
-  const archive = useFlightChange(() => archiveFlight(flight.code), `Flight ${flight.code} was archived.`, close);
+  const archive = useFlightChange(
+    () => archiveFlight(flight.code),
+    t("Flight {{flight}} was archived.", { flight: flight.code }),
+    close,
+  );
   return (
     <div className="mt-4 grid gap-3">
-      <p>Passengers will not find {flight.code} any more. You cannot bring it back.</p>
+      <p>
+        {t("Passengers will not find {{flight}} any more. You cannot bring it back.", { flight: flight.code })}
+      </p>
       <div className="flex flex-wrap gap-3">
         <Button danger onClick={() => archive.mutate(undefined)} disabled={archive.isPending}>
-          Archive {flight.code}
+          {t("Archive {{flight}}", { flight: flight.code })}
         </Button>
         <Button secondary onClick={close}>
-          Keep flight
+          {t("Keep flight")}
         </Button>
       </div>
       <FormMessage>{archive.isError ? failureMessage(archive.error) : undefined}</FormMessage>
@@ -100,17 +107,23 @@ export function FlightRow({ flight, route }: { flight: Flight; route: string }) 
 
   return (
     <li className="appear rounded-2xl bg-white p-5 shadow-lg shadow-aegean/10 sm:p-6">
-      <div className="grid gap-x-8 gap-y-4 md:grid-cols-[1fr_20rem_auto] md:items-center">
+      <div className="grid gap-x-8 gap-y-4 md:grid-cols-[1fr_24rem_auto] md:items-center">
         <div>
           <h3 className="text-xl font-bold tracking-tight">{route}</h3>
           <p className="mt-1 text-deep/75 tabular-nums">
-            {timeOf(flight.departure)} to {timeOf(flight.arrival)}, {formatDuration(flight.durationMinutes)}
+            {t("{{start}} to {{end}}", { start: timeOf(flight.departure), end: timeOf(flight.arrival) })},{" "}
+            {formatDuration(flight.durationMinutes)}
           </p>
         </div>
         <div>
           <Occupancy flight={flight} />
           <p className="mt-2 text-sm text-deep/75 tabular-nums">
-            {flight.code}: {flight.availableSeats} free, {flight.heldSeats} held, {flight.bookedSeats} booked
+            {t("{{flight}}: {{free}} free, {{held}} held, {{booked}} booked", {
+              flight: flight.code,
+              free: flight.availableSeats,
+              held: flight.heldSeats,
+              booked: flight.bookedSeats,
+            })}
           </p>
         </div>
         <p className="text-2xl font-bold tracking-tight tabular-nums md:min-w-28 md:text-right">
@@ -120,16 +133,16 @@ export function FlightRow({ flight, route }: { flight: Flight; route: string }) 
       {taken && !open && (
         <p className="mt-4 flex items-center gap-2 text-sm text-deep/75">
           <LockKeyhole className="size-4" aria-hidden="true" />
-          The price is fixed, because passengers already have seats.
+          {t("The price is fixed, because passengers already have seats.")}
         </p>
       )}
       {!taken && !open && (
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button secondary onClick={() => setOpen("price")} aria-label={`Change price of ${flight.code}`}>
-            Change price
+          <Button secondary onClick={() => setOpen("price")} aria-label={t("Change price of {{flight}}", { flight: flight.code })}>
+            {t("Change price")}
           </Button>
-          <Button secondary onClick={() => setOpen("archive")} aria-label={`Archive ${flight.code}`}>
-            Archive
+          <Button secondary onClick={() => setOpen("archive")} aria-label={t("Archive {{flight}}", { flight: flight.code })}>
+            {t("Archive")}
           </Button>
         </div>
       )}

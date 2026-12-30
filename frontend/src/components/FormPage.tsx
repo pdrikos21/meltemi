@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { DestinationArt } from "../art/DestinationArt";
 import { HeroArt } from "../art/HeroArt";
 import { Photo } from "../art/Photo";
+import { t } from "../language";
 import { Logo } from "./Logo";
 import { useTitle } from "./Page";
 
@@ -29,7 +30,7 @@ export function FormPage({ title, intro, airport, children }: Props) {
           <div className="absolute inset-0 bg-linear-to-t from-deep/80 via-deep/10 to-transparent" />
           <div className="absolute inset-x-8 bottom-8">
             <Logo />
-            <p className="mt-3 text-2xl font-bold tracking-tight">One seat. One passenger.</p>
+            <p className="mt-3 text-2xl font-bold tracking-tight">{t("One seat. One passenger.")}</p>
           </div>
         </div>
       </div>

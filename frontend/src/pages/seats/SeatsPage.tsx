@@ -8,11 +8,13 @@ import { FormMessage } from "../../components/FormMessage";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { failureMessage } from "../../formErrors";
-import { dayOf, formatDay, formatPrice, timeOf } from "../../format";
+import { dayOf, formatDay, formatList, formatPrice, timeOf } from "../../format";
+import { t } from "../../language";
 import { Aircraft } from "./Aircraft";
-import { Cabin, Legend } from "./Cabin";
+import { Cabin, Legend, LiveSign } from "./Cabin";
 import { FlightSummary } from "./FlightSummary";
 import { MySeats } from "./MySeats";
+import { useLiveSeats } from "./useLiveSeats";
 import { useSeats } from "./useSeats";
 
 type Change = { seat: string; key: string } | { seat: string; holdId: string };
@@ -21,8 +23,9 @@ export function SeatsPage() {
   const { code = "" } = useParams();
   const queryClient = useQueryClient();
   const city = useCity();
-  const map = useSeats(code);
-  useTitle("Choose your seat");
+  const live = useLiveSeats(code);
+  const map = useSeats(code, live);
+  useTitle(t("Choose your seat"));
 
   const change = useMutation({
     mutationFn: async (wanted: Change) => {
@@ -58,11 +61,11 @@ export function SeatsPage() {
 
   if (!map.data) {
     return (
-      <Page title="Choose your seat">
+      <Page title={t("Choose your seat")}>
         {map.isError ? (
           <Problem error={map.error} retry={() => map.refetch()} busy={map.isFetching} />
         ) : (
-          <p>Loading the seats...</p>
+          <p>{t("Loading the seats...")}</p>
         )}
       </Page>
     );
@@ -82,17 +85,26 @@ export function SeatsPage() {
         className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
       >
         <ArrowLeft className="size-5" aria-hidden="true" />
-        Back to flights
+        {t("Back to flights")}
       </Link>
-      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">Choose your seat</h1>
+      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">{t("Choose your seat")}</h1>
       <p className="mt-2 text-lg text-deep/75">
-        {city(flight.origin)} to {city(flight.destination)}, {formatDay(dayOf(flight.departure))},{" "}
-        {timeOf(flight.departure)} to {timeOf(flight.arrival)}. {formatPrice(flight.priceCents)} for each seat.
+        {t("{{from}} to {{to}}, {{day}}, {{start}} to {{end}}. {{price}} for each seat.", {
+          from: city(flight.origin),
+          to: city(flight.destination),
+          day: formatDay(dayOf(flight.departure)),
+          start: timeOf(flight.departure),
+          end: timeOf(flight.arrival),
+          price: formatPrice(flight.priceCents),
+        })}
       </p>
       <div className="mt-6 grid gap-x-8 lg:grid-cols-[1fr_23rem]">
         <div>
           <Legend />
-          <div className="-mx-4 mt-6 sm:mx-0">
+          <div className="mt-4 flex justify-center">
+            <LiveSign live={live} />
+          </div>
+          <div className="-mx-4 mt-4 sm:mx-0">
             <Aircraft>
               <Cabin
                 seats={seats}
@@ -112,7 +124,7 @@ export function SeatsPage() {
         </div>
         {/* Always in sight: at the bottom of a phone, beside the plane on a wide screen */}
         <section
-          aria-label="Your seats"
+          aria-label={t("Your seats")}
           className="sticky bottom-0 z-20 -mx-4 rounded-t-2xl bg-white shadow-[0_-8px_24px] shadow-deep/15 sm:mx-0 lg:top-6 lg:bottom-auto lg:self-start lg:rounded-2xl lg:shadow-xl lg:shadow-aegean/15"
         >
           <div className="max-lg:hidden">
@@ -129,14 +141,14 @@ export function SeatsPage() {
             </div>
             <FormMessage>
               {change.isError
-                ? `${change.variables.seat}: ${failureMessage(change.error)}`
+                ? `${change.variables.seat}: ${t(failureMessage(change.error))}`
                 : ended.length > 0
-                  ? `The 10 minutes for ${ended.join(" and ")} have ended.`
+                  ? t("The 10 minutes for {{seats}} have ended.", { seats: formatList(ended) })
                   : undefined}
             </FormMessage>
             {map.isRefetchError && (
               <p role="status" className="text-sm text-red-700">
-                The map may be old, because Meltemi does not answer.
+                {t("The map may be old, because Meltemi does not answer.")}
               </p>
             )}
           </div>

@@ -12,8 +12,9 @@ import { FormPage } from "../components/FormPage";
 import { Page } from "../components/Page";
 import { SecretCode } from "../components/SecretCode";
 import { showFailure } from "../formErrors";
+import { t, words } from "../language";
 
-const schema = z.object({ password: z.string().min(1, "Enter your password.") });
+const schema = z.object({ password: z.string().min(1, words("Enter your password.")) });
 
 export function Deactivate({ account }: { account: Account | null }) {
   // Lives only in this screen, never in the address or in the storage of the browser
@@ -26,11 +27,11 @@ export function Deactivate({ account }: { account: Account | null }) {
 
   if (code) {
     return (
-      <Page title="Save this code" intro="Your account is closed. This code opens it again, together with your passport.">
+      <Page title={t("Save this code")} intro={t("Your account is closed. This code opens it again, together with your passport.")}>
         <SecretCode code={code} />
-        <p className="my-5">We show it only once, and it works only once. Without it, the account stays closed.</p>
+        <p className="my-5">{t("We show it only once, and it works only once. Without it, the account stays closed.")}</p>
         <ButtonLink to="/" secondary>
-          I saved it
+          {t("I saved it")}
         </ButtonLink>
       </Page>
     );
@@ -48,11 +49,11 @@ export function Deactivate({ account }: { account: Account | null }) {
   });
 
   return (
-    <FormPage title="Deactivate account" intro="You will be signed out everywhere. Your booking history is kept.">
+    <FormPage title={t("Deactivate account")} intro={t("You will be signed out everywhere. Your booking history is kept.")}>
       <form onSubmit={submit} noValidate className="grid gap-5">
-        <p>You will get a code. Only this code, together with your passport, can open the account again.</p>
+        <p>{t("You will get a code. Only this code, together with your passport, can open the account again.")}</p>
         <Field
-          label="Password"
+          label={t("Password")}
           type="password"
           autoComplete="current-password"
           registration={register("password")}
@@ -61,10 +62,10 @@ export function Deactivate({ account }: { account: Account | null }) {
         <FormMessage>{formState.errors.root?.message}</FormMessage>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" danger disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? "Deactivating..." : "Deactivate account"}
+            {formState.isSubmitting ? t("Deactivating...") : t("Deactivate account")}
           </Button>
           <ButtonLink to="/account" secondary>
-            Keep account
+            {t("Keep account")}
           </ButtonLink>
         </div>
       </form>

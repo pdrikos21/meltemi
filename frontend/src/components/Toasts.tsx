@@ -1,4 +1,5 @@
 import { CircleCheck, X } from "lucide-react";
+import { t } from "../language";
 import { closeToast, useToasts } from "../toasts";
 
 /** The list is always on the page, because screen readers announce only what changes inside a list they know. */
@@ -7,7 +8,7 @@ export function Toasts() {
   return (
     <ul
       aria-live="polite"
-      aria-label="Messages"
+      aria-label={t("Messages")}
       className="pointer-events-none fixed inset-x-4 top-24 z-40 grid justify-items-center gap-3 sm:left-auto sm:right-6 sm:justify-items-end print:hidden"
     >
       {toasts.map(({ id, text }) => (
@@ -19,7 +20,7 @@ export function Toasts() {
           <span className="py-1.5">{text}</span>
           <button
             type="button"
-            aria-label="Close message"
+            aria-label={t("Close message")}
             onClick={() => closeToast(id)}
             className="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
           >

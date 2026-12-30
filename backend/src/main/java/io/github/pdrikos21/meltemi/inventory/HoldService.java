@@ -66,8 +66,12 @@ class HoldService {
                 .ifPresent(seats::release);
     }
 
-    /** Only tidies up. Every other operation already treats a hold that has ended as a free seat. */
-    @Scheduled(fixedDelayString = "PT30S")
+    /**
+     * Only tidies up. Every other operation already treats a hold that has ended as a free seat.
+     *
+     * <p>Time alone changes nothing in the database, so this is also how the viewers of a flight hear about the seat.
+     */
+    @Scheduled(fixedDelayString = "PT5S")
     void freeEndedHolds() {
         seats.freeEndedHolds(clock.instant());
     }

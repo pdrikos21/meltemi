@@ -3,12 +3,13 @@ import type { SearchResult } from "../../api";
 import { ButtonLink } from "../../components/Button";
 import { Logo } from "../../components/Logo";
 import { dayOf, formatDuration, formatPrice, timeOf } from "../../format";
+import { t } from "../../language";
 
 const CARD = "relative grid rounded-2xl bg-white shadow-lg shadow-aegean/10 lg:grid-cols-[1fr_21rem]";
 
 function seatsText(seats: number): string {
-  if (seats === 1) return "Last seat";
-  return seats < 10 ? `Only ${seats} seats left` : `${seats} seats free`;
+  if (seats === 1) return t("Last seat");
+  return t(seats < 10 ? "Only {{number}} seats left" : "{{number}} seats free", { number: seats });
 }
 
 function Stop({ time, airport, city, nextDay }: { time: string; airport: string; city: string; nextDay?: boolean }) {
@@ -17,7 +18,7 @@ function Stop({ time, airport, city, nextDay }: { time: string; airport: string;
       <p className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{timeOf(time)}</p>
       <p className="mt-1 text-lg font-semibold">{airport}</p>
       <p className="text-deep/75">{city}</p>
-      {nextDay && <p className="text-sm font-semibold">next day</p>}
+      {nextDay && <p className="text-sm font-semibold">{t("next day")}</p>}
     </div>
   );
 }
@@ -36,7 +37,7 @@ function Path({ minutes }: { minutes: number }) {
       </div>
       <p className="mt-2 text-sm text-deep/75 sm:text-base">
         {formatDuration(minutes)}
-        <span className="max-sm:hidden">, direct</span>
+        <span className="max-sm:hidden">{t(", direct")}</span>
       </p>
     </div>
   );
@@ -74,13 +75,13 @@ export function FlightCard({ flight, city }: { flight: SearchResult; city: (code
         <span className="absolute -top-3 -right-3 size-6 rounded-full bg-foam lg:hidden" aria-hidden="true" />
         <span className="absolute -bottom-3 -left-3 size-6 rounded-full bg-foam max-lg:hidden" aria-hidden="true" />
         <p className="text-4xl font-bold tracking-tight tabular-nums">{formatPrice(flight.priceCents)}</p>
-        <p className="text-deep/75">per seat</p>
+        <p className="text-deep/75">{t("per seat")}</p>
         <p className={`mb-4 ${availableSeats < 10 ? "font-semibold text-red-700" : "text-deep/75"}`}>
           {seatsText(availableSeats)}
         </p>
         <div className="grid">
-          <ButtonLink to={`/flights/${code}/seats`} label={`Choose a seat on ${code}`}>
-            Choose a seat
+          <ButtonLink to={`/flights/${code}/seats`} label={t("Choose a seat on {{flight}}", { flight: code })}>
+            {t("Choose a seat")}
             <ArrowRight className="size-5" aria-hidden="true" />
           </ButtonLink>
         </div>

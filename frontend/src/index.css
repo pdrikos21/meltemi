@@ -2,12 +2,22 @@
 
 /* Meltemi palette: electric Aegean blue on a pale sky */
 @theme {
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Figtree has no Greek letters, so Greek names come from the second font */
+  --font-sans: "Figtree Variable", "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
   --color-aegean: #0a50f0;
   --color-deep: #07163d;
   --color-foam: #eaf3fe;
   --color-line: #d5e2f3;
   --color-field: #6b82a5;
+}
+
+/* A Greek page uses one font for everything, so its letters and its numbers belong together */
+:root:lang(el) {
+  --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
+}
+/* The accent of a capital letter stands in the space before it, which tight headings have made small */
+:root:lang(el) .tracking-tight {
+  word-spacing: 0.12em;
 }
 
 body {
@@ -53,6 +63,17 @@ body {
   .appear-later {
     animation: appear 0.6s 0.15s ease-out backwards;
   }
+  .seat-change {
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--color-aegean);
+    border-radius: 0.75rem;
+    pointer-events: none;
+    animation: seat-change 1.2s ease-out both;
+  }
+  .live-dot {
+    animation: live-dot 2s ease-out infinite;
+  }
   .slow-zoom {
     animation: slow-zoom 24s ease-out both;
   }
@@ -83,6 +104,27 @@ body {
   from {
     opacity: 0;
     translate: 0 1rem;
+  }
+}
+
+@keyframes seat-change {
+  from {
+    opacity: 0.9;
+    scale: 0.8;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
+@keyframes live-dot {
+  from {
+    box-shadow: 0 0 0 0 rgb(5 150 105 / 0.5);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 0.5rem transparent;
   }
 }
 

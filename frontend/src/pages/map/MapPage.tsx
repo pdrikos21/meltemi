@@ -9,14 +9,15 @@ import { Photo } from "../../art/Photo";
 import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
-import { formatDay, formatDuration, formatShortPrice } from "../../format";
+import { formatDay, formatDuration, formatNumber, formatShortPrice } from "../../format";
+import { t, type Words } from "../../language";
 import type { View } from "./EuropeMap";
 import { distanceKm } from "./geo";
 
 // The library of the map is large, so the list appears first
 const EuropeMap = lazy(async () => ({ default: (await import("./EuropeMap")).EuropeMap }));
 
-const VIEWS: { view: View; text: string }[] = [
+const VIEWS: { view: View; text: Words }[] = [
   { view: "greece", text: "Greece" },
   { view: "network", text: "All cities" },
 ];
@@ -25,7 +26,7 @@ const VIEWS: { view: View; text: string }[] = [
 function Chosen({ from, to, destination }: { from: Airport; to: Airport; destination: Destination }) {
   const search = new URLSearchParams({ from: from.code, to: to.code, date: destination.date });
   return (
-    <section aria-label="Your choice" className="appear overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/15">
+    <section aria-label={t("Your choice")} className="appear overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/15">
       <div className="relative h-32">
         <Photo name={to.code}>
           <DestinationArt airport={to.code} />
@@ -35,7 +36,7 @@ function Chosen({ from, to, destination }: { from: Airport; to: Airport; destina
         <div className="flex items-baseline justify-between gap-4 text-2xl font-bold tracking-tight">
           <h2>{to.city}</h2>
           <p className="tabular-nums">
-            <span className="text-base font-medium tracking-normal text-deep/75">from</span>{" "}
+            <span className="text-base font-medium tracking-normal text-deep/75">{t("from")}</span>{" "}
             {formatShortPrice(destination.lowestPriceCents)}
           </p>
         </div>
@@ -50,12 +51,15 @@ function Chosen({ from, to, destination }: { from: Airport; to: Airport; destina
           </li>
           <li className="flex items-center gap-3">
             <RouteIcon className="size-5 text-aegean" aria-hidden="true" />
-            {Math.round(distanceKm(from, to)).toLocaleString("en-GB")} km from {from.city}
+            {t("{{distance}} km from {{city}}", {
+              distance: formatNumber(Math.round(distanceKm(from, to))),
+              city: from.city,
+            })}
           </li>
         </ul>
         <div className="mt-5 grid">
-          <ButtonLink to={`/?${search}`} label={`See flights to ${to.city}`}>
-            See flights
+          <ButtonLink to={`/?${search}`} label={t("See flights to {{city}}", { city: to.city })}>
+            {t("See flights")}
             <ArrowRight className="size-5" aria-hidden="true" />
           </ButtonLink>
         </div>
@@ -82,7 +86,7 @@ function Network({ airports }: { airports: Airport[] }) {
   return (
     <main className="grid flex-1 lg:h-[calc(100dvh-5rem)] lg:flex-none lg:grid-cols-[25rem_1fr]">
       <div className="relative h-[52dvh] min-h-80 bg-[#c3dffb] lg:order-2 lg:h-auto">
-        <Suspense fallback={<p className="flex size-full items-center justify-center">Drawing the map...</p>}>
+        <Suspense fallback={<p className="flex size-full items-center justify-center">{t("Drawing the map...")}</p>}>
           <EuropeMap
             airports={airports}
             origin={origin}
@@ -92,7 +96,7 @@ function Network({ airports }: { airports: Airport[] }) {
             onChoose={choose}
           />
         </Suspense>
-        <div role="group" aria-label="Area of the map" className="absolute top-3 left-3 flex rounded-xl bg-white p-1 shadow-md">
+        <div role="group" aria-label={t("Area of the map")} className="absolute top-3 left-3 flex rounded-xl bg-white p-1 shadow-md">
           {VIEWS.map(({ view: one, text }) => (
             <button
               key={one}
@@ -104,17 +108,17 @@ function Network({ airports }: { airports: Airport[] }) {
               }}
               className="min-h-11 rounded-lg px-4 font-medium hover:bg-foam focus-visible:outline-2 focus-visible:outline-aegean aria-pressed:bg-aegean aria-pressed:text-white"
             >
-              {text}
+              {t(text)}
             </button>
           ))}
         </div>
       </div>
 
       <div ref={panel} className="grid content-start gap-5 px-4 py-6 sm:px-6 lg:overflow-y-auto">
-        <h1 className="text-4xl font-bold tracking-tight">Where can you go?</h1>
+        <h1 className="text-4xl font-bold tracking-tight">{t("Where can you go?")}</h1>
         <div>
           <label htmlFor="map-from" className="font-medium">
-            From
+            {t("From")}
           </label>
           <select
             id="map-from"
@@ -135,17 +139,17 @@ function Network({ airports }: { airports: Airport[] }) {
             <Chosen key={chosen.code} from={origin} to={chosen} destination={destination} />
           ) : (
             destinations.data &&
-            destinations.data.length > 0 && <p className="text-deep/75">Choose a city on the map or in the list.</p>
+            destinations.data.length > 0 && <p className="text-deep/75">{t("Choose a city on the map or in the list.")}</p>
           )}
         </div>
 
-        {destinations.isPending && <p>Looking for flights...</p>}
+        {destinations.isPending && <p>{t("Looking for flights...")}</p>}
         {destinations.isError && (
           <Problem error={destinations.error} retry={() => destinations.refetch()} busy={destinations.isFetching} />
         )}
         {destinations.data?.length === 0 && (
           <p className="rounded-2xl bg-white p-6 shadow-lg shadow-aegean/10">
-            There are no flights from {origin.city} in the coming weeks.
+            {t("There are no flights from {{city}} in the coming weeks.", { city: origin.city })}
           </p>
         )}
         <ul className="grid gap-2">
@@ -164,7 +168,7 @@ function Network({ airports }: { airports: Airport[] }) {
               >
                 <span className="font-semibold">{byCode(code)?.city ?? code}</span>{" "}
                 <span className="tabular-nums">
-                  <span className="text-sm text-deep/75">from</span>{" "}
+                  <span className="text-sm text-deep/75">{t("from")}</span>{" "}
                   <span className="font-bold">{formatShortPrice(lowestPriceCents)}</span>
                 </span>
               </button>
@@ -181,14 +185,14 @@ const NOTHING: Destination[] = [];
 
 export function MapPage() {
   const airports = useAirports();
-  useTitle("Map");
+  useTitle(t("Map"));
   if (airports.data) return <Network airports={airports.data} />;
   return (
-    <Page title="Map">
+    <Page title={t("Map")}>
       {airports.isError ? (
         <Problem error={airports.error} retry={() => airports.refetch()} busy={airports.isFetching} />
       ) : (
-        <p>Loading the airports...</p>
+        <p>{t("Loading the airports...")}</p>
       )}
     </Page>
   );

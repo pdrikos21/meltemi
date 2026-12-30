@@ -6,6 +6,8 @@ at the same moment through two API instances.
 Passengers search flights, pick an exact seat on a map of 220, hold it for ten minutes, pay with a test card
 and get a ticket that they can cancel. Administrators run the timetable. No real money moves anywhere.
 
+The web app speaks English and Greek.
+
 **Stack:** Java 21, Spring Boot 4, MongoDB 8, React 19, TypeScript, Tailwind CSS.
 
 ## What it promises, and the test that proves it
@@ -39,6 +41,8 @@ flowchart LR
   When MongoDB stops one of two simultaneous transactions, it waits a short random time and tries again.
 - **Repeat:** holds, confirmations and cancellations carry an `Idempotency-Key`, so the web app can safely ask again
   when an answer gets lost.
+- **Live seats:** every instance listens to the change stream of MongoDB and tells its viewers over a WebSocket, also
+  when the seat was taken through another instance. Without a connection, the web app asks every five seconds.
 - **Scale:** instances share nothing but MongoDB. Sessions live there too, so any request can go to any instance.
 
 The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
@@ -69,6 +73,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 
 - API: `cd backend`, then `.\mvnw.cmd test`. Docker must be running.
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
+- Texts: write them in English inside `t("...")` and add the Greek to `frontend/src/el.ts`
 - Map: `npm run map` makes `src/assets/map/europe.json` again from the data of Natural Earth
 - Photos: put pictures named after an airport (`skg.png`) or `hero.png` in `frontend/photos`, then `npm run photos`
 
@@ -79,12 +84,12 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../accounts`, `security` | Registration, sign-in, roles, closing and reopening an account |
 | `backend/.../flights` | Timetable, search, prices |
 | `backend/.../inventory` | Holds. The only code that changes the state of a seat |
+| `backend/.../live` | Tells the viewers of a flight when something changed |
 | `backend/.../payments` | The payment simulator |
 | `backend/.../bookings` | Confirmation, cancellation, history, ticket check for the gate |
 | `frontend/src/pages` | One folder or file for each screen |
 
 ## What it does not do yet
 
-- The seat map asks for news every five seconds. WebSocket will replace that.
 - Events wait in the `outbox` collection. RabbitMQ will deliver them.
 - There are no load measurements yet. k6 will provide them.

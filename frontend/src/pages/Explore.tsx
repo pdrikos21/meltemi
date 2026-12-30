@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { DestinationArt } from "../art/DestinationArt";
 import { Photo } from "../art/Photo";
 import { localDay } from "../format";
+import { t } from "../language";
 
 const GREECE = [
   { code: "SKG", city: "Thessaloniki" },
@@ -12,7 +13,7 @@ const GREECE = [
   { code: "RHO", city: "Rhodes" },
   { code: "HER", city: "Heraklion" },
   { code: "ATH", city: "Athens" },
-];
+] as const;
 
 const ARROW =
   "flex size-12 items-center justify-center rounded-full bg-white text-aegean shadow-md shadow-aegean/10 hover:bg-aegean hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aegean";
@@ -28,7 +29,7 @@ export function Explore({ signedIn }: { signedIn: boolean }) {
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-wrap items-baseline gap-x-6">
           <h2 id="explore" className="text-3xl font-bold tracking-tight">
-            Explore Greece
+            {t("Explore Greece")}
           </h2>
           <Link
             to={signedIn ? "/map" : "/login"}
@@ -36,14 +37,14 @@ export function Explore({ signedIn }: { signedIn: boolean }) {
             className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
           >
             <MapIcon className="size-5" aria-hidden="true" />
-            Open the map
+            {t("Open the map")}
           </Link>
         </div>
         <div className="hidden gap-3 sm:flex">
-          <button type="button" aria-label="Previous destinations" onClick={() => move(-1)} className={ARROW}>
+          <button type="button" aria-label={t("Previous destinations")} onClick={() => move(-1)} className={ARROW}>
             <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
-          <button type="button" aria-label="More destinations" onClick={() => move(1)} className={ARROW}>
+          <button type="button" aria-label={t("More destinations")} onClick={() => move(1)} className={ARROW}>
             <ArrowRight className="size-5" aria-hidden="true" />
           </button>
         </div>
@@ -67,7 +68,7 @@ export function Explore({ signedIn }: { signedIn: boolean }) {
                 </Photo>
                 <span className="absolute inset-0 bg-linear-to-t from-deep/75 via-deep/10 to-transparent" />
                 <span className="absolute inset-x-5 bottom-4 flex items-end justify-between gap-4">
-                  <span className="text-2xl font-semibold">{city}</span>
+                  <span className="text-2xl font-semibold">{t(city)}</span>
                   <ArrowRight
                     className="mb-1 size-6 transition-transform motion-safe:group-hover:translate-x-1"
                     aria-hidden="true"

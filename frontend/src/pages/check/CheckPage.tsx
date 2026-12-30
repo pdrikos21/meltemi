@@ -6,8 +6,9 @@ import { type CheckResult, checkTicket } from "../../api";
 import { Page } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { dayOf, formatDay, timeOf } from "../../format";
+import { t, type Words } from "../../language";
 
-const RESULTS: Record<CheckResult, { title: string; text: string; icon: LucideIcon; style: string }> = {
+const RESULTS: Record<CheckResult, { title: Words; text: Words; icon: LucideIcon; style: string }> = {
   VALID: {
     title: "Valid ticket",
     text: "The passenger can board.",
@@ -36,11 +37,11 @@ export function CheckPage() {
 
   if (!check.data) {
     return (
-      <Page title="Ticket check">
+      <Page title={t("Ticket check")}>
         {check.isError ? (
           <Problem error={check.error} retry={() => check.refetch()} busy={check.isFetching} />
         ) : (
-          <p>Checking the ticket...</p>
+          <p>{t("Checking the ticket...")}</p>
         )}
       </Page>
     );
@@ -48,19 +49,19 @@ export function CheckPage() {
   const { result, flightCode, origin, destination, departure, seat, passenger } = check.data;
   const { title, text, icon: Icon, style } = RESULTS[result];
   const details = [
-    ["Passenger", passenger],
-    ["Seat", seat],
-    ["Flight", flightCode],
-    ["Route", `${city(origin)} to ${city(destination)}`],
-    ["Departure", `${formatDay(dayOf(departure))}, ${timeOf(departure)}`],
+    [t("Passenger"), passenger],
+    [t("Seat"), seat],
+    [t("Flight"), flightCode],
+    [t("Route"), t("{{from}} to {{to}}", { from: city(origin), to: city(destination) })],
+    [t("Departure"), `${formatDay(dayOf(departure))}, ${timeOf(departure)}`],
   ];
   return (
-    <Page title="Ticket check">
+    <Page title={t("Ticket check")}>
       <div role="status" className={`flex items-center gap-4 rounded-xl p-5 ${style}`}>
         <Icon className="size-12 shrink-0" aria-hidden="true" />
         <div>
-          <p className="text-2xl font-bold">{title}</p>
-          <p>{text}</p>
+          <p className="text-2xl font-bold">{t(title)}</p>
+          <p>{t(text)}</p>
         </div>
       </div>
       <dl className="mt-4 divide-y divide-line">

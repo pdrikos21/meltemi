@@ -10,10 +10,11 @@ import { FormPage } from "../../components/FormPage";
 import { Page } from "../../components/Page";
 import { SecretCode } from "../../components/SecretCode";
 import { showFailure } from "../../formErrors";
+import { t, words } from "../../language";
 
 const schema = z.object({
-  fullName: z.string().trim().min(1, "Enter the full name.").max(100, "Use up to 100 characters."),
-  email: z.string().trim().max(254).pipe(z.email("Enter an email like name@example.com.")),
+  fullName: z.string().trim().min(1, words("Enter the full name.")).max(100, words("Use up to 100 characters.")),
+  email: z.string().trim().max(254).pipe(z.email(words("Enter an email like name@example.com."))),
 });
 
 export function NewAdmin() {
@@ -35,22 +36,22 @@ export function NewAdmin() {
 
   if (created) {
     return (
-      <Page title="Temporary password" intro={`For ${created.email}. We show it only once.`}>
+      <Page title={t("Temporary password")} intro={t("For {{email}}. We show it only once.", { email: created.email })}>
         <SecretCode code={created.password} />
-        <p className="my-5">The new administrator must replace it at the first sign-in, before anything else.</p>
+        <p className="my-5">{t("The new administrator must replace it at the first sign-in, before anything else.")}</p>
         <ButtonLink to="/" secondary>
-          I saved it
+          {t("I saved it")}
         </ButtonLink>
       </Page>
     );
   }
 
   return (
-    <FormPage title="Add administrator" intro="Administrators manage flights and add other administrators.">
+    <FormPage title={t("Add administrator")} intro={t("Administrators manage flights and add other administrators.")}>
       <form onSubmit={submit} noValidate className="grid gap-5">
-        <Field label="Full name" autoComplete="off" registration={register("fullName")} error={errors.fullName} />
+        <Field label={t("Full name")} autoComplete="off" registration={register("fullName")} error={errors.fullName} />
         <Field
-          label="Email"
+          label={t("Email")}
           type="email"
           autoComplete="off"
           registration={register("email")}
@@ -59,10 +60,10 @@ export function NewAdmin() {
         <FormMessage>{errors.root?.message}</FormMessage>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Adding..." : "Add administrator"}
+            {isSubmitting ? t("Adding...") : t("Add administrator")}
           </Button>
           <ButtonLink to="/" secondary>
-            Cancel
+            {t("Cancel")}
           </ButtonLink>
         </div>
       </form>

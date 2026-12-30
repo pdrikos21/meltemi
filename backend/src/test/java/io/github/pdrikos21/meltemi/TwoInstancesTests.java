@@ -4,11 +4,15 @@ import static io.github.pdrikos21.meltemi.Together.allAtOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
+import java.net.http.WebSocketHandshakeException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -141,6 +145,52 @@ class TwoInstancesTests {
             long price = changed ? 9_900 : 6_900;
             assertThat(flights.findByCode(flight).orElseThrow().priceCents()).isEqualTo(price);
             assertThat(pay(maria, value(answers.get(1), "holdId")).body()).contains("\"amountCents\":" + price);
+        }
+    }
+
+    @Test
+    void aViewerHearsAboutASeatOfTheOtherInstance() throws Exception {
+        String flight = flights.insert(Flight.schedule(Airport.ATH, Airport.SKG,
+                LocalDateTime.of(2040, 10, 1, 10, 0), 55, 6_900)).code();
+        TestBrowser viewer = TestBrowser.passenger(second, "viewer");
+        TestBrowser buyer = TestBrowser.passenger(first, "buyer");
+        BlockingQueue<String> messages = viewer.watch("/flights/" + flight + "/live", "http://localhost:" + second);
+
+        String holdId = value(hold(buyer, flight, "7A", key()), "holdId");
+        waitForSeat(viewer, messages, flight, "{\"number\":\"7A\",\"status\":\"HELD\"}");
+
+        buyer.delete("/holds/" + holdId);
+        waitForSeat(viewer, messages, flight, "{\"number\":\"7A\",\"status\":\"FREE\"}");
+    }
+
+    @Test
+    void onlyOurOwnPagesOpenTheSocket() throws Exception {
+        String path = "/flights/AT40100110/live";
+        String ourSite = "http://localhost:" + first;
+        TestBrowser stranger = new TestBrowser(first);
+        TestBrowser passenger = TestBrowser.passenger(first, "socket");
+
+        assertThat(refusal(() -> stranger.watch(path, ourSite))).isEqualTo(401);
+        // The browser of a passenger sends the cookie also for the page of somebody else
+        assertThat(refusal(() -> passenger.watch(path, "https://evil.example"))).isEqualTo(403);
+        assertThat(passenger.watch(path, ourSite)).isEmpty();
+    }
+
+    /** Reads the seats after every message, like the web app, until one of them shows the seat as expected. */
+    private static void waitForSeat(TestBrowser viewer, BlockingQueue<String> messages, String flight, String seat)
+            throws Exception {
+        do {
+            assertThat(messages.poll(10, TimeUnit.SECONDS)).as("a message about %s", seat).isEqualTo("changed");
+        } while (!viewer.get("/flights/" + flight + "/seats").body().contains(seat));
+    }
+
+    /** @return the status that the server gave instead of a socket, 0 when it opened one */
+    private static int refusal(Runnable watch) {
+        try {
+            watch.run();
+            return 0;
+        } catch (CompletionException e) {
+            return ((WebSocketHandshakeException) e.getCause()).getResponse().statusCode();
         }
     }
 

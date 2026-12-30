@@ -2,16 +2,18 @@ import { Suspense, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigationType } from "react-router";
 import { SignOutContext, useAccount, useSignOutToStart } from "../account";
 import type { Account } from "../api";
+import { t, type Words, words } from "../language";
 import { AccountMenu } from "./AccountMenu";
 import { ButtonLink } from "./Button";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { Logo } from "./Logo";
 import { Page } from "./Page";
 import { Toasts } from "./Toasts";
 
 /** The links of the header. Each one also lights up for the screens behind it. */
-function linksFor(account: Account): { to: string; text: string; covers: (path: string) => boolean }[] {
+function linksFor(account: Account): { to: string; text: Words; covers: (path: string) => boolean }[] {
   if (account.mustChangePassword) return [];
-  const own = { to: "/account", text: "Account", covers: (path: string) => path.startsWith("/account") };
+  const own = { to: "/account", text: words("Account"), covers: (path: string) => path.startsWith("/account") };
   if (account.role === "ADMIN") {
     return [
       { to: "/admin/flights", text: "Timetable", covers: (path) => path.startsWith("/admin/flights") },
@@ -60,7 +62,7 @@ export function Layout() {
               Meltemi
             </Link>
             {links.length > 0 && (
-              <nav aria-label="Main" className="hidden gap-10 md:flex">
+              <nav aria-label={t("Main")} className="hidden gap-10 lg:flex">
                 {links.map(({ to, text, covers }) => (
                   <Link
                     key={to}
@@ -68,34 +70,37 @@ export function Layout() {
                     aria-current={covers(pathname) ? "page" : undefined}
                     className="flex h-20 items-center border-b-4 border-transparent pt-1 font-medium hover:text-aegean focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-aegean aria-[current]:border-aegean aria-[current]:font-semibold"
                   >
-                    {text}
+                    {t(text)}
                   </Link>
                 ))}
               </nav>
             )}
-            {account && (
-              <AccountMenu account={account}>
-                {links.map(({ to, text, covers }) => (
-                  <Link
-                    key={to}
-                    to={to}
-                    aria-current={covers(pathname) ? "page" : undefined}
-                    className="flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-foam aria-[current]:text-aegean"
-                  >
-                    {text}
-                  </Link>
-                ))}
-              </AccountMenu>
-            )}
-            {account === null && <ButtonLink to="/login">Sign in</ButtonLink>}
+            <div className="flex items-center gap-2 sm:gap-4">
+              <LanguageSwitch />
+              {account && (
+                <AccountMenu account={account}>
+                  {links.map(({ to, text, covers }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      aria-current={covers(pathname) ? "page" : undefined}
+                      className="flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-foam aria-[current]:text-aegean"
+                    >
+                      {t(text)}
+                    </Link>
+                  ))}
+                </AccountMenu>
+              )}
+              {account === null && <ButtonLink to="/login">{t("Sign in")}</ButtonLink>}
+            </div>
           </div>
         </header>
         <Toasts />
         {/* Most screens arrive with their first visit */}
         <Suspense
           fallback={
-            <Page title="One moment">
-              <p>Loading this page...</p>
+            <Page title={t("One moment")}>
+              <p>{t("Loading this page...")}</p>
             </Page>
           }
         >
@@ -103,7 +108,7 @@ export function Layout() {
         </Suspense>
         <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6 print:hidden">
           <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            System status
+            {t("System status")}
           </Link>
         </footer>
       </div>

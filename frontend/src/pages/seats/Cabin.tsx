@@ -1,8 +1,9 @@
 import { Fragment, type KeyboardEvent, useRef, useState } from "react";
 import type { Seat } from "../../api";
 import { formatShortPrice } from "../../format";
+import { t } from "../../language";
 import { Exits } from "./Aircraft";
-import { LOOKS, SeatShape } from "./SeatShape";
+import { LOOKS, SeatChange, SeatShape } from "./SeatShape";
 import { LEFT_SIDE, placeOf, RIGHT_SIDE, type Row, seatAfterKey, toRows } from "./seatPlan";
 
 const ROW =
@@ -13,6 +14,16 @@ const EXIT_ROWS = ["14", "26"];
 
 const isTaken = (seat: Seat) => seat.status === "HELD" || seat.status === "BOOKED";
 
+/** Whether the seats change by themselves at this moment. */
+export function LiveSign({ live }: { live: boolean }) {
+  return (
+    <p className="flex items-center gap-2.5 text-sm font-medium">
+      <span aria-hidden="true" className={`size-2.5 rounded-full ${live ? "live-dot bg-emerald-600" : "bg-field"}`} />
+      {live ? t("Live: seats change as other passengers choose") : t("Seats refresh every few seconds")}
+    </p>
+  );
+}
+
 export function Legend() {
   return (
     <ul className="grid grid-cols-4 rounded-2xl bg-white py-3 text-sm shadow-lg shadow-aegean/10 sm:divide-x sm:divide-line sm:text-base">
@@ -21,7 +32,7 @@ export function Legend() {
           <span aria-hidden="true" className="relative flex size-10 items-center justify-center">
             <SeatShape status={status} />
           </span>
-          <span className="capitalize">{LOOKS[status].word}</span>
+          <span className="capitalize">{t(LOOKS[status].word)}</span>
         </li>
       ))}
     </ul>
@@ -61,7 +72,7 @@ export function Cabin({ seats, priceCents, busySeat, onChoose }: Props) {
       if (!seat) return <div key={letter} role="gridcell" />;
       const busy = seat.number === busySeat;
       const place = placeOf(seat.number);
-      const word = busy ? "one moment" : LOOKS[seat.status].word;
+      const word = busy ? t("one moment") : t(LOOKS[seat.status].word);
       return (
         <div key={letter} role="gridcell">
           <button
@@ -79,6 +90,7 @@ export function Cabin({ seats, priceCents, busySeat, onChoose }: Props) {
             className={`seat-tip relative flex h-11 w-full items-center justify-center rounded-lg transition-transform ${isTaken(seat) ? "cursor-not-allowed" : "motion-safe:hover:scale-115"} ${busy ? "animate-pulse" : ""} scroll-my-72 hover:z-10 focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-deep lg:scroll-my-16`}
           >
             <SeatShape status={seat.status} label={seat.number} />
+            <SeatChange status={seat.status} />
           </button>
         </div>
       );
@@ -92,10 +104,10 @@ export function Cabin({ seats, priceCents, busySeat, onChoose }: Props) {
     ));
 
   return (
-    <div ref={grid} role="grid" aria-label="Seats, front of the cabin first" onKeyDown={move} className="grid gap-1">
+    <div ref={grid} role="grid" aria-label={t("Seats, front of the cabin first")} onKeyDown={move} className="grid gap-1">
       <div role="row" className={ROW}>
         {letters(LEFT_SIDE)}
-        <div role="columnheader" aria-label="Row" />
+        <div role="columnheader" aria-label={t("Row")} />
         {letters(RIGHT_SIDE)}
       </div>
       {rows.map((row) => (
