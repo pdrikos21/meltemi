@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { useAirports } from "../../airports";
-import { ApiFailure, fetchSeats, type Hold, holdSeat, releaseHold, type SeatMap, timeLeft } from "../../api";
+import { useCity } from "../../airports";
+import { answerWasLost, type Hold, holdSeat, releaseHold } from "../../api";
 import { FormMessage } from "../../components/FormMessage";
 import { Page } from "../../components/Page";
 import { Problem } from "../../components/Problem";
@@ -10,30 +10,15 @@ import { failureMessage } from "../../formErrors";
 import { dayOf, formatDay, formatPrice, timeOf } from "../../format";
 import { Cabin, Legend } from "./Cabin";
 import { MySeats } from "./MySeats";
-
-const REFRESH = 5_000;
-
-/** Asks again every five seconds, or sooner when one of my holds ends before that. */
-function nextRefresh(map: SeatMap | undefined): number {
-  if (!map) return REFRESH;
-  const ends = map.myHolds.map((hold) => timeLeft(hold, map, Date.now()) + 100);
-  return Math.max(500, Math.min(REFRESH, ...ends));
-}
-
-/** Repeats a request only when it is unknown whether the API did the work. */
-const answerWasLost = (error: unknown) => error instanceof ApiFailure && (error.status === 0 || error.status >= 500);
+import { useSeats } from "./useSeats";
 
 type Change = { seat: string; key: string } | { seat: string; holdId: string };
 
 export function SeatsPage() {
   const { code = "" } = useParams();
   const queryClient = useQueryClient();
-  const airports = useAirports();
-  const map = useQuery({
-    queryKey: ["seats", code],
-    queryFn: ({ signal }) => fetchSeats(code, signal),
-    refetchInterval: (query) => nextRefresh(query.state.data),
-  });
+  const city = useCity();
+  const map = useSeats(code);
 
   const change = useMutation({
     mutationFn: async (wanted: Change) => {
@@ -80,7 +65,6 @@ export function SeatsPage() {
   }
 
   const { flight, seats, myHolds } = map.data;
-  const city = (airport: string) => airports.data?.find((one) => one.code === airport)?.city ?? airport;
   const search = new URLSearchParams({
     from: flight.origin,
     to: flight.destination,
@@ -123,6 +107,7 @@ export function SeatsPage() {
         >
           <div>
             <MySeats
+              flightCode={code}
               map={map.data}
               busySeat={busySeat}
               onRelease={(hold) => apply({ seat: hold.seat, holdId: hold.holdId })}

@@ -2,6 +2,23 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A confirmation is one transaction
+
+The seat, the payment, the booking, the Idempotency-Key and the news for other systems are saved together or not at all.
+Confirmations of one flight meet on the same document, so MongoDB may stop some of them.
+They wait a short random time and try again, and each attempt first looks if an earlier one was already saved.
+
+## The card number stops at the simulator
+
+Only the payment endpoint reads it, compares it with three public test numbers and forgets it.
+The booking gets a payment id. The money is only set aside until then, so a payment that comes too late is given back.
+A payment works once, for one hold of one person, and its amount comes from the flight.
+
+## A closed account keeps its bookings
+
+People can close an account and still take the flight that they paid for.
+The bookings are there again when they open the account with their code.
+
 ## The seat map asks every five seconds
 
 The map repeats its question while the tab is visible, and right after a hold of the passenger ends.

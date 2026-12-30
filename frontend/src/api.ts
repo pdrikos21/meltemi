@@ -30,6 +30,10 @@ export class ApiFailure extends Error {
   }
 }
 
+/** True when nobody knows whether the API did the work. Then the same request may be sent again. */
+export const answerWasLost = (error: unknown) =>
+  error instanceof ApiFailure && (error.status === 0 || error.status >= 500);
+
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(`/api/v1${path}`, init);
@@ -155,6 +159,30 @@ export function timeLeft(hold: Hold, map: SeatMap, time: number): number {
 export const holdSeat = (code: string, seat: string, key: string) =>
   change<Hold>("POST", `/flights/${encodeURIComponent(code)}/holds`, { seat }, { "Idempotency-Key": key });
 export const releaseHold = (holdId: string) => change<void>("DELETE", `/holds/${holdId}`);
+
+export type Passenger = { fullName: string; passport: string };
+
+/** A ticket. Times are local, like the times of a flight. */
+export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bookedSeats"> & {
+  code: string;
+  status: "CONFIRMED";
+  flightCode: string;
+  seat: string;
+  passenger: string;
+  passportEnding: string;
+  cardLast4: string;
+  bookedAt: string;
+};
+
+/** Only the payment simulator gets the card number. Everything after it works with the payment id. */
+export const payForHold = async (holdId: string, cardNumber: string) =>
+  (await post<{ paymentId: string }>("/payments", { holdId, cardNumber })).paymentId;
+export const confirmBooking = (
+  booking: { holdId: string; paymentId: string; passenger: Passenger },
+  key: string,
+) => change<Booking>("POST", "/bookings", booking, { "Idempotency-Key": key });
+export const fetchBooking = (code: string, signal?: AbortSignal) =>
+  get<Booking>(`/bookings/${encodeURIComponent(code)}`, signal);
 
 export const fetchTimetable = (signal?: AbortSignal) => get<Flight[]>("/admin/flights", signal);
 export const createFlight = (flight: NewFlight) => post<Flight>("/admin/flights", flight);

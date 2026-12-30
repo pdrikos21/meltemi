@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
 import { useAccount, useSetAccount } from "../account";
 import { signOut } from "../api";
 
@@ -23,7 +24,17 @@ function SignOut() {
   );
 }
 
+/** A new screen starts at its top. The back button keeps the place where the person was. */
+function useScrollToTop() {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  useEffect(() => {
+    if (navigation !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigation]);
+}
+
 export function Layout() {
+  useScrollToTop();
   const { data: account } = useAccount();
   return (
     <div className="flex min-h-dvh flex-col">

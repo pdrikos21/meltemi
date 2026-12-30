@@ -23,6 +23,23 @@ public class TestBrowser {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET());
     }
 
+    /** Signs in as a passenger with this username, and registers the account when it does not exist yet. */
+    public static TestBrowser passenger(int port, String username) throws IOException, InterruptedException {
+        TestBrowser browser = new TestBrowser(port);
+        String passport = "PA%07d".formatted(Math.floorMod(username.hashCode(), 10_000_000));
+        browser.post("/auth/register", """
+                {"email":"%s@example.com","username":"%s","fullName":"Test","password":"password1","passport":"%s"}"""
+                .formatted(username, username, passport));
+        HttpResponse<String> signedIn =
+                browser.post("/auth/login", "{\"login\":\"%s\",\"password\":\"password1\"}".formatted(username));
+        if (signedIn.statusCode() != 200) {
+            throw new IllegalStateException("Could not sign in: " + signedIn.body());
+        }
+        // Reads the token of the new session, so requests that start together share it
+        browser.get("/auth/me");
+        return browser;
+    }
+
     public HttpResponse<String> post(String path, String json) throws IOException, InterruptedException {
         return change("POST", path, json);
     }

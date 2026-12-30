@@ -18,6 +18,14 @@ const MESSAGES: Record<string, string> = {
   SEATS_TAKEN: "A passenger just took a seat, so this flight cannot change.",
   SEAT_UNAVAILABLE: "Another passenger just took this seat. Choose another one.",
   TOO_MANY_HOLDS: "You can hold up to four seats on a flight. Release one first.",
+  HOLD_ENDED: "The time for this seat has ended, so nothing was charged.",
+  TEST_CARD_REQUIRED: "Use one of the test cards.",
+  CARD_DECLINED: "The bank declined this card. Use another one.",
+  INSUFFICIENT_FUNDS: "This card does not have enough money. Use another one.",
+  PAYMENT_NOT_VALID: "This payment could not be used. Try again.",
+  ALREADY_BOOKED: "You have already booked this seat.",
+  BOOKING_NOT_FOUND: "Your account has no booking with this code.",
+  BUSY: "Many people are booking this flight right now. Try again in a moment.",
   UNREACHABLE: "Meltemi did not answer. Check your connection and try again.",
 };
 

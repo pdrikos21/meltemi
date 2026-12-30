@@ -31,6 +31,7 @@ let requests: { route: string; headers: Record<string, string>; body: unknown }[
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=token-1; path=/";
+  vi.stubGlobal("scrollTo", vi.fn());
   answers = { "GET /auth/me": { status: 401, body: { code: "NOT_SIGNED_IN", fields: [] } } };
   requests = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
@@ -507,4 +508,107 @@ test("tells when the time of a seat has ended", async () => {
   expect((await screen.findByRole("alert", undefined, { timeout: 3000 })).textContent).toContain(
     "The 10 minutes for 5E have ended.",
   );
+});
+
+const ticket = {
+  code: "K7MQ2X",
+  status: "CONFIRMED",
+  flightCode: "AT27081310",
+  origin: "ATH",
+  destination: "SKG",
+  departure: "2099-08-13T10:00:00",
+  arrival: "2099-08-13T10:55:00",
+  durationMinutes: 55,
+  seat: "12A",
+  passenger: "Maria Papadaki",
+  passportEnding: "567",
+  priceCents: 6900,
+  cardLast4: "4242",
+  bookedAt: "2099-08-01T08:00:00Z",
+};
+
+async function fillPayment(user: ReturnType<typeof userEvent.setup>, card: RegExp) {
+  await user.type(await screen.findByLabelText("Passport"), "ab1234567");
+  await user.click(screen.getByRole("button", { name: card }));
+  await user.click(screen.getByRole("button", { name: /^Pay .69\.00$/ }));
+}
+
+const sentTo = (route: string) => requests.filter((request) => request.route === route);
+
+test("a passenger pays and gets a ticket", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000, "12B": 600_000 });
+  answers["POST /payments"] = { status: 201, body: { paymentId: "test_1" } };
+  // The first answer gets lost on the way
+  answers["POST /bookings"] = [{ status: 503 }, { status: 201, body: ticket }];
+  answers["GET /bookings/K7MQ2X"] = { status: 200, body: ticket };
+  const user = open("/flights/AT27081310/seats");
+
+  // The seat that ends first is paid first
+  await user.click(await screen.findByRole("link", { name: "Pay for 12A" }));
+  await fillPayment(user, /Pays/);
+
+  expect(await screen.findByText("K7MQ2X", undefined, { timeout: 3000 })).toBeTruthy();
+  expect(screen.getByText("Seat 12A is yours. Have a good flight!")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Pay for 12B" }).getAttribute("href")).toBe(
+    "/flights/AT27081310/pay/h_12B",
+  );
+  // Paid once and confirmed twice with the same key, and the booking never sees the card
+  expect(sentTo("POST /payments").map((request) => request.body)).toEqual([
+    { holdId: "h_12A", cardNumber: "4242424242424242" },
+  ]);
+  const confirmations = sentTo("POST /bookings");
+  expect(confirmations).toHaveLength(2);
+  expect(confirmations[1]?.headers["Idempotency-Key"]).toBe(confirmations[0]?.headers["Idempotency-Key"]);
+  expect(confirmations[1]?.body).toEqual({
+    holdId: "h_12A",
+    paymentId: "test_1",
+    passenger: { fullName: "Maria Papadaki", passport: "AB1234567" },
+  });
+});
+
+test("a declined card can be replaced, and a real one is never sent", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000 });
+  answers["POST /payments"] = [
+    { status: 402, body: { code: "CARD_DECLINED", fields: ["cardNumber"] } },
+    { status: 201, body: { paymentId: "test_2" } },
+  ];
+  answers["POST /bookings"] = { status: 201, body: ticket };
+  const user = open("/flights/AT27081310/pay/h_12A");
+
+  await fillPayment(user, /Is declined/);
+  expect(await screen.findByText("The bank declined this card. Use another one.")).toBeTruthy();
+
+  const card = screen.getByLabelText("Card number");
+  await user.clear(card);
+  await user.type(card, "5555 6666 7777 8888");
+  await user.click(screen.getByRole("button", { name: /^Pay .69\.00$/ }));
+  expect(await screen.findByText("Use one of the test cards.")).toBeTruthy();
+  expect(sentTo("POST /payments")).toHaveLength(1);
+
+  await user.click(screen.getByRole("button", { name: /Pays/ }));
+  await user.click(screen.getByRole("button", { name: /^Pay .69\.00$/ }));
+  expect(await screen.findByText("K7MQ2X")).toBeTruthy();
+});
+
+test("a late payment explains that nothing was charged", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = [cabin({ "12A": 500_000 }), cabin({})];
+  answers["POST /payments"] = { status: 409, body: { code: "HOLD_ENDED", fields: [] } };
+  const user = open("/flights/AT27081310/pay/h_12A");
+
+  await fillPayment(user, /Pays/);
+
+  expect(await screen.findByRole("heading", { name: "This seat is not held for you" })).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("nothing was charged");
+  expect(screen.getByRole("link", { name: "Choose a seat" })).toBeTruthy();
+});
+
+test("a ticket of somebody else does not exist", async () => {
+  signInPassenger();
+  answers["GET /bookings/AAAAAA"] = { status: 404, body: { code: "BOOKING_NOT_FOUND", fields: [] } };
+  open("/bookings/AAAAAA");
+
+  expect(await screen.findByText("Your account has no booking with this code.")).toBeTruthy();
 });

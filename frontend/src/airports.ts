@@ -9,3 +9,9 @@ export function useAirports() {
     staleTime: Number.POSITIVE_INFINITY,
   });
 }
+
+/** Turns ATH into Athens, or leaves the code while the list is loading. */
+export function useCity(): (airport: string) => string {
+  const { data } = useAirports();
+  return (airport) => data?.find((one) => one.code === airport)?.city ?? airport;
+}

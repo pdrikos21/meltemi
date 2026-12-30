@@ -2,7 +2,6 @@ package io.github.pdrikos21.meltemi.inventory;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.regex.Pattern;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -22,13 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 import io.github.pdrikos21.meltemi.accounts.SignedInUser;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
 import io.github.pdrikos21.meltemi.web.ApiException;
+import io.github.pdrikos21.meltemi.web.IdempotencyKey;
 
 /** The seat map and the holds of a passenger. */
 @RestController
 @RequestMapping("/api/v1")
 class InventoryController {
-
-    private static final Pattern KEY = Pattern.compile("[A-Za-z0-9_-]{8,100}");
 
     private final HoldService holds;
     private final FlightRepository flights;
@@ -55,11 +53,9 @@ class InventoryController {
     @PostMapping("/flights/{code}/holds")
     @ResponseStatus(HttpStatus.CREATED)
     Hold hold(@PathVariable("code") String code, @AuthenticationPrincipal SignedInUser user,
-            @RequestHeader(name = "Idempotency-Key", defaultValue = "") String key, @Valid @RequestBody HoldBody body) {
-        if (!KEY.matcher(key).matches()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "IDEMPOTENCY_KEY_REQUIRED");
-        }
-        return holds.hold(user.id(), key, code, body.seat());
+            @RequestHeader(name = IdempotencyKey.HEADER, defaultValue = "") String key,
+            @Valid @RequestBody HoldBody body) {
+        return holds.hold(user.id(), IdempotencyKey.check(key), code, body.seat());
     }
 
     @DeleteMapping("/holds/{holdId}")

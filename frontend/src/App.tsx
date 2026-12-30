@@ -7,6 +7,8 @@ import { AccountPage } from "./pages/AccountPage";
 import { NewAdmin } from "./pages/admin/NewAdmin";
 import { NewFlight } from "./pages/admin/NewFlight";
 import { Timetable } from "./pages/admin/Timetable";
+import { PaymentPage } from "./pages/bookings/PaymentPage";
+import { TicketPage } from "./pages/bookings/TicketPage";
 import { ChangePassword } from "./pages/ChangePassword";
 import { Deactivate } from "./pages/Deactivate";
 import { Home } from "./pages/Home";
@@ -38,6 +40,13 @@ export default function App() {
         />
         <Route path="reactivate" element={<Guard allow="visitors">{() => <Reactivate />}</Guard>} />
         <Route path="flights/:code/seats" element={<Guard allow="passenger">{() => <SeatsPage />}</Guard>} />
+        <Route
+          path="flights/:code/pay/:holdId"
+          element={
+            <Guard allow="passenger">{(account) => account && <PaymentPage passengerName={account.fullName} />}</Guard>
+          }
+        />
+        <Route path="bookings/:code" element={<Guard allow="passenger">{() => <TicketPage />}</Guard>} />
         <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
         <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />
         <Route path="admin/users/new" element={<Guard allow="admin">{() => <NewAdmin />}</Guard>} />

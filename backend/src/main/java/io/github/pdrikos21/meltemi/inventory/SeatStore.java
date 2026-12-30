@@ -53,6 +53,20 @@ class SeatStore {
         return update(filter, update, new Document("seat.number", request.seat()));
     }
 
+    /** Sells a seat to the person who holds it. The hold id stays, so a cancellation can find the same seat. */
+    boolean book(HeldSeat held, Instant now) {
+        Document filter = new Document("code", held.flight().code())
+                .append("departureAt", new Document("$gt", Date.from(now)))
+                .append("seats", new Document("$elemMatch", new Document("number", held.seat())
+                        .append("holdId", held.holdId())
+                        .append("holderId", held.userId())
+                        .append("state", "HELD")
+                        .append("expiresAt", new Document("$gt", Date.from(now)))));
+        Document update = new Document("$set", new Document("seats.$[seat].state", "BOOKED"))
+                .append("$unset", new Document("seats.$[seat].expiresAt", ""));
+        return update(filter, update, new Document("seat.number", held.seat()));
+    }
+
     /** Frees a seat only while the same hold still keeps it, so a late request cannot hurt the next passenger. */
     void release(HoldRequest request) {
         Document filter = new Document("code", request.flightCode()).append("seats", new Document("$elemMatch",

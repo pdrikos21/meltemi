@@ -1,5 +1,6 @@
 package io.github.pdrikos21.meltemi.inventory;
 
+import static io.github.pdrikos21.meltemi.Together.allAtOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
@@ -10,9 +11,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -200,17 +198,7 @@ class HoldApiTests {
     }
 
     private TestBrowser passenger(String username) throws Exception {
-        TestBrowser browser = new TestBrowser(port);
-        // From the second test on the account already exists, and the sign-in still works
-        String passport = "PA%07d".formatted(Math.floorMod(username.hashCode(), 10_000_000));
-        browser.post("/auth/register", """
-                {"email":"%s@example.com","username":"%s","fullName":"Test","password":"password1","passport":"%s"}"""
-                .formatted(username, username, passport));
-        assertThat(browser.post("/auth/login", "{\"login\":\"%s\",\"password\":\"password1\"}".formatted(username))
-                .statusCode()).isEqualTo(200);
-        // Reads the token of the new session, so requests that start together share it
-        browser.get("/auth/me");
-        return browser;
+        return TestBrowser.passenger(port, username);
     }
 
     private static HttpResponse<String> hold(TestBrowser browser, String seat, String key) throws Exception {
@@ -227,15 +215,5 @@ class HoldApiTests {
 
     private static String key() {
         return UUID.randomUUID().toString();
-    }
-
-    private static <T> List<T> allAtOnce(List<Callable<T>> calls) throws Exception {
-        try (ExecutorService threads = Executors.newFixedThreadPool(calls.size())) {
-            List<T> answers = new ArrayList<>();
-            for (Future<T> answer : threads.invokeAll(calls)) {
-                answers.add(answer.get());
-            }
-            return answers;
-        }
     }
 }

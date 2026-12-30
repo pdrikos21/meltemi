@@ -1,29 +1,21 @@
-import { useEffect, useState } from "react";
 import { type Hold, type SeatMap, timeLeft } from "../../api";
+import { ButtonLink } from "../../components/Button";
 import { formatCountdown } from "../../format";
-
-const LAST_MINUTE = 60_000;
-
-/** Only this part of the page draws itself again every second. */
-function useTime(): number {
-  const [time, setTime] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setTime(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return time;
-}
+import { LAST_MINUTE, useTime } from "../../time";
 
 type Props = {
+  flightCode: string;
   map: SeatMap;
   busySeat: string | undefined;
   onRelease: (hold: Hold) => void;
 };
 
 /** The seats that wait for payment, each with its own time left. */
-export function MySeats({ map, busySeat, onRelease }: Props) {
+export function MySeats({ flightCode, map, busySeat, onRelease }: Props) {
   const time = useTime();
   const holds = map.myHolds;
+  // Each seat has its own ticket, and the one that ends first is paid first
+  const next = holds.toSorted((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
   const ending = holds.filter((hold) => timeLeft(hold, map, time) <= LAST_MINUTE).map((hold) => hold.seat);
 
   return (
@@ -58,6 +50,11 @@ export function MySeats({ map, busySeat, onRelease }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {next && (
+        <div className="mt-3 grid">
+          <ButtonLink to={`/flights/${flightCode}/pay/${next.holdId}`}>{`Pay for ${next.seat}`}</ButtonLink>
+        </div>
       )}
       {/* The numbers change too often to be read aloud, so this speaks once */}
       <p role="status" className="sr-only">

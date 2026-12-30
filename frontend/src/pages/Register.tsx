@@ -10,21 +10,18 @@ import { FormMessage } from "../components/FormMessage";
 import { Page } from "../components/Page";
 import { showFailure } from "../formErrors";
 import { newPassword, PASSWORD_HINT } from "../passwordRules";
+import { fullName, PASSPORT_HINT, passport } from "../personRules";
 
 /** The same rules as RegisterRequest.java. */
 const schema = z.object({
-  fullName: z.string().trim().min(1, "Enter your full name.").max(100, "Use up to 100 characters."),
+  fullName,
   email: z.string().trim().max(254).pipe(z.email("Enter an email like name@example.com.")),
   username: z
     .string()
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9._-]{3,30}$/, "Use 3 to 30 letters, digits, dots, dashes or underscores."),
-  passport: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}[0-9]{7}$/, "Use two Latin letters and seven digits, like AB1234567."),
+  passport,
   password: newPassword,
 });
 
@@ -66,7 +63,7 @@ export function Register() {
         />
         <Field
           label="Passport"
-          hint="This is a demo. Use a made-up number, like AB1234567."
+          hint={PASSPORT_HINT}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}

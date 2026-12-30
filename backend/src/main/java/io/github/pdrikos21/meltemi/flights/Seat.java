@@ -5,9 +5,9 @@ import java.time.Instant;
 /**
  * One seat of one flight, for example 12A.
  *
- * @param holdId    which hold keeps the seat, null when it is available
- * @param holderId  account that keeps the seat, null when it is available
- * @param expiresAt when the hold ends. After it the seat is free, even if the state still says HELD
+ * @param holdId    which hold keeps or bought the seat, null when it is available
+ * @param holderId  account that keeps or bought the seat, null when it is available
+ * @param expiresAt when the hold ends, null for a sold seat. After it the seat is free, even if the state says HELD
  */
 public record Seat(String number, SeatState state, String holdId, String holderId, Instant expiresAt) {
 
