@@ -2,6 +2,12 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Instances share nothing but MongoDB
+
+Any request can go to any instance. Sessions, holds, repeated requests and sign-in attempts all live in the database.
+No lock in the memory of one instance protects a seat, because a second instance would not see it.
+The tests start two instances and let 100 passengers press the same seat at the same moment.
+
 ## A cancellation needs the hold that bought the seat
 
 A sold seat remembers the hold that became its booking. A cancellation frees the seat only while that hold is still there.

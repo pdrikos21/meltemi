@@ -11,12 +11,23 @@ import java.net.http.HttpResponse;
 /** Calls the API like a browser: it keeps the cookies and returns the CSRF token in a header. */
 public class TestBrowser {
 
-    private final CookieManager cookies = new CookieManager();
-    private final HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
+    private final CookieManager cookies;
+    private final HttpClient client;
     private final String baseUrl;
 
     public TestBrowser(int port) {
+        this(port, new CookieManager());
+    }
+
+    private TestBrowser(int port, CookieManager cookies) {
+        this.cookies = cookies;
+        this.client = HttpClient.newBuilder().cookieHandler(cookies).build();
         this.baseUrl = "http://localhost:" + port + "/api/v1";
+    }
+
+    /** The same person with the same cookies, but sent to another instance, as a load balancer would do. */
+    public TestBrowser through(int port) {
+        return new TestBrowser(port, cookies);
     }
 
     public HttpResponse<String> get(String path) throws IOException, InterruptedException {

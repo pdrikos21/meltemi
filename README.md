@@ -1,9 +1,47 @@
 # Meltemi
 
-Flight booking system that never sells the same seat twice,
-even when two API instances compete for the last one.
+Flight booking system that never sells the same seat twice, even when 100 passengers press the last seat
+at the same moment through two API instances.
 
-Status: work in progress.
+Passengers search flights, pick an exact seat on a map of 220, hold it for ten minutes, pay with a test card
+and get a ticket that they can cancel. Administrators run the timetable. No real money moves anywhere.
+
+**Stack:** Java 21, Spring Boot 4, MongoDB 8, React 19, TypeScript, Tailwind CSS.
+
+## What it promises, and the test that proves it
+
+| Promise | Test |
+| --- | --- |
+| 100 passengers, two instances, one last seat: one gets it and 99 hear that it is taken | `TwoInstancesTests.oneHundredPassengersAndOneSeat` |
+| 220 simultaneous confirmations sell 220 different seats | `BookingApiTests.theWholeFlightIsSoldAtOnce` |
+| A repeated request returns the same ticket and never a second one | `BookingApiTests.aRepeatedConfirmationReturnsTheSameTicket` |
+| When a confirmation fails halfway, nothing of it remains | `BookingApiTests.aFailedConfirmationLeavesNothingBehind` |
+| A late request for an ended hold cannot touch the next passenger | `HoldApiTests.anEndedHoldNeverHurtsTheNextPassenger` |
+| Many cancellations of one booking free one seat and give one refund | `BookingApiTests.onlyOneOfManyCancellationsGivesTheMoneyBack` |
+| The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
+| The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |
+
+The backend tests use real HTTP and a real MongoDB in a container.
+
+## How it works
+
+~~~mermaid
+flowchart LR
+    web[Web app] --> one[API instance 1]
+    web --> two[API instance 2]
+    one --> mongo[(MongoDB replica set)]
+    two --> mongo
+~~~
+
+- **Hold:** all the seats of a flight live in one document. One atomic update checks the flight, the seat, the time
+  and the limit of four seats, and takes the seat. An ended hold counts as a free seat at once.
+- **Confirm:** one transaction saves the seat, the payment, the booking, the key of the request and an event.
+  When MongoDB stops one of two simultaneous transactions, it waits a short random time and tries again.
+- **Repeat:** holds, confirmations and cancellations carry an `Idempotency-Key`, so the web app can safely ask again
+  when an answer gets lost.
+- **Scale:** instances share nothing but MongoDB. Sessions live there too, so any request can go to any instance.
+
+The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
 
 ## Run it locally
 
@@ -11,10 +49,40 @@ You need Java 21, Node.js and Docker Desktop.
 
 1. Settings: copy `.env.example` to `.env` and choose a password for the first administrator
 2. Database: `docker compose up -d --wait`
-3. API: `cd backend`, then `.\mvnw.cmd spring-boot:run`
+3. API: `cd backend`, then `.\mvnw.cmd spring-boot:run` (`./mvnw spring-boot:run` on macOS and Linux)
 4. Web app: `cd frontend`, then `npm install` and `npm run dev`
 
-Web app: http://localhost:5173
-System status: http://localhost:8090/api/v1/status
+- Web app: http://localhost:5173
+- System status: http://localhost:8090/api/v1/status
 
 With `MELTEMI_DEMO=true`, every start adds the sample flights that are missing for the next two weeks.
+
+Create an account with a made-up passport such as `AB1234567`, and pay with one of these cards:
+
+| Card | Result |
+| --- | --- |
+| 4242 4242 4242 4242 | Pays |
+| 4000 0000 0000 0002 | Is declined |
+| 4000 0000 0000 9995 | Has no money |
+
+## Run the tests
+
+- API: `cd backend`, then `.\mvnw.cmd test`. Docker must be running.
+- Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
+
+## Where things are
+
+| Folder | What it does |
+| --- | --- |
+| `backend/.../accounts`, `security` | Registration, sign-in, roles, closing and reopening an account |
+| `backend/.../flights` | Timetable, search, prices |
+| `backend/.../inventory` | Holds. The only code that changes the state of a seat |
+| `backend/.../payments` | The payment simulator |
+| `backend/.../bookings` | Confirmation, cancellation, history |
+| `frontend/src/pages` | One folder or file for each screen |
+
+## What it does not do yet
+
+- The seat map asks for news every five seconds. WebSocket will replace that.
+- Events wait in the `outbox` collection. RabbitMQ will deliver them.
+- There are no load measurements yet. k6 will provide them.
