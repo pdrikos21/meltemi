@@ -62,7 +62,10 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
       // An unclear answer keeps the payment and the key, a clear refusal needs new ones
       if (!answerWasLost(error)) attempt.current = null;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["seats", code] }),
+    onSettled: () => {
+      queryClient.removeQueries({ queryKey: ["bookings"] });
+      return queryClient.invalidateQueries({ queryKey: ["seats", code] });
+    },
   });
 
   // The hold leaves the map as soon as it is booked, but the form must wait for the answer

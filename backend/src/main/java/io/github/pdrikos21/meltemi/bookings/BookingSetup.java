@@ -24,6 +24,8 @@ class BookingSetup implements ApplicationRunner {
         bookings.createIndex(new Index().on("code", Sort.Direction.ASC).unique().named("code_unique"));
         // The last line of defence: one hold can never become two bookings
         bookings.createIndex(new Index().on("holdId", Sort.Direction.ASC).unique().named("hold_unique"));
+        bookings.createIndex(new Index().on("userId", Sort.Direction.ASC).on("bookedAt", Sort.Direction.DESC)
+                .named("history"));
         mongo.indexOps(CompletedRequest.class)
                 .createIndex(new Index().on("deleteAt", Sort.Direction.ASC).expire(0).named("expiry"));
         mongo.indexOps(OutboxEvent.class).createIndex(new Index().on("publishedAt", Sort.Direction.ASC)

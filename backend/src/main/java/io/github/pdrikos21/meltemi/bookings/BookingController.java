@@ -1,5 +1,9 @@
 package io.github.pdrikos21.meltemi.bookings;
 
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -10,10 +14,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.pdrikos21.meltemi.accounts.SignedInUser;
+import io.github.pdrikos21.meltemi.flights.Airport;
+import io.github.pdrikos21.meltemi.web.ApiException;
 import io.github.pdrikos21.meltemi.web.IdempotencyKey;
 
 /** The bookings of the signed-in passenger. */
@@ -22,9 +29,13 @@ import io.github.pdrikos21.meltemi.web.IdempotencyKey;
 class BookingController {
 
     private final BookingService bookings;
+    private final BookingHistory history;
+    private final Clock clock;
 
-    BookingController(BookingService bookings) {
+    BookingController(BookingService bookings, BookingHistory history, Clock clock) {
         this.bookings = bookings;
+        this.history = history;
+        this.clock = clock;
     }
 
     @PostMapping
@@ -32,11 +43,43 @@ class BookingController {
     BookingView confirm(@AuthenticationPrincipal SignedInUser user,
             @RequestHeader(name = IdempotencyKey.HEADER, defaultValue = "") String key,
             @Valid @RequestBody BookingRequest body) {
-        return BookingView.of(bookings.confirm(user.id(), IdempotencyKey.check(key), body));
+        return view(bookings.confirm(user.id(), IdempotencyKey.check(key), body));
+    }
+
+    /** @param sort newest or oldest, by the moment of the booking */
+    @GetMapping
+    List<BookingView> bookings(@AuthenticationPrincipal SignedInUser user,
+            @RequestParam(name = "destination", required = false) Airport destination,
+            @RequestParam(name = "sort", defaultValue = "newest") String sort) {
+        boolean oldestFirst = switch (sort) {
+            case "newest" -> false;
+            case "oldest" -> true;
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "sort");
+        };
+        return history.find(user.id(), destination, oldestFirst).stream().map(this::view).toList();
+    }
+
+    @GetMapping("/extremes")
+    Extremes extremes(@AuthenticationPrincipal SignedInUser user) {
+        return new Extremes(viewOrNull(history.mostExpensive(user.id())), viewOrNull(history.cheapest(user.id())));
     }
 
     @GetMapping("/{code}")
     BookingView booking(@PathVariable("code") String code, @AuthenticationPrincipal SignedInUser user) {
-        return BookingView.of(bookings.find(user.id(), code));
+        return view(bookings.find(user.id(), code));
+    }
+
+    @PostMapping("/{code}/cancel")
+    BookingView cancel(@PathVariable("code") String code, @AuthenticationPrincipal SignedInUser user,
+            @RequestHeader(name = IdempotencyKey.HEADER, defaultValue = "") String key) {
+        return view(bookings.cancel(user.id(), IdempotencyKey.check(key), code));
+    }
+
+    private BookingView view(Booking booking) {
+        return BookingView.of(booking, clock.instant());
+    }
+
+    private BookingView viewOrNull(Optional<Booking> booking) {
+        return booking.map(this::view).orElse(null);
     }
 }

@@ -525,7 +525,10 @@ const ticket = {
   priceCents: 6900,
   cardLast4: "4242",
   bookedAt: "2099-08-01T08:00:00Z",
+  cancelledAt: null,
+  canCancel: true,
 };
+const cancelled = { ...ticket, status: "CANCELLED", cancelledAt: "2099-08-02T08:00:00Z", canCancel: false };
 
 async function fillPayment(user: ReturnType<typeof userEvent.setup>, card: RegExp) {
   await user.type(await screen.findByLabelText("Passport"), "ab1234567");
@@ -611,4 +614,64 @@ test("a ticket of somebody else does not exist", async () => {
   open("/bookings/AAAAAA");
 
   expect(await screen.findByText("Your account has no booking with this code.")).toBeTruthy();
+});
+
+test("a passenger cancels a booking after a second question", async () => {
+  signInPassenger();
+  answers["GET /bookings/K7MQ2X"] = { status: 200, body: ticket };
+  // The first answer gets lost on the way
+  answers["POST /bookings/K7MQ2X/cancel"] = [{ status: 503 }, { status: 200, body: cancelled }];
+  const user = open("/bookings/K7MQ2X");
+
+  await user.click(await screen.findByRole("button", { name: "Cancel booking" }));
+  await user.click(screen.getByRole("button", { name: "Keep booking" }));
+  expect(sentTo("POST /bookings/K7MQ2X/cancel")).toHaveLength(0);
+  await user.click(screen.getByRole("button", { name: "Cancel booking" }));
+  await user.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+
+  expect(await screen.findByText(/^Cancelled, .69\.00 refunded$/, undefined, { timeout: 3000 })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+  const [first, second] = sentTo("POST /bookings/K7MQ2X/cancel");
+  expect(first?.headers["Idempotency-Key"]).toMatch(/^[\w-]{36}$/);
+  expect(second?.headers["Idempotency-Key"]).toBe(first?.headers["Idempotency-Key"]);
+});
+
+test("a passenger looks back and filters the bookings", async () => {
+  signInPassenger();
+  const rome = { ...cancelled, code: "R2MEAA", destination: "FCO", priceCents: 12900 };
+  answers["GET /airports"] = {
+    status: 200,
+    body: [
+      { code: "ATH", city: "Athens" },
+      { code: "SKG", city: "Thessaloniki" },
+      { code: "FCO", city: "Rome" },
+      { code: "RHO", city: "Rhodes" },
+    ],
+  };
+  answers["GET /bookings/extremes"] = { status: 200, body: { mostExpensive: rome, cheapest: ticket } };
+  answers["GET /bookings?sort=newest"] = { status: 200, body: [rome, ticket] };
+  answers["GET /bookings?sort=oldest"] = { status: 200, body: [ticket, rome] };
+  answers["GET /bookings?destination=RHO&sort=oldest"] = { status: 200, body: [] };
+  const user = open("/");
+  const tickets = () => screen.getAllByRole("link", { name: /^Ticket/ }).map((link) => link.textContent);
+
+  await user.click(await screen.findByRole("link", { name: "Bookings" }));
+  await screen.findByRole("link", { name: "Ticket R2MEAA" });
+  expect(tickets()).toEqual(["Ticket R2MEAA", "Ticket K7MQ2X"]);
+  expect(screen.getByRole("link", { name: "Athens to Rome, 12A" })).toBeTruthy();
+  // Once among the most expensive and once in the list
+  expect(screen.getAllByText(/^Cancelled, .129\.00 refunded$/)).toHaveLength(2);
+
+  await user.selectOptions(screen.getByLabelText("Order"), "Oldest booking first");
+  await waitFor(() => expect(tickets()).toEqual(["Ticket K7MQ2X", "Ticket R2MEAA"]));
+  await user.selectOptions(screen.getByLabelText("Destination"), "Rhodes");
+  expect(await screen.findByText("You have no bookings to Rhodes.")).toBeTruthy();
+});
+
+test("a new passenger has no bookings yet", async () => {
+  signInPassenger();
+  answers["GET /bookings/extremes"] = { status: 200, body: { mostExpensive: null, cheapest: null } };
+  open("/bookings");
+
+  expect(await screen.findByText("You have no bookings yet.")).toBeTruthy();
 });

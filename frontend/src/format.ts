@@ -14,6 +14,10 @@ export const dayOf = (localTime: string) => localTime.slice(0, 10);
 export const timeOf = (localTime: string) => localTime.slice(11, 16);
 export const formatDay = (day: string) => DAY.format(new Date(`${day}T00:00:00Z`));
 
+/** The day of an exact moment, as the calendar of this device shows it. */
+export const formatMoment = (moment: string) =>
+  new Date(moment).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
 /** The date that the calendar of this device shows, moved by some days. */
 export function localDay(offset: number, now = new Date()): string {
   return addDays(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, offset);

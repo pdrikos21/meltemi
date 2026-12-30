@@ -18,4 +18,8 @@ record OutboxEvent(@Id String id, String type, String bookingCode, Instant creat
     static OutboxEvent bookingConfirmed(Booking booking) {
         return new OutboxEvent(null, "BOOKING_CONFIRMED", booking.code(), booking.bookedAt(), null);
     }
+
+    static OutboxEvent bookingCancelled(Booking booking) {
+        return new OutboxEvent(null, "BOOKING_CANCELLED", booking.code(), booking.cancelledAt(), null);
+    }
 }

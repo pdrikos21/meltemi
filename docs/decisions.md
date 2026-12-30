@@ -2,6 +2,12 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A cancellation needs the hold that bought the seat
+
+A sold seat remembers the hold that became its booking. A cancellation frees the seat only while that hold is still there.
+When two cancellations arrive together, one finds it and the other does not, so there is one free seat and one refund.
+A late repetition cannot touch the next passenger. Bookings can be cancelled until the flight departs.
+
 ## A confirmation is one transaction
 
 The seat, the payment, the booking, the Idempotency-Key and the news for other systems are saved together or not at all.

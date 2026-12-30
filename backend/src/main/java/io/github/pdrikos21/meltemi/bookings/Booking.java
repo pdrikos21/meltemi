@@ -10,9 +10,10 @@ import io.github.pdrikos21.meltemi.flights.Airport;
 /**
  * A sold seat. It copies the details of the flight, so a ticket always shows what the passenger bought.
  *
- * @param code       what the passenger reads on the ticket, unique
- * @param holdId     the hold that became this booking, unique
- * @param priceCents the amount that was really paid
+ * @param code        what the passenger reads on the ticket, unique
+ * @param holdId      the hold that became this booking, unique
+ * @param priceCents  the amount that was really paid
+ * @param cancelledAt when the passenger cancelled it, otherwise null
  */
 @Document("bookings")
 record Booking(
@@ -31,7 +32,8 @@ record Booking(
         String paymentId,
         String cardLast4,
         BookingStatus status,
-        Instant bookedAt) {
+        Instant bookedAt,
+        Instant cancelledAt) {
 
     /** True when a repeated request asks for exactly the same booking. */
     boolean matches(BookingRequest request) {

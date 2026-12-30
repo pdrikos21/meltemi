@@ -50,11 +50,17 @@ export function Layout() {
                 strokeLinecap="round"
               />
             </svg>
-            Meltemi
+            {/* On a phone the three links of a passenger need the room of the name */}
+            <span className={account?.role === "PASSENGER" ? "sr-only sm:not-sr-only" : ""}>Meltemi</span>
           </Link>
           <nav aria-label="Account" className="-mr-3 flex">
             {account && (
               <>
+                {account.role === "PASSENGER" && (
+                  <Link to="/bookings" className={NAV_ITEM}>
+                    Bookings
+                  </Link>
+                )}
                 <Link to="/account" className={NAV_ITEM}>
                   Account
                 </Link>

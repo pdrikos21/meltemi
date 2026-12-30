@@ -6,7 +6,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
- * Remembers which booking a request produced. It is saved in the same transaction as the booking.
+ * Remembers which booking a request made or cancelled. It is saved in the same transaction as the change.
  *
  * @param id       account, operation and Idempotency-Key together
  * @param deleteAt when MongoDB may forget the request

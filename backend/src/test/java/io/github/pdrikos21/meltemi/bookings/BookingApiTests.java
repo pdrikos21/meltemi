@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.regex.Pattern;
 
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ import io.github.pdrikos21.meltemi.payments.PaymentStatus;
         "meltemi.demo.enabled=false" })
 class BookingApiTests {
 
+    private static final String START = "2040-08-01T08:00:00Z";
     private static final String FLIGHT = "/flights/AT40081310";
     private static final String GOOD_CARD = "4242424242424242";
     private static final String DECLINED_CARD = "4000000000000002";
@@ -56,7 +58,7 @@ class BookingApiTests {
         @Bean
         @Primary
         TestClock testClock() {
-            return new TestClock("2040-08-01T08:00:00Z");
+            return new TestClock(START);
         }
     }
 
@@ -77,6 +79,7 @@ class BookingApiTests {
 
     @BeforeEach
     void startWithAnEmptyFlight() {
+        clock.set(START);
         flights.deleteAll();
         bookings.deleteAll();
         mongo.remove(new Query(), OutboxEvent.class);
@@ -218,12 +221,114 @@ class BookingApiTests {
         assertThat(maria.get("/flights?from=ATH&to=SKG&date=2040-08-13").body()).isEqualTo("[]");
     }
 
+    @Test
+    void onlyOneOfManyCancellationsGivesTheMoneyBack() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String code = ticket(maria, FLIGHT, "12A");
+
+        List<Integer> answers =
+                allAtOnce(Collections.nCopies(8, () -> cancel(maria, code, key()).statusCode()));
+
+        assertThat(answers).containsOnly(200, 409);
+        assertThat(answers).containsOnlyOnce(200);
+        assertThat(maria.get(FLIGHT + "/seats").body())
+                .contains("{\"number\":\"12A\",\"status\":\"FREE\"}", "\"availableSeats\":220");
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.REFUNDED);
+        assertThat(mongo.findAll(OutboxEvent.class)).extracting(OutboxEvent::type)
+                .containsExactly("BOOKING_CONFIRMED", "BOOKING_CANCELLED");
+
+        // The seat has a new owner, and a late cancellation of the old booking does not touch it
+        ticket(passenger("nikos"), FLIGHT, "12A");
+        assertThat(cancel(maria, code, key()).body()).contains("ALREADY_CANCELLED");
+        assertThat(maria.get(FLIGHT + "/seats").body()).contains("{\"number\":\"12A\",\"status\":\"BOOKED\"}");
+    }
+
+    @Test
+    void aRepeatedCancellationReturnsTheSameAnswer() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String code = ticket(maria, FLIGHT, "6A");
+        String other = ticket(maria, FLIGHT, "6B");
+        String key = key();
+
+        List<String> answers = allAtOnce(Collections.nCopies(8, () -> cancel(maria, code, key).body()));
+
+        assertThat(answers.getFirst()).contains("\"status\":\"CANCELLED\"", "\"canCancel\":false");
+        assertThat(answers).allMatch(answers.getFirst()::equals);
+        assertThat(cancel(maria, other, key).body()).contains("IDEMPOTENCY_KEY_REUSED");
+        assertThat(maria.get("/bookings/" + other).body())
+                .contains("\"status\":\"CONFIRMED\"", "\"canCancel\":true");
+    }
+
+    @Test
+    void onlyTheOwnerCancelsAndOnlyBeforeDeparture() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String code = ticket(maria, FLIGHT, "7A");
+
+        assertThat(cancel(passenger("nikos"), code, key()).statusCode()).isEqualTo(404);
+
+        // The flight leaves Athens at 10:00, which is 07:00 in UTC
+        clock.set("2040-08-13T07:00:00Z");
+        assertThat(cancel(maria, code, key()).body()).contains("FLIGHT_DEPARTED");
+        assertThat(maria.get("/bookings/" + code).body())
+                .contains("\"status\":\"CONFIRMED\"", "\"canCancel\":false");
+    }
+
+    @Test
+    void aPassengerLooksBack() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String rhodes = "/flights/" + flights.insert(Flight.schedule(Airport.ATH, Airport.RHO,
+                LocalDateTime.of(2040, 8, 14, 10, 0), 60, 9_900)).code();
+        String later = "/flights/" + flights.insert(Flight.schedule(Airport.ATH, Airport.SKG,
+                LocalDateTime.of(2040, 8, 15, 10, 0), 55, 9_900)).code();
+        assertThat(maria.get("/bookings").body()).isEqualTo("[]");
+        assertThat(maria.get("/bookings/extremes").body())
+                .isEqualTo("{\"mostExpensive\":null,\"cheapest\":null}");
+
+        String first = ticket(maria, FLIGHT, "1A");
+        clock.forward(Duration.ofMinutes(1));
+        String second = ticket(maria, rhodes, "1A");
+        clock.forward(Duration.ofMinutes(1));
+        String third = ticket(maria, later, "1A");
+        ticket(passenger("nikos"), FLIGHT, "1B");
+
+        assertThat(codes(maria.get("/bookings"))).containsExactly(third, second, first);
+        assertThat(codes(maria.get("/bookings?sort=oldest"))).containsExactly(first, second, third);
+        assertThat(codes(maria.get("/bookings?destination=SKG&sort=oldest"))).containsExactly(first, third);
+        assertThat(maria.get("/bookings?sort=random").statusCode()).isEqualTo(400);
+
+        // Two bookings cost the same, so the older one wins. A cancelled booking still counts
+        cancel(maria, first, key());
+        HttpResponse<String> extremes = maria.get("/bookings/extremes");
+        assertThat(codes(extremes)).containsExactly(second, first);
+        assertThat(extremes.body()).contains("\"status\":\"CANCELLED\"");
+    }
+
     private TestBrowser passenger(String username) throws Exception {
         return TestBrowser.passenger(port, username);
     }
 
+    /** Goes all the way from a free seat to a booking code. */
+    private static String ticket(TestBrowser browser, String flight, String seat) throws Exception {
+        String hold = hold(browser, flight, seat);
+        return value(book(browser, hold, value(pay(browser, hold, GOOD_CARD), "paymentId"), key()), "code");
+    }
+
+    private static HttpResponse<String> cancel(TestBrowser browser, String code, String key) throws Exception {
+        return browser.post("/bookings/" + code + "/cancel", "", key);
+    }
+
+    /** The booking codes of an answer, in their order. */
+    private static List<String> codes(HttpResponse<String> answer) {
+        return Pattern.compile("\"code\":\"([^\"]+)\"").matcher(answer.body()).results()
+                .map(match -> match.group(1)).toList();
+    }
+
     private static String hold(TestBrowser browser, String seat) throws Exception {
-        return value(browser.post(FLIGHT + "/holds", "{\"seat\":\"" + seat + "\"}", key()), "holdId");
+        return hold(browser, FLIGHT, seat);
+    }
+
+    private static String hold(TestBrowser browser, String flight, String seat) throws Exception {
+        return value(browser.post(flight + "/holds", "{\"seat\":\"" + seat + "\"}", key()), "holdId");
     }
 
     private static HttpResponse<String> pay(TestBrowser browser, String hold, String card) throws Exception {

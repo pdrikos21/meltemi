@@ -165,14 +165,19 @@ export type Passenger = { fullName: string; passport: string };
 /** A ticket. Times are local, like the times of a flight. */
 export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bookedSeats"> & {
   code: string;
-  status: "CONFIRMED";
+  status: "CONFIRMED" | "CANCELLED";
   flightCode: string;
   seat: string;
   passenger: string;
   passportEnding: string;
   cardLast4: string;
   bookedAt: string;
+  cancelledAt: string | null;
+  canCancel: boolean;
 };
+
+export type HistoryFilter = { destination: string; sort: "newest" | "oldest" };
+export type Extremes = { mostExpensive: Booking | null; cheapest: Booking | null };
 
 /** Only the payment simulator gets the card number. Everything after it works with the payment id. */
 export const payForHold = async (holdId: string, cardNumber: string) =>
@@ -183,6 +188,13 @@ export const confirmBooking = (
 ) => change<Booking>("POST", "/bookings", booking, { "Idempotency-Key": key });
 export const fetchBooking = (code: string, signal?: AbortSignal) =>
   get<Booking>(`/bookings/${encodeURIComponent(code)}`, signal);
+export const cancelBooking = (code: string, key: string) =>
+  change<Booking>("POST", `/bookings/${encodeURIComponent(code)}/cancel`, undefined, { "Idempotency-Key": key });
+
+/** An empty destination means all of them. */
+export const fetchBookings = ({ destination, sort }: HistoryFilter, signal?: AbortSignal) =>
+  get<Booking[]>(`/bookings?${new URLSearchParams({ ...(destination && { destination }), sort })}`, signal);
+export const fetchExtremes = (signal?: AbortSignal) => get<Extremes>("/bookings/extremes", signal);
 
 export const fetchTimetable = (signal?: AbortSignal) => get<Flight[]>("/admin/flights", signal);
 export const createFlight = (flight: NewFlight) => post<Flight>("/admin/flights", flight);

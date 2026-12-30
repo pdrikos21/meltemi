@@ -60,6 +60,16 @@ public class PaymentService {
         mongo.updateFirst(unused(userId, paymentId), new Update().set("status", PaymentStatus.VOIDED), Payment.class);
     }
 
+    /** Gives back the money of a cancelled booking. Call it inside the transaction of the cancellation. */
+    public void refund(String paymentId) {
+        Query captured = Query.query(Criteria.where("id").is(paymentId).and("status").is(PaymentStatus.CAPTURED));
+        if (mongo.updateFirst(captured, new Update().set("status", PaymentStatus.REFUNDED), Payment.class)
+                .getModifiedCount() != 1) {
+            // Stops the whole cancellation, because a seat must not become free without a refund
+            throw new IllegalStateException("Payment " + paymentId + " cannot be refunded");
+        }
+    }
+
     /** Covers people who paid and then closed the browser. */
     @Scheduled(fixedDelayString = "PT1M")
     void voidForgotten() {

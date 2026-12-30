@@ -15,6 +15,11 @@ public class TestClock extends Clock {
         this.now = Instant.parse(start);
     }
 
+    /** Goes back to a known moment, so one test cannot disturb the next. */
+    public void set(String moment) {
+        now = Instant.parse(moment);
+    }
+
     public void forward(Duration duration) {
         now = now.plus(duration);
     }

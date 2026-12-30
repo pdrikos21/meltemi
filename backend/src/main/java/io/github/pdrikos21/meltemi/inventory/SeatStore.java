@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.SeatConditions;
+import io.github.pdrikos21.meltemi.flights.SeatState;
 
 /**
  * The only place that changes the state of a seat.
@@ -69,13 +70,18 @@ class SeatStore {
 
     /** Frees a seat only while the same hold still keeps it, so a late request cannot hurt the next passenger. */
     void release(HoldRequest request) {
-        Document filter = new Document("code", request.flightCode()).append("seats", new Document("$elemMatch",
-                new Document("number", request.seat()).append("holdId", request.holdId()).append("state", "HELD")));
+        free(request.flightCode(), request.seat(), request.holdId(), SeatState.HELD);
+    }
+
+    /** @return false when the seat has another state or belongs to another hold */
+    boolean free(String flightCode, String seat, String holdId, SeatState state) {
+        Document filter = new Document("code", flightCode).append("seats", new Document("$elemMatch",
+                new Document("number", seat).append("holdId", holdId).append("state", state.name())));
         Document update = new Document("$set", new Document("seats.$[seat].state", "AVAILABLE"))
                 .append("$unset", new Document("seats.$[seat].holdId", "")
                         .append("seats.$[seat].holderId", "")
                         .append("seats.$[seat].expiresAt", ""));
-        update(filter, update, new Document("seat.number", request.seat()));
+        return update(filter, update, new Document("seat.number", seat));
     }
 
     /** Writes the ended holds as available seats. The check and the change of all seats are one step per flight. */

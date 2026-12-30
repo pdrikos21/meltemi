@@ -7,6 +7,8 @@ import { Notice } from "../../components/Notice";
 import { Page } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { dayOf, formatDay, formatDuration, formatPrice, timeOf } from "../../format";
+import { BookingState } from "./BookingState";
+import { Cancellation } from "./Cancellation";
 
 function Stop({ airport, city, time, end }: { airport: string; city: string; time: string; end?: boolean }) {
   return (
@@ -50,7 +52,7 @@ function Ticket({ booking }: { booking: Booking }) {
           <p className="text-sm text-deep/75">Booking code</p>
           <p className="text-3xl font-semibold tracking-widest">{booking.code}</p>
         </div>
-        <p className="font-semibold text-emerald-800">Confirmed</p>
+        <BookingState booking={booking} />
       </div>
     </article>
   );
@@ -85,10 +87,11 @@ export function TicketPage() {
         <ButtonLink to={`${seats}/seats`} secondary>
           Choose another seat
         </ButtonLink>
-        <ButtonLink to="/" secondary>
-          Search flights
+        <ButtonLink to="/bookings" secondary>
+          All my bookings
         </ButtonLink>
       </div>
+      {booking.data.canCancel && <Cancellation booking={booking.data} />}
     </Page>
   );
 }

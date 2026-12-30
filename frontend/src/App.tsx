@@ -7,6 +7,7 @@ import { AccountPage } from "./pages/AccountPage";
 import { NewAdmin } from "./pages/admin/NewAdmin";
 import { NewFlight } from "./pages/admin/NewFlight";
 import { Timetable } from "./pages/admin/Timetable";
+import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { PaymentPage } from "./pages/bookings/PaymentPage";
 import { TicketPage } from "./pages/bookings/TicketPage";
 import { ChangePassword } from "./pages/ChangePassword";
@@ -46,6 +47,7 @@ export default function App() {
             <Guard allow="passenger">{(account) => account && <PaymentPage passengerName={account.fullName} />}</Guard>
           }
         />
+        <Route path="bookings" element={<Guard allow="passenger">{() => <BookingsPage />}</Guard>} />
         <Route path="bookings/:code" element={<Guard allow="passenger">{() => <TicketPage />}</Guard>} />
         <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
         <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />

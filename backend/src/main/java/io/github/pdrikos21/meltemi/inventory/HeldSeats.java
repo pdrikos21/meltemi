@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
+import io.github.pdrikos21.meltemi.flights.SeatState;
 
 /** What payments and bookings may do with a hold. */
 @Service
@@ -42,6 +43,15 @@ public class HeldSeats {
      */
     public boolean book(HeldSeat held) {
         return seats.book(held, clock.instant());
+    }
+
+    /**
+     * Makes a sold seat available again. Call it inside a transaction.
+     *
+     * @return false when this hold does not own the seat any more
+     */
+    public boolean takeBack(String flightCode, String seat, String holdId) {
+        return seats.free(flightCode, seat, holdId, SeatState.BOOKED);
     }
 
     private static boolean isHeld(Flight flight, String holdId, Instant now) {

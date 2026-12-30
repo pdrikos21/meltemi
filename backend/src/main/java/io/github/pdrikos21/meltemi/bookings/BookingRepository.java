@@ -1,8 +1,12 @@
 package io.github.pdrikos21.meltemi.bookings;
 
+import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.repository.MongoRepository;
+
+import io.github.pdrikos21.meltemi.flights.Airport;
 
 interface BookingRepository extends MongoRepository<Booking, String> {
 
@@ -11,4 +15,12 @@ interface BookingRepository extends MongoRepository<Booking, String> {
     Optional<Booking> findByCodeAndUserId(String code, String userId);
 
     boolean existsByHoldIdAndUserId(String holdId, String userId);
+
+    List<Booking> findByUserId(String userId, Sort sort);
+
+    List<Booking> findByUserIdAndDestination(String userId, Airport destination, Sort sort);
+
+    Optional<Booking> findFirstByUserIdOrderByPriceCentsDescBookedAtAscIdAsc(String userId);
+
+    Optional<Booking> findFirstByUserIdOrderByPriceCentsAscBookedAtAscIdAsc(String userId);
 }
