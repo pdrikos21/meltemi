@@ -26,11 +26,13 @@ function linksFor(account: Account): { to: string; text: string; covers: (path: 
 
 /** A new screen starts at its top. The back button keeps the place where the person was. */
 function useScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // The start page and the results of a search share one path
+  const screen = pathname === "/" && search ? "results" : pathname;
   const navigation = useNavigationType();
   useEffect(() => {
     if (navigation !== "POP") window.scrollTo(0, 0);
-  }, [pathname, navigation]);
+  }, [screen, navigation]);
 }
 
 export function Layout() {

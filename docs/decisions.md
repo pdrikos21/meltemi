@@ -2,6 +2,12 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A day never shows a price that nobody can buy
+
+The strip of days and the list of flights use the same query, so both skip full, archived and departed flights.
+A day belongs to the clocks of the origin. A flight at 01:00 in Athens counts for that day, although UTC still shows the one before.
+When the prices do not arrive, the days still work without them.
+
 ## Every picture has a drawing behind it
 
 The start page shows photos when they exist and our own SVG drawings when they do not, so it never has an empty box.

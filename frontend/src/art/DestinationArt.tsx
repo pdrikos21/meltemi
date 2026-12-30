@@ -95,13 +95,39 @@ const LANDMARKS: Record<string, ReactNode> = {
       <path fill="#1d5fe0" d="M97 178v32H78z" />
     </>
   ),
+  // The clock tower beside the river
+  LHR: (
+    <>
+      <path
+        fill="#9db7d6"
+        d="M20 186h30v36H20zM54 170h24v52H54zM82 192h40v30H82zM126 162h22v60h-22zM152 184h50v38h-50zM410 176h28v46h-28zM442 190h38v32h-38z"
+      />
+      <path fill="#e3c993" d="M214 176h112v46H214z" />
+      <path fill="#c7a767" d="M222 184h8v30h-8zM240 184h8v30h-8zM258 184h8v30h-8zM276 184h8v30h-8zM294 184h8v30h-8z" />
+      <path fill="#efdbae" d="M326 84h46v138h-46z" />
+      <path fill="#d3b679" d="M358 84h14v138h-14zM322 78h54v8h-54zM322 128h54v6h-54z" />
+      <path fill="#33507d" d="M328 78l12-26h18l12 26zM344 52l5-22 5 22z" />
+      <circle cx="349" cy="107" r="16" fill="#fff" />
+      <path stroke="#33507d" strokeWidth="3" strokeLinecap="round" d="M349 107V96M349 107l8 5" />
+    </>
+  ),
+};
+
+type Props = {
+  airport: string;
+  /** a banner has a long empty sea on the left, where the text stands */
+  wide?: boolean;
 };
 
 /** A postcard of the destination: sky, sea and its landmark on the right, so a title fits on the left. */
-export function DestinationArt({ airport }: { airport: string }) {
+export function DestinationArt({ airport, wide = false }: Props) {
   const id = `art-${airport}`;
   return (
-    <svg viewBox="0 0 480 270" preserveAspectRatio="xMaxYMid slice" className="size-full">
+    <svg
+      viewBox={wide ? "-520 14 1000 240" : "0 0 480 270"}
+      preserveAspectRatio="xMaxYMid slice"
+      className="size-full"
+    >
       <defs>
         <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2f7fe0" />
@@ -112,11 +138,18 @@ export function DestinationArt({ airport }: { airport: string }) {
           <stop offset="1" stopColor="#0a4596" />
         </linearGradient>
       </defs>
-      <rect width="480" height="270" fill={`url(#${id}-sky)`} />
+      <rect x="-600" width="1080" height="270" fill={`url(#${id}-sky)`} />
       <path fill="#fff" opacity="0.75" d="M52 78c4-12 20-16 30-6 8-14 32-12 38 4 16-4 28 4 30 14H30c2-8 10-14 22-12z" />
+      <path fill="#7fa9d6" d="M-600 220c80-30 150-34 220-14 60-26 130-26 190 0 60-14 120-10 170 14z" />
       {LANDMARKS[airport] ?? <path fill="#6f9cc9" d="M0 220c80-60 150-70 230-30 90-50 170-40 250 0v40H0z" />}
-      <path fill={`url(#${id}-sea)`} d="M0 218c60-6 110 4 160 0s110-6 160 0 110 4 160-2v54H0z" />
-      <path stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.4" d="M250 240h40M330 252h54M400 236h30" />
+      <path fill={`url(#${id}-sea)`} d="M-600 218H0c60-6 110 4 160 0s110-6 160 0 110 4 160-2v54H-600z" />
+      <path
+        stroke="#fff"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.4"
+        d="M-420 238h50M-250 246h70M-90 234h40M250 240h40M330 252h54M400 236h30"
+      />
     </svg>
   );
 }

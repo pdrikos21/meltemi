@@ -26,12 +26,54 @@ body {
   .slow-zoom {
     animation: slow-zoom 24s ease-out both;
   }
+  .cross-fade {
+    animation: fade-in 0.9s ease-out backwards;
+  }
+  .fly-half {
+    animation: fly-half 1.2s 0.2s ease-in-out backwards;
+  }
+  .fly-route {
+    animation: fly-route 1.8s ease-in-out;
+  }
+  .draw-route {
+    animation: draw-route 1.8s ease-in-out;
+  }
+  .again {
+    animation-iteration-count: infinite;
+  }
 }
 
 @keyframes appear {
   from {
     opacity: 0;
     translate: 0 1rem;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The plane of a flight card stops in the middle of its line */
+@keyframes fly-half {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+}
+
+/* The plane of the banner follows its curve from one city to the other */
+@keyframes fly-route {
+  from {
+    offset-distance: 0%;
+  }
+}
+
+@keyframes draw-route {
+  from {
+    stroke-dashoffset: 1;
   }
 }
 

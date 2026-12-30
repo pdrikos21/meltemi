@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "./account";
 import App from "./App";
+import { addDays } from "./format";
 
 const maria = {
   email: "maria@example.com",
@@ -361,6 +362,14 @@ test("an ended session leads to sign in", async () => {
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
 });
 
+/** The best price of some days in a row, where null is a day without free seats. */
+function days(start: string, ...prices: (number | null)[]) {
+  return {
+    status: 200,
+    body: prices.map((lowestPriceCents, index) => ({ date: addDays(start, index), lowestPriceCents })),
+  };
+}
+
 test("a passenger searches and moves to the next day", async () => {
   const { heldSeats: _held, bookedSeats: _booked, ...result } = flight;
   answers["GET /auth/me"] = { status: 200, body: maria };
@@ -370,6 +379,8 @@ test("a passenger searches and moves to the next day", async () => {
     status: 200,
     body: [result, { ...result, code: "AT27081315", availableSeats: 1 }],
   };
+  answers["GET /flights/days?from=ATH&to=SKG&start=2099-08-11&days=5"] = days("2099-08-11", null, 8_950, null, 6_900, 7_900);
+  answers["GET /flights/days?from=ATH&to=SKG&start=2099-08-12&days=5"] = { status: 500 };
   const user = open("/");
 
   await screen.findAllByRole("option", { name: "Athens (ATH)" });
@@ -383,11 +394,17 @@ test("a passenger searches and moves to the next day", async () => {
   await user.click(screen.getByRole("button", { name: "Search flights" }));
   expect(await screen.findByText(/No flights with free seats/)).toBeTruthy();
 
+  expect(await screen.findByRole("link", { name: "Wed 12 Aug \u20ac89.50" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Fri 14 Aug \u20ac69" })).toBeTruthy();
+  expect(screen.getByRole("link", { current: "date" }).textContent).toContain("no flights");
+
+  // The next day still works when its prices do not arrive
   await user.click(screen.getByRole("link", { name: "Next day" }));
   expect(await screen.findByText("AT27081310")).toBeTruthy();
   expect(screen.getByText("220 seats free")).toBeTruthy();
   expect(screen.getByText("Last seat")).toBeTruthy();
-  expect((screen.getByLabelText("Departure") as HTMLInputElement).value).toBe("2099-08-14");
+  await user.click(screen.getByRole("button", { name: "Edit search" }));
+  expect((await screen.findByLabelText<HTMLInputElement>("Departure")).value).toBe("2099-08-14");
 });
 
 test("a search from a link works, and can be tried again", async () => {
@@ -559,6 +576,8 @@ test("a postcard starts a search, and the airports can be swapped", async () => 
   const user = open("/");
 
   await user.click(await screen.findByRole("link", { name: "Thessaloniki" }));
+  expect(await screen.findByRole("heading", { name: "Athens to Thessaloniki" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Edit search" }));
   const from = (await screen.findByLabelText("From")) as HTMLSelectElement;
   const to = screen.getByLabelText("To") as HTMLSelectElement;
   await waitFor(() => expect([from.value, to.value]).toEqual(["ATH", "SKG"]));

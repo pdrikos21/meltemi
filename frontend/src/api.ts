@@ -135,6 +135,13 @@ export const fetchAirports = (signal?: AbortSignal) => get<Airport[]>("/airports
 export const searchFlights = (search: FlightSearch, signal?: AbortSignal) =>
   get<SearchResult[]>(`/flights?${new URLSearchParams(search)}`, signal);
 
+/** @property lowestPriceCents null when no flight of the day has a free seat */
+export type DayPrice = { date: string; lowestPriceCents: number | null };
+
+/** The lowest price for each of some days in a row. */
+export const fetchDays = (from: string, to: string, start: string, days: number, signal?: AbortSignal) =>
+  get<DayPrice[]>(`/flights/days?${new URLSearchParams({ from, to, start, days: String(days) })}`, signal);
+
 export type SeatStatus = "FREE" | "MINE" | "HELD" | "BOOKED";
 export type Seat = { number: string; status: SeatStatus };
 export type Hold = { holdId: string; seat: string; expiresAt: string };

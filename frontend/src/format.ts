@@ -9,10 +9,22 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
 
 export const formatPrice = (cents: number) => EUROS.format(cents / 100);
 
+/** A price for small places: 69 euros instead of 69.00 euros. */
+export const formatShortPrice = (cents: number) => formatPrice(cents).replace(/\.00$/, "");
+
 /** Local times arrive as text, like 2027-08-13T10:00:00, and stay text, so no time zone can move them. */
 export const dayOf = (localTime: string) => localTime.slice(0, 10);
 export const timeOf = (localTime: string) => localTime.slice(11, 16);
 export const formatDay = (day: string) => DAY.format(new Date(`${day}T00:00:00Z`));
+
+/** Splits a day into "Sun" and "3 Jan". */
+export function shortDay(day: string): { weekday: string; date: string } {
+  const at = new Date(`${day}T00:00:00Z`);
+  return {
+    weekday: at.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
+    date: at.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }),
+  };
+}
 
 /** The day of an exact moment, as the calendar of this device shows it. */
 export const formatMoment = (moment: string) =>

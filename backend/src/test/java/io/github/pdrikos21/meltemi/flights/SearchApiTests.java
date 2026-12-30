@@ -106,11 +106,32 @@ class SearchApiTests {
     }
 
     @Test
+    void showsTheLowestPriceOfEachDay() throws Exception {
+        schedule(Airport.ATH, Airport.SKG, "2040-08-13T12:00");
+        // Cheaper, but nobody can buy it: one has departed and one is full
+        schedule(Airport.ATH, Airport.SKG, "2040-08-13T10:00", 1_000);
+        schedule(Airport.ATH, Airport.SKG, "2040-08-13T14:00", 1_000);
+        setSeats("AT40081314", "seats.$[].state", SeatState.BOOKED);
+        // Still 14 August in UTC, but already the next day in Athens
+        schedule(Airport.ATH, Airport.SKG, "2040-08-15T01:00", 8_900);
+        schedule(Airport.ATH, Airport.SKG, "2040-08-15T18:00", 5_900);
+        // After the days that we ask for
+        schedule(Airport.ATH, Airport.SKG, "2040-08-16T00:00", 1_000);
+
+        assertThat(passenger.get("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=3").body()).isEqualTo("""
+                [{"date":"2040-08-13","lowestPriceCents":6900},{"date":"2040-08-14","lowestPriceCents":null},\
+                {"date":"2040-08-15","lowestPriceCents":5900}]""");
+    }
+
+    @Test
     void namesTheWrongParameter() throws Exception {
         assertWrong("/flights?from=ATH&to=ATH&date=2040-08-13", "to");
         assertWrong("/flights?from=XXX&to=SKG&date=2040-08-13", "from");
         assertWrong("/flights?from=ATH&to=SKG&date=13-08-2040", "date");
         assertWrong("/flights?from=ATH&to=SKG", "date");
+        assertWrong("/flights/days?from=ATH&to=ATH&start=2040-08-13&days=5", "to");
+        assertWrong("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=0", "days");
+        assertWrong("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=32", "days");
     }
 
     @Test
@@ -119,7 +140,11 @@ class SearchApiTests {
     }
 
     private void schedule(Airport origin, Airport destination, String departure) {
-        flights.insert(Flight.schedule(origin, destination, LocalDateTime.parse(departure), 55, 6_900));
+        schedule(origin, destination, departure, 6_900);
+    }
+
+    private void schedule(Airport origin, Airport destination, String departure, long priceCents) {
+        flights.insert(Flight.schedule(origin, destination, LocalDateTime.parse(departure), 55, priceCents));
     }
 
     private void setSeats(String code, String path, SeatState state) {
