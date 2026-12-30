@@ -81,7 +81,7 @@ test("a new passenger registers and is signed in", async () => {
 
   await fillRegistration(user);
 
-  expect(await screen.findByRole("heading", { name: "Welcome, Maria Papadaki" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Where to next?" })).toBeTruthy();
   const sent = requests.find((request) => request.route === "POST /auth/register");
   expect(sent?.body).toMatchObject({ username: "maria", passport: "AB1234567" });
   expect(sent?.headers["X-XSRF-TOKEN"]).toBe("token-1");
@@ -125,7 +125,10 @@ test("signs in after a wrong password, and signs out", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("is not correct");
 
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-  await user.click(await screen.findByRole("button", { name: "Sign out" }));
+  // The menu closes on every navigation, so wait for the start page first
+  await screen.findByRole("heading", { name: "Where to next?" });
+  await user.click(screen.getByRole("button", { name: "Menu of Maria Papadaki" }));
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
   expect(await screen.findByRole("heading", { name: "One seat. One passenger." })).toBeTruthy();
 });
 
@@ -159,7 +162,7 @@ test("offers a new attempt when the API does not answer", async () => {
 
   answers["GET /auth/me"] = { status: 200, body: maria };
   await user.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByRole("heading", { name: "Welcome, Maria Papadaki" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Where to next?" })).toBeTruthy();
 });
 
 test("the status page tells an unreachable database apart from an unreachable API", async () => {
@@ -338,7 +341,7 @@ test("a new administrator gets a password that appears once", async () => {
   answers["POST /admin/users"] = { status: 201, body: { email: "b@example.com", temporaryPassword: "abcd2345efgh" } };
   const user = open("/");
 
-  await user.click(await screen.findByRole("link", { name: "Add administrator" }));
+  await user.click((await screen.findAllByRole("link", { name: "Add administrator" }))[0]!);
   await user.type(await screen.findByLabelText("Full name"), "Second Admin");
   await user.type(screen.getByLabelText("Email"), "b@example.com");
   await user.click(screen.getByRole("button", { name: "Add administrator" }));
@@ -348,7 +351,7 @@ test("a new administrator gets a password that appears once", async () => {
 test("a passenger cannot open the pages of administrators", async () => {
   answers["GET /auth/me"] = { status: 200, body: maria };
   open("/admin/flights");
-  expect(await screen.findByRole("heading", { name: "Welcome, Maria Papadaki" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Where to next?" })).toBeTruthy();
 });
 
 test("an ended session leads to sign in", async () => {
@@ -371,12 +374,12 @@ test("a passenger searches and moves to the next day", async () => {
 
   await screen.findAllByRole("option", { name: "Athens (ATH)" });
   await user.click(screen.getByRole("button", { name: "Search flights" }));
-  expect(await screen.findAllByText("Choose an airport.")).toHaveLength(2);
+  expect(await screen.findAllByText("Choose an airport.")).toHaveLength(1);
 
   await user.selectOptions(screen.getByLabelText("From"), "ATH");
   await user.selectOptions(screen.getByLabelText("To"), "SKG");
-  await user.clear(screen.getByLabelText("Date"));
-  await user.type(screen.getByLabelText("Date"), "2099-08-13");
+  await user.clear(screen.getByLabelText("Departure"));
+  await user.type(screen.getByLabelText("Departure"), "2099-08-13");
   await user.click(screen.getByRole("button", { name: "Search flights" }));
   expect(await screen.findByText(/No flights with free seats/)).toBeTruthy();
 
@@ -384,7 +387,7 @@ test("a passenger searches and moves to the next day", async () => {
   expect(await screen.findByText("AT27081310")).toBeTruthy();
   expect(screen.getByText("220 seats free")).toBeTruthy();
   expect(screen.getByText("Last seat")).toBeTruthy();
-  expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2099-08-14");
+  expect((screen.getByLabelText("Departure") as HTMLInputElement).value).toBe("2099-08-14");
 });
 
 test("a search from a link works, and can be tried again", async () => {
@@ -538,6 +541,33 @@ async function fillPayment(user: ReturnType<typeof userEvent.setup>, card: RegEx
 
 const sentTo = (route: string) => requests.filter((request) => request.route === route);
 
+test("signing in continues where the visitor was going", async () => {
+  answers["POST /auth/login"] = { status: 200, body: maria };
+  answers["GET /airports"] = airports;
+  answers["GET /flights/AT27081310/seats"] = cabin({});
+  const user = open("/flights/AT27081310/seats");
+
+  await user.type(await screen.findByLabelText("Email or username"), "maria");
+  await user.type(screen.getByLabelText("Password"), "password1");
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+  expect(await screen.findByRole("heading", { name: "Athens to Thessaloniki" })).toBeTruthy();
+});
+
+test("a postcard starts a search, and the airports can be swapped", async () => {
+  signInPassenger();
+  const user = open("/");
+
+  await user.click(await screen.findByRole("link", { name: "Thessaloniki" }));
+  const from = (await screen.findByLabelText("From")) as HTMLSelectElement;
+  const to = screen.getByLabelText("To") as HTMLSelectElement;
+  await waitFor(() => expect([from.value, to.value]).toEqual(["ATH", "SKG"]));
+  expect(requests.some((request) => request.route.startsWith("GET /flights?from=ATH&to=SKG&date="))).toBe(true);
+
+  await user.click(screen.getByRole("button", { name: "Swap the airports" }));
+  expect([from.value, to.value]).toEqual(["SKG", "ATH"]);
+});
+
 test("a passenger pays and gets a ticket", async () => {
   signInPassenger();
   answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000, "12B": 600_000 });
@@ -655,7 +685,7 @@ test("a passenger looks back and filters the bookings", async () => {
   const user = open("/");
   const tickets = () => screen.getAllByRole("link", { name: /^Ticket/ }).map((link) => link.textContent);
 
-  await user.click(await screen.findByRole("link", { name: "Bookings" }));
+  await user.click(await screen.findByRole("link", { name: "My bookings" }));
   await screen.findByRole("link", { name: "Ticket R2MEAA" });
   expect(tickets()).toEqual(["Ticket R2MEAA", "Ticket K7MQ2X"]);
   expect(screen.getByRole("link", { name: "Athens to Rome, 12A" })).toBeTruthy();

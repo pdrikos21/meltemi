@@ -1,15 +1,42 @@
 @import "tailwindcss";
 
-/* Meltemi palette: Aegean blue on whitewash */
+/* Meltemi palette: electric Aegean blue on a pale sky */
 @theme {
-  --color-aegean: #0b4f8a;
-  --color-deep: #082f52;
-  --color-foam: #f3f8fc;
-  --color-line: #cfdfec;
-  --color-field: #6f8ba3;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-aegean: #0a50f0;
+  --color-deep: #07163d;
+  --color-foam: #eaf3fe;
+  --color-line: #d5e2f3;
+  --color-field: #6b82a5;
 }
 
 body {
-  background: var(--color-foam);
+  background: linear-gradient(#e3effd, #f1f7ff 60rem) var(--color-foam);
   color: var(--color-deep);
+}
+
+/* Movement is only for people who did not ask their device to avoid it */
+@media (prefers-reduced-motion: no-preference) {
+  .appear {
+    animation: appear 0.6s ease-out backwards;
+  }
+  .appear-later {
+    animation: appear 0.6s 0.15s ease-out backwards;
+  }
+  .slow-zoom {
+    animation: slow-zoom 24s ease-out both;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+@keyframes slow-zoom {
+  to {
+    scale: 1.08;
+  }
 }

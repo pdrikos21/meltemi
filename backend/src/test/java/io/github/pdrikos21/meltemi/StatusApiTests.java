@@ -30,7 +30,7 @@ class StatusApiTests {
             assertThat(response.statusCode()).isEqualTo(200);
             // Six flights a day for two weeks
             assertThat(response.body())
-                    .contains("\"api\":\"UP\"", "\"database\":\"UP\"", "\"upcomingFlights\":84");
+                    .contains("\"api\":\"UP\"", "\"database\":\"UP\"", "\"upcomingFlights\":154");
         }
     }
 }

@@ -1,24 +1,17 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
-import { z } from "zod";
-import { useAirports } from "../airports";
+import { useAirports, useCity } from "../airports";
 import { type Account, type FlightSearch, type SearchResult, searchFlights } from "../api";
-import { Button, ButtonLink } from "../components/Button";
-import { Field, SelectField } from "../components/Field";
+import { firstName } from "../components/AccountMenu";
+import { ButtonLink } from "../components/Button";
+import { Hero } from "../components/Hero";
 import { Notice } from "../components/Notice";
-import { Page } from "../components/Page";
+import { useTitle } from "../components/Page";
 import { Problem } from "../components/Problem";
 import { addDays, formatDay, formatDuration, formatPrice, localDay, timeOf } from "../format";
-
-const schema = z
-  .object({
-    from: z.string().min(1, "Choose an airport."),
-    to: z.string().min(1, "Choose an airport."),
-    date: z.iso.date("Choose a date."),
-  })
-  .refine((search) => search.from !== search.to, { path: ["to"], message: "Choose a different airport." });
+import { Explore } from "./Explore";
+import { SearchBar } from "./SearchBar";
+import { searchSchema } from "./searchRules";
 
 function seatsText(seats: number): string {
   if (seats === 1) return "Last seat";
@@ -57,8 +50,8 @@ function Results({ search, city }: { search: FlightSearch; city: (code: string) 
   const link = "inline-flex min-h-11 items-center font-medium text-aegean underline underline-offset-4";
 
   return (
-    <section className="mt-8 border-t border-line pt-6" aria-live="polite">
-      <h2 className="text-lg font-semibold">
+    <section className="appear mt-8 rounded-2xl bg-white p-6 shadow-lg shadow-aegean/10" aria-live="polite">
+      <h2 className="text-2xl font-bold tracking-tight">
         {city(search.from)} to {city(search.to)}
       </h2>
       <p className="mt-1">{formatDay(search.date)}. Times are local to each airport.</p>
@@ -97,51 +90,40 @@ export function Search({ account }: { account: Account }) {
   // The search lives in the address, so the back button and shared links work
   const [params, setParams] = useSearchParams();
   const airports = useAirports();
+  const city = useCity();
   const values = {
-    from: params.get("from") ?? "",
+    from: params.get("from") ?? "ATH",
     to: params.get("to") ?? "",
     date: params.get("date") ?? localDay(1),
   };
-  const search = schema.safeParse(values);
-
-  const { register, handleSubmit, formState } = useForm({
-    resolver: zodResolver(schema),
-    // The form follows the address, for example after "Next day"
-    values,
-  });
-  const { errors } = formState;
-
-  const city = (code: string) => airports.data?.find((airport) => airport.code === code)?.city ?? code;
-  const options = airports.data?.map((airport) => (
-    <option key={airport.code} value={airport.code}>
-      {airport.city} ({airport.code})
-    </option>
-  ));
+  const search = searchSchema.safeParse(values);
+  useTitle("Flights");
 
   return (
-    <Page title={`Welcome, ${account.fullName}`} intro="Choose a route and a day to see the flights with free seats.">
-      <Notice />
-      {airports.isPending && <p>Loading airports...</p>}
-      {airports.isError && (
-        <Problem error={airports.error} retry={() => airports.refetch()} busy={airports.isFetching} />
-      )}
-      {airports.isSuccess && (
-        <form onSubmit={handleSubmit((form) => setParams(form))} noValidate className="grid gap-5 sm:grid-cols-3">
-          <SelectField label="From" registration={register("from")} error={errors.from}>
-            <option value="">Choose</option>
-            {options}
-          </SelectField>
-          <SelectField label="To" registration={register("to")} error={errors.to}>
-            <option value="">Choose</option>
-            {options}
-          </SelectField>
-          <Field label="Date" type="date" min={localDay(0)} registration={register("date")} error={errors.date} />
-          <div className="sm:col-span-3">
-            <Button type="submit">Search flights</Button>
-          </div>
-        </form>
-      )}
-      {search.success && <Results search={search.data} city={city} />}
-    </Page>
+    <main className="flex-1 pb-16">
+      <Hero>
+        <p className="text-xl font-medium">Welcome back, {firstName(account.fullName)}</p>
+        <h1 className="mt-2 text-5xl font-bold tracking-tight sm:text-7xl">Where to next?</h1>
+      </Hero>
+      <div className="relative mx-auto -mt-20 max-w-7xl px-4 sm:-mt-24 sm:px-6">
+        <div className="appear-later">
+          {airports.isSuccess ? (
+            <SearchBar airports={airports.data} values={values} onSearch={(form) => setParams(form)} />
+          ) : (
+            <div className="rounded-2xl bg-white p-6 shadow-xl shadow-aegean/15">
+              {airports.isError ? (
+                <Problem error={airports.error} retry={() => airports.refetch()} busy={airports.isFetching} />
+              ) : (
+                <p>Loading airports...</p>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="mt-6 empty:hidden">
+          <Notice />
+        </div>
+        {search.success ? <Results search={search.data} city={city} /> : <Explore signedIn />}
+      </div>
+    </main>
   );
 }

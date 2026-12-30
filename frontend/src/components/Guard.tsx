@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { useAccount } from "../account";
 import type { Account } from "../api";
 import { Button } from "./Button";
@@ -14,6 +14,7 @@ type Props = {
 /** Sends people to the screen that they can use. The API makes the same checks for the data. */
 export function Guard({ allow, children }: Props) {
   const account = useAccount();
+  const location = useLocation();
 
   if (account.isPending) {
     return (
@@ -33,8 +34,14 @@ export function Guard({ allow, children }: Props) {
       </Page>
     );
   }
-  if (account.data && allow === "visitors") return <Navigate to="/" replace />;
-  if (!account.data && allow !== "everyone" && allow !== "visitors") return <Navigate to="/login" replace />;
+  // Signing in continues where the person was going
+  if (account.data && allow === "visitors") {
+    const { from } = (location.state ?? {}) as { from?: string };
+    return <Navigate to={from ?? "/"} replace />;
+  }
+  if (!account.data && allow !== "everyone" && allow !== "visitors") {
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
+  }
   // A temporary password opens only the screen that replaces it
   if (account.data?.mustChangePassword && allow !== "signed-in") return <Navigate to="/change-password" replace />;
   if (account.data?.role !== "ADMIN" && allow === "admin") return <Navigate to="/" replace />;

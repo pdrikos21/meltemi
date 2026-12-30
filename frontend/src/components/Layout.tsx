@@ -1,27 +1,27 @@
-import { useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Link, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
-import { useAccount, useSetAccount } from "../account";
-import { signOut } from "../api";
+import { Link, Outlet, useLocation, useNavigationType } from "react-router";
+import { useAccount } from "../account";
+import type { Account } from "../api";
+import { AccountMenu } from "./AccountMenu";
+import { ButtonLink } from "./Button";
+import { Logo } from "./Logo";
 
-const NAV_ITEM =
-  "inline-flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-60";
-
-function SignOut() {
-  const setAccount = useSetAccount();
-  const navigate = useNavigate();
-  const leave = useMutation({
-    mutationFn: signOut,
-    onSuccess: async () => {
-      await navigate("/");
-      setAccount(null);
-    },
-  });
-  return (
-    <button type="button" onClick={() => leave.mutate()} disabled={leave.isPending} className={NAV_ITEM}>
-      {leave.isError ? "Sign out failed, try again" : "Sign out"}
-    </button>
-  );
+/** The links of the header. Each one also lights up for the screens behind it. */
+function linksFor(account: Account): { to: string; text: string; covers: (path: string) => boolean }[] {
+  if (account.mustChangePassword) return [];
+  const own = { to: "/account", text: "Account", covers: (path: string) => path.startsWith("/account") };
+  if (account.role === "ADMIN") {
+    return [
+      { to: "/admin/flights", text: "Timetable", covers: (path) => path.startsWith("/admin/flights") },
+      { to: "/admin/users/new", text: "Add administrator", covers: (path) => path.startsWith("/admin/users") },
+      own,
+    ];
+  }
+  return [
+    { to: "/", text: "Flights", covers: (path) => path === "/" || path.startsWith("/flights") },
+    { to: "/bookings", text: "My bookings", covers: (path) => path.startsWith("/bookings") },
+    own,
+  ];
 }
 
 /** A new screen starts at its top. The back button keeps the place where the person was. */
@@ -35,48 +35,56 @@ function useScrollToTop() {
 
 export function Layout() {
   useScrollToTop();
+  const { pathname } = useLocation();
   const { data: account } = useAccount();
+  const links = account ? linksFor(account) : [];
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-aegean text-white">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 px-6 pt-4">
-          <Link to="/" className="flex min-h-11 items-center gap-3 text-xl font-semibold">
-            <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
-              <path
-                d="M4 12h16a3.5 3.5 0 1 0-3.5-3.5M4 17h23M4 22h13a3 3 0 1 1-3 3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
-            {/* On a phone the three links of a passenger need the room of the name */}
-            <span className={account?.role === "PASSENGER" ? "sr-only sm:not-sr-only" : ""}>Meltemi</span>
+      <header className="relative z-20 bg-white">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link
+            to="/"
+            className="flex min-h-11 items-center gap-3 rounded-lg text-2xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-aegean"
+          >
+            <span className="text-aegean">
+              <Logo />
+            </span>
+            Meltemi
           </Link>
-          <nav aria-label="Account" className="-mr-3 flex">
-            {account && (
-              <>
-                {account.role === "PASSENGER" && (
-                  <Link to="/bookings" className={NAV_ITEM}>
-                    Bookings
-                  </Link>
-                )}
-                <Link to="/account" className={NAV_ITEM}>
-                  Account
+          {links.length > 0 && (
+            <nav aria-label="Main" className="hidden gap-10 md:flex">
+              {links.map(({ to, text, covers }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={covers(pathname) ? "page" : undefined}
+                  className="flex h-20 items-center border-b-4 border-transparent pt-1 font-medium hover:text-aegean focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-aegean aria-[current]:border-aegean aria-[current]:font-semibold"
+                >
+                  {text}
                 </Link>
-                <SignOut />
-              </>
-            )}
-            {account === null && (
-              <Link to="/login" className={NAV_ITEM}>
-                Sign in
-              </Link>
-            )}
-          </nav>
+              ))}
+            </nav>
+          )}
+          {account && (
+            <AccountMenu account={account}>
+              {links.map(({ to, text, covers }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={covers(pathname) ? "page" : undefined}
+                  className="flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-foam aria-[current]:text-aegean"
+                >
+                  {text}
+                </Link>
+              ))}
+            </AccountMenu>
+          )}
+          {account === null && <ButtonLink to="/login">Sign in</ButtonLink>}
         </div>
       </header>
       <Outlet />
-      <footer className="mx-auto w-full max-w-3xl px-6 pb-6 text-sm">
+      <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6">
         <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
           System status
         </Link>

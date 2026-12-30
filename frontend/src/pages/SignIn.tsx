@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { z } from "zod";
 import { useSetAccount } from "../account";
 import { signIn } from "../api";
@@ -18,6 +18,7 @@ const schema = z.object({
 
 export function SignIn() {
   const setAccount = useSetAccount();
+  const { state } = useLocation();
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { login: "", password: "" },
@@ -60,7 +61,7 @@ export function SignIn() {
       </form>
       <p className="mt-6">
         New to Meltemi?{" "}
-        <Link to="/register" className="font-medium text-aegean underline underline-offset-4">
+        <Link to="/register" state={state} className="font-medium text-aegean underline underline-offset-4">
           Create account
         </Link>
       </p>

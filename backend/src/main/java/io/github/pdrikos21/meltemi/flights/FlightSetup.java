@@ -33,9 +33,14 @@ class FlightSetup implements ApplicationRunner {
             new DailyFlight(Airport.ATH, Airport.LHR, LocalTime.of(8, 0), 240, 14_900),
             new DailyFlight(Airport.ATH, Airport.RHO, LocalTime.of(9, 0), 60, 7_900),
             new DailyFlight(Airport.ATH, Airport.SKG, LocalTime.of(10, 0), 55, 6_900),
+            new DailyFlight(Airport.ATH, Airport.JTR, LocalTime.of(11, 0), 45, 6_400),
+            new DailyFlight(Airport.RHO, Airport.ATH, LocalTime.of(11, 0), 60, 7_500),
             new DailyFlight(Airport.SKG, Airport.ATH, LocalTime.of(12, 0), 55, 6_500),
+            new DailyFlight(Airport.JTR, Airport.ATH, LocalTime.of(13, 0), 45, 6_000),
             new DailyFlight(Airport.ATH, Airport.HER, LocalTime.of(14, 0), 50, 5_900),
-            new DailyFlight(Airport.HER, Airport.ATH, LocalTime.of(16, 0), 50, 5_500));
+            new DailyFlight(Airport.ATH, Airport.CHQ, LocalTime.of(15, 0), 50, 5_700),
+            new DailyFlight(Airport.HER, Airport.ATH, LocalTime.of(16, 0), 50, 5_500),
+            new DailyFlight(Airport.CHQ, Airport.ATH, LocalTime.of(17, 0), 50, 5_300));
 
     private final MongoTemplate mongo;
     private final FlightRepository flights;

@@ -69,6 +69,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 
 - API: `cd backend`, then `.\mvnw.cmd test`. Docker must be running.
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
+- Photos: put pictures named after an airport (`skg.png`) or `hero.png` in `frontend/photos`, then `npm run photos`
 
 ## Where things are
 

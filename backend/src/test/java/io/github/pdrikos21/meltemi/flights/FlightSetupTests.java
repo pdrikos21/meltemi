@@ -43,9 +43,9 @@ class FlightSetupTests {
     @Test
     void fillsTwoWeeksAndAddsNothingTheSecondTime() {
         // The application already ran the setup once when it started
-        assertThat(flights.count()).isEqualTo(84);
+        assertThat(flights.count()).isEqualTo(154);
         assertThat(setup.createDemoFlights()).isZero();
-        assertThat(flights.count()).isEqualTo(84);
+        assertThat(flights.count()).isEqualTo(154);
     }
 
     @Test

@@ -2,6 +2,16 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Every picture has a drawing behind it
+
+The start page shows photos when they exist and our own SVG drawings when they do not, so it never has an empty box.
+Vite knows at build time which photos exist, and no request is made for the others.
+Originals stay outside Git. `npm run photos` makes the small WebP copies that the page loads.
+
+## Movement is optional
+
+Every animation is off for people who ask their device for less motion. No information depends on an animation.
+
 ## Instances share nothing but MongoDB
 
 Any request can go to any instance. Sessions, holds, repeated requests and sign-in attempts all live in the database.
