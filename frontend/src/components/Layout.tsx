@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigationType } from "react-router";
 import { SignOutContext, useAccount, useSignOutToStart } from "../account";
 import type { Account } from "../api";
 import { t, type Words, words } from "../language";
+import { HeldSeats } from "../pages/bookings/HeldSeats";
 import { AccountMenu } from "./AccountMenu";
 import { ButtonLink } from "./Button";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -22,9 +23,9 @@ function linksFor(account: Account): { to: string; text: Words; covers: (path: s
     ];
   }
   return [
-    { to: "/", text: "Flights", covers: (path) => path === "/" || path.startsWith("/flights") },
+    { to: "/", text: "Flights", covers: (path) => path === "/" || path === "/checkout" || path.startsWith("/flights") },
     { to: "/map", text: "Map", covers: (path) => path === "/map" },
-    { to: "/bookings", text: "My bookings", covers: (path) => path.startsWith("/bookings") },
+    { to: "/bookings", text: "My bookings", covers: (path) => path.startsWith("/bookings") || path.startsWith("/trips") },
     own,
   ];
 }
@@ -106,6 +107,7 @@ export function Layout() {
         >
           <Outlet />
         </Suspense>
+        {account?.role === "PASSENGER" && !account.mustChangePassword && <HeldSeats />}
         <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6 print:hidden">
           <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("System status")}

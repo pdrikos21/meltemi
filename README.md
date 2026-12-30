@@ -3,8 +3,8 @@
 Flight booking system that never sells the same seat twice, even when 100 passengers press the last seat
 at the same moment through two API instances.
 
-Passengers search flights, pick an exact seat on a map of 220, hold it for ten minutes, pay with a test card
-and get a ticket that they can cancel. Administrators run the timetable. No real money moves anywhere.
+Passengers search flights there and back, pick exact seats on a map of 220, hold them for ten minutes, pay for
+all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable. No real money moves anywhere.
 
 The web app speaks English and Greek.
 
@@ -16,6 +16,8 @@ The web app speaks English and Greek.
 | --- | --- |
 | 100 passengers, two instances, one last seat: one gets it and 99 hear that it is taken | `TwoInstancesTests.oneHundredPassengersAndOneSeat` |
 | 220 simultaneous confirmations sell 220 different seats | `BookingApiTests.theWholeFlightIsSoldAtOnce` |
+| The seats of a trip are all sold, or none of them is | `BookingApiTests.aTripIsSoldCompletelyOrNotAtAll` |
+| Every cancelled ticket gives back its own price, to the cent | `BookingApiTests.everyCancelledTicketGivesBackItsOwnPrice` |
 | A repeated request returns the same ticket and never a second one | `BookingApiTests.aRepeatedConfirmationReturnsTheSameTicket` |
 | When a confirmation fails halfway, nothing of it remains | `BookingApiTests.aFailedConfirmationLeavesNothingBehind` |
 | A late request for an ended hold cannot touch the next passenger | `HoldApiTests.anEndedHoldNeverHurtsTheNextPassenger` |
@@ -37,7 +39,8 @@ flowchart LR
 
 - **Hold:** all the seats of a flight live in one document. One atomic update checks the flight, the seat, the time
   and the limit of four seats, and takes the seat. An ended hold counts as a free seat at once.
-- **Confirm:** one transaction saves the seat, the payment, the booking, the key of the request and an event.
+- **Confirm:** one transaction saves the seats, the payment, the bookings, the key of the request and the events,
+  also when the seats belong to different flights.
   When MongoDB stops one of two simultaneous transactions, it waits a short random time and tries again.
 - **Repeat:** holds, confirmations and cancellations carry an `Idempotency-Key`, so the web app can safely ask again
   when an answer gets lost.

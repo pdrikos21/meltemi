@@ -1,8 +1,22 @@
 package io.github.pdrikos21.meltemi.bookings;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
-/** Confirms a hold that is already paid. */
-record BookingRequest(@NotNull String holdId, @NotNull String paymentId, @NotNull @Valid Passenger passenger) {
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import io.github.pdrikos21.meltemi.inventory.HeldSeats;
+
+/** Confirms all the holds of one payment together, and says who flies on each seat. */
+record BookingRequest(@NotNull String paymentId,
+        @NotEmpty @Size(max = HeldSeats.MOST_AT_ONCE) List<@NotNull @Valid Ticket> tickets) {
+
+    record Ticket(@NotNull String holdId, @NotNull @Valid Passenger passenger) {
+    }
+
+    List<String> holdIds() {
+        return tickets.stream().map(Ticket::holdId).toList();
+    }
 }

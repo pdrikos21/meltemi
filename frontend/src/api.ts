@@ -127,13 +127,14 @@ export type Flight = {
 
 /** What a passenger sees of a flight. */
 export type SearchResult = Omit<Flight, "heldSeats" | "bookedSeats">;
-export type FlightSearch = { from: string; to: string; date: string };
+/** @property back the day of the return flight, or empty. The API does not need it, because a return is its own search */
+export type FlightSearch = { from: string; to: string; date: string; back: string };
 
 export type NewFlight = Pick<Flight, "origin" | "destination" | "departure" | "durationMinutes" | "priceCents">;
 
 export const fetchAirports = (signal?: AbortSignal) => get<Airport[]>("/airports", signal);
-export const searchFlights = (search: FlightSearch, signal?: AbortSignal) =>
-  get<SearchResult[]>(`/flights?${new URLSearchParams(search)}`, signal);
+export const searchFlights = (from: string, to: string, date: string, signal?: AbortSignal) =>
+  get<SearchResult[]>(`/flights?${new URLSearchParams({ from, to, date })}`, signal);
 
 /**
  * A city with free seats in the coming weeks.
@@ -157,19 +158,29 @@ export type Seat = { number: string; status: SeatStatus };
 export type Hold = { holdId: string; seat: string; expiresAt: string };
 
 /**
- * @property now the clock of the server when it answered
+ * When an answer was made.
+ * @property now the clock of the server
  * @property receivedAt the clock of this device at the same moment
  */
-export type SeatMap = { flight: SearchResult; now: string; seats: Seat[]; myHolds: Hold[]; receivedAt: number };
+type Moment = { now: string; receivedAt: number };
+export type SeatMap = Moment & { flight: SearchResult; seats: Seat[]; myHolds: Hold[] };
+export type HeldFlight = { flight: SearchResult; holds: Hold[] };
+/** Everything that the next payment covers. The next departure comes first. */
+export type Checkout = Moment & { flights: HeldFlight[] };
 
 export async function fetchSeats(code: string, signal?: AbortSignal): Promise<SeatMap> {
   const map = await get<Omit<SeatMap, "receivedAt">>(`/flights/${encodeURIComponent(code)}/seats`, signal);
   return { ...map, receivedAt: Date.now() };
 }
 
+export async function fetchCheckout(signal?: AbortSignal): Promise<Checkout> {
+  const checkout = await get<Omit<Checkout, "receivedAt">>("/holds", signal);
+  return { ...checkout, receivedAt: Date.now() };
+}
+
 /** Milliseconds until a hold ends. This device only measures how long ago the server answered. */
-export function timeLeft(hold: Hold, map: SeatMap, time: number): number {
-  return Date.parse(hold.expiresAt) - Date.parse(map.now) - Math.max(0, time - map.receivedAt);
+export function timeLeft(hold: Hold, answer: Moment, time: number): number {
+  return Date.parse(hold.expiresAt) - Date.parse(answer.now) - Math.max(0, time - answer.receivedAt);
 }
 
 /** Keep the same key when you repeat a request, so a lost answer cannot turn into a second hold. */
@@ -177,11 +188,15 @@ export const holdSeat = (code: string, seat: string, key: string) =>
   change<Hold>("POST", `/flights/${encodeURIComponent(code)}/holds`, { seat }, { "Idempotency-Key": key });
 export const releaseHold = (holdId: string) => change<void>("DELETE", `/holds/${holdId}`);
 
-export type Passenger = { fullName: string; passport: string };
+/** Who flies on a held seat. */
+export type TicketRequest = { holdId: string; passenger: { fullName: string; passport: string } };
 
 /** A ticket. Times are local, like the times of a flight. */
 export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bookedSeats"> & {
   code: string;
+  /** the same for all the tickets that were bought together */
+  tripCode: string;
+  tripSize: number;
   /** the secret of the QR code */
   boardingToken: string;
   status: "CONFIRMED" | "CANCELLED";
@@ -208,12 +223,13 @@ export type HistoryFilter = { destination: string; sort: "newest" | "oldest" };
 export type Extremes = { mostExpensive: Booking | null; cheapest: Booking | null };
 
 /** Only the payment simulator gets the card number. Everything after it works with the payment id. */
-export const payForHold = async (holdId: string, cardNumber: string) =>
-  (await post<{ paymentId: string }>("/payments", { holdId, cardNumber })).paymentId;
-export const confirmBooking = (
-  booking: { holdId: string; paymentId: string; passenger: Passenger },
-  key: string,
-) => change<Booking>("POST", "/bookings", booking, { "Idempotency-Key": key });
+export const payForHolds = async (holdIds: string[], cardNumber: string) =>
+  (await post<{ paymentId: string }>("/payments", { holdIds, cardNumber })).paymentId;
+/** Every seat of the payment gets its ticket, or none does. */
+export const confirmTrip = (trip: { paymentId: string; tickets: TicketRequest[] }, key: string) =>
+  change<Booking[]>("POST", "/bookings", trip, { "Idempotency-Key": key });
+export const fetchTrip = (code: string, signal?: AbortSignal) =>
+  get<Booking[]>(`/bookings/trips/${encodeURIComponent(code)}`, signal);
 export const fetchBooking = (code: string, signal?: AbortSignal) =>
   get<Booking>(`/bookings/${encodeURIComponent(code)}`, signal);
 export const cancelBooking = (code: string, key: string) =>

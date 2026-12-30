@@ -44,7 +44,7 @@ function Path({ minutes }: { minutes: number }) {
 }
 
 /** Looks like a paper ticket: the part with the price could be torn off. */
-export function FlightCard({ flight, city }: { flight: SearchResult; city: (code: string) => string }) {
+export function FlightCard({ flight, back, city }: { flight: SearchResult; back: string; city: (code: string) => string }) {
   const { code, origin, destination, departure, arrival, availableSeats } = flight;
   return (
     <li className={`appear ${CARD}`}>
@@ -80,7 +80,7 @@ export function FlightCard({ flight, city }: { flight: SearchResult; city: (code
           {seatsText(availableSeats)}
         </p>
         <div className="grid">
-          <ButtonLink to={`/flights/${code}/seats`} label={t("Choose a seat on {{flight}}", { flight: code })}>
+          <ButtonLink to={`/flights/${code}/seats${back && `?back=${back}`}`} label={t("Choose a seat on {{flight}}", { flight: code })}>
             {t("Choose a seat")}
             <ArrowRight className="size-5" aria-hidden="true" />
           </ButtonLink>

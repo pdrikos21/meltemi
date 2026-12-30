@@ -6,6 +6,7 @@ import { type FlightSearch, searchFlights } from "../../api";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { t } from "../../language";
+import { goesBack, useCheckout } from "../bookings/useCheckout";
 import { Banner } from "./Banner";
 import { DayStrip } from "./DayStrip";
 import { CardSkeleton, FlightCard } from "./FlightCard";
@@ -20,9 +21,12 @@ export function ResultsPage({ search, children }: Props) {
   const [editing, setEditing] = useState(false);
   const city = useCity();
   const flights = useQuery({
-    queryKey: ["flights", search],
-    queryFn: ({ signal }) => searchFlights(search, signal),
+    queryKey: ["flights", search.from, search.to, search.date],
+    queryFn: ({ signal }) => searchFlights(search.from, search.to, search.date, signal),
   });
+  // On a return trip, the first flight already waits for payment
+  const checkout = useCheckout();
+  const isReturn = checkout.data?.flights.some(({ flight }) => goesBack(flight, search)) ?? false;
   useTitle(t("{{from}} to {{to}}", { from: city(search.from), to: city(search.to) }));
 
   return (
@@ -30,6 +34,7 @@ export function ResultsPage({ search, children }: Props) {
       <Banner
         search={search}
         city={city}
+        isReturn={isReturn}
         searching={flights.isPending}
         editing={editing}
         onEdit={() => setEditing(!editing)}
@@ -69,7 +74,7 @@ export function ResultsPage({ search, children }: Props) {
             {flights.isSuccess && flights.data.length > 0 && (
               <ul className="grid gap-6">
                 {flights.data.map((flight) => (
-                  <FlightCard key={flight.code} flight={flight} city={city} />
+                  <FlightCard key={flight.code} flight={flight} back={search.back} city={city} />
                 ))}
               </ul>
             )}

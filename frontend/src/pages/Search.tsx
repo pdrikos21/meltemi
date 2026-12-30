@@ -10,7 +10,7 @@ import { t } from "../language";
 import { Explore } from "./Explore";
 import { ResultsPage } from "./results/ResultsPage";
 import { SearchBar } from "./SearchBar";
-import { searchSchema } from "./searchRules";
+import { searchParams, searchSchema } from "./searchRules";
 
 type FormProps = { values: FlightSearch; onSearch: (search: FlightSearch) => void };
 
@@ -54,16 +54,17 @@ export function Search({ account }: { account: Account }) {
     from: params.get("from") ?? "ATH",
     to: params.get("to") ?? "",
     date: params.get("date") ?? localDay(1),
+    back: params.get("back") ?? "",
   };
   const search = searchSchema.safeParse(values);
-  if (!search.success) return <StartPage account={account} values={values} onSearch={(form) => setParams(form)} />;
+  if (!search.success) return <StartPage account={account} values={values} onSearch={(form) => setParams(searchParams(form))} />;
   return (
     <ResultsPage search={search.data}>
       {(close) => (
         <SearchForm
           values={search.data}
           onSearch={(form) => {
-            setParams(form);
+            setParams(searchParams(form));
             close();
             // On a phone the form is below the banner, and the new route is shown there
             window.scrollTo({ top: 0, behavior: "smooth" });

@@ -1,15 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useCity } from "../../airports";
-import { answerWasLost, type Hold, holdSeat, releaseHold } from "../../api";
+import { answerWasLost, holdSeat, releaseHold } from "../../api";
 import { FormMessage } from "../../components/FormMessage";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
+import { Steps } from "../../components/Steps";
 import { failureMessage } from "../../formErrors";
 import { dayOf, formatDay, formatList, formatPrice, timeOf } from "../../format";
 import { t } from "../../language";
+import { useEndedSeats } from "../bookings/useCheckout";
+import { searchParams } from "../searchRules";
 import { Aircraft } from "./Aircraft";
 import { Cabin, Legend, LiveSign } from "./Cabin";
 import { FlightSummary } from "./FlightSummary";
@@ -21,6 +23,8 @@ type Change = { seat: string; key: string } | { seat: string; holdId: string };
 
 export function SeatsPage() {
   const { code = "" } = useParams();
+  const [params] = useSearchParams();
+  const back = params.get("back") ?? "";
   const queryClient = useQueryClient();
   const city = useCity();
   const live = useLiveSeats(code);
@@ -35,27 +39,21 @@ export function SeatsPage() {
     // Each repetition sends the same key, so the seat is held once
     retry: (count, error) => count < 2 && answerWasLost(error),
     // Also after a failure, because the map was probably old
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["seats", code] }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["seats", code] }),
+        queryClient.invalidateQueries({ queryKey: ["checkout"] }),
+      ]),
   });
   const busySeat = change.isPending ? change.variables.seat : undefined;
 
   // Tells the passenger when a hold ended by itself
-  const [ended, setEnded] = useState<string[]>([]);
-  const lastHolds = useRef<Hold[]>([]);
-  useEffect(() => {
-    if (!map.data) return;
-    const { myHolds, now } = map.data;
-    const gone = lastHolds.current.filter(
-      (hold) => hold.expiresAt <= now && !myHolds.some(({ holdId }) => holdId === hold.holdId),
-    );
-    lastHolds.current = myHolds;
-    if (gone.length > 0) setEnded(gone.map((hold) => hold.seat));
-  }, [map.data]);
+  const [ended, forgetEnded] = useEndedSeats(map.data?.myHolds, map.data?.now);
 
   function apply(wanted: Change) {
     // One change at a time, so the answers cannot arrive in the wrong order
     if (change.isPending) return;
-    setEnded([]);
+    forgetEnded();
     change.mutate(wanted);
   }
 
@@ -72,10 +70,11 @@ export function SeatsPage() {
   }
 
   const { flight, seats, myHolds } = map.data;
-  const search = new URLSearchParams({
+  const search = searchParams({
     from: flight.origin,
     to: flight.destination,
     date: dayOf(flight.departure),
+    back,
   });
 
   return (
@@ -87,7 +86,10 @@ export function SeatsPage() {
         <ArrowLeft className="size-5" aria-hidden="true" />
         {t("Back to flights")}
       </Link>
-      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">{t("Choose your seat")}</h1>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t("Choose your seat")}</h1>
+        <Steps current="Seats" />
+      </div>
       <p className="mt-2 text-lg text-deep/75">
         {t("{{from}} to {{to}}, {{day}}, {{start}} to {{end}}. {{price}} for each seat.", {
           from: city(flight.origin),
@@ -133,8 +135,8 @@ export function SeatsPage() {
           <div className="grid gap-3 px-4 py-4 lg:p-6">
             <div>
               <MySeats
-                flightCode={code}
                 map={map.data}
+                back={back}
                 busySeat={busySeat}
                 onRelease={(hold) => apply({ seat: hold.seat, holdId: hold.holdId })}
               />

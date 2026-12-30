@@ -17,8 +17,9 @@ beforeAll(async () => {
   await Promise.all([
     import("./pages/map/MapPage"),
     import("./pages/seats/SeatsPage"),
-    import("./pages/bookings/PaymentPage"),
+    import("./pages/bookings/CheckoutPage"),
     import("./pages/bookings/TicketPage"),
+    import("./pages/bookings/TripPage"),
     import("./pages/admin/Dashboard"),
     import("./pages/admin/Timetable"),
     import("./pages/admin/NewFlight"),
@@ -544,6 +545,24 @@ function signInPassenger() {
   answers["GET /airports"] = airports;
 }
 
+/** All the holds of the passenger, with the milliseconds that each one has left. */
+function heldSeats(...flights: [typeof flight, Record<string, number>][]) {
+  const now = Date.now();
+  const holdsOf = (mine: Record<string, number>) =>
+    Object.entries(mine).map(([seat, left]) => ({
+      holdId: `h_${seat}`,
+      seat,
+      expiresAt: new Date(now + left).toISOString(),
+    }));
+  return {
+    status: 200,
+    body: {
+      now: new Date(now).toISOString(),
+      flights: flights.map(([result, mine]) => ({ flight: result, holds: holdsOf(mine) })),
+    },
+  };
+}
+
 const holdRequests = () => requests.filter((request) => request.route === "POST /flights/AT27081310/holds");
 
 test("a passenger holds a seat and releases it", async () => {
@@ -653,6 +672,8 @@ test("tells when the time of a seat has ended", async () => {
 
 const ticket = {
   code: "K7MQ2X",
+  tripCode: "K7MQ2X",
+  tripSize: 1,
   boardingToken: "q3VbT0mZ8kXo1Yc5nR7sWg",
   status: "CONFIRMED",
   flightCode: "AT27081310",
@@ -734,48 +755,139 @@ test("the map leads to the cheapest day of a city", async () => {
   expect(await screen.findByText("There are no flights from Thessaloniki in the coming weeks.")).toBeTruthy();
 });
 
+const wayBack = {
+  ...flight,
+  code: "TA27081718",
+  origin: "SKG",
+  destination: "ATH",
+  departure: "2099-08-17T18:00:00",
+  arrival: "2099-08-17T18:55:00",
+};
+
 test("a passenger pays and gets a ticket", async () => {
   signInPassenger();
-  answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000, "12B": 600_000 });
+  answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000 });
+  answers["GET /holds"] = heldSeats([flight, { "12A": 500_000 }]);
   answers["POST /payments"] = { status: 201, body: { paymentId: "test_1" } };
   // The first answer gets lost on the way
-  answers["POST /bookings"] = [{ status: 503 }, { status: 201, body: ticket }];
+  answers["POST /bookings"] = [{ status: 503 }, { status: 201, body: [ticket] }];
   answers["GET /bookings/K7MQ2X"] = { status: 200, body: ticket };
   const user = open("/flights/AT27081310/seats");
 
-  // The seat that ends first is paid first
-  await user.click(await screen.findByRole("link", { name: "Pay for 12A" }));
+  await user.click(await screen.findByRole("link", { name: "Continue to payment" }));
   await fillPayment(user, /Pays/);
 
   expect(await screen.findByText("K7MQ2X", undefined, { timeout: 3000 })).toBeTruthy();
   expect(screen.getByText("Seat 12A is yours. Have a good flight!")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Pay for 12B" }).getAttribute("href")).toBe(
-    "/flights/AT27081310/pay/h_12B",
-  );
   expect(screen.getByRole("img", { name: /^QR code/ })).toBeTruthy();
   // Paid once and confirmed twice with the same key, and the booking never sees the card
   expect(sentTo("POST /payments").map((request) => request.body)).toEqual([
-    { holdId: "h_12A", cardNumber: "4242424242424242" },
+    { holdIds: ["h_12A"], cardNumber: "4242424242424242" },
   ]);
   const confirmations = sentTo("POST /bookings");
   expect(confirmations).toHaveLength(2);
   expect(confirmations[1]?.headers["Idempotency-Key"]).toBe(confirmations[0]?.headers["Idempotency-Key"]);
   expect(confirmations[1]?.body).toEqual({
-    holdId: "h_12A",
     paymentId: "test_1",
-    passenger: { fullName: "Maria Papadaki", passport: "AB1234567" },
+    tickets: [{ holdId: "h_12A", passenger: { fullName: "Maria Papadaki", passport: "AB1234567" } }],
   });
+});
+
+test("a chosen return day leads from the seat to the flight back", async () => {
+  signInPassenger();
+  answers["GET /flights?from=ATH&to=SKG&date=2099-08-13"] = { status: 200, body: [flight] };
+  answers["GET /flights?from=SKG&to=ATH&date=2099-08-17"] = { status: 200, body: [wayBack] };
+  answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000 });
+  answers["GET /holds"] = heldSeats([flight, { "12A": 500_000 }]);
+  const user = open("/?from=ATH&to=SKG&date=2099-08-13&back=2099-08-17");
+
+  expect(await screen.findByText("Return: Monday, 17 August 2099")).toBeTruthy();
+  await user.click(await screen.findByRole("link", { name: "Choose a seat on AT27081310" }));
+  await user.click(await screen.findByRole("link", { name: "Choose the return" }));
+
+  expect(await screen.findByRole("heading", { name: "Thessaloniki to Athens" })).toBeTruthy();
+  expect(await screen.findByText("Your return flight")).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Choose a seat on TA27081718" })).toBeTruthy();
+  // The seat of the first flight is not forgotten
+  expect(screen.getByRole("link", { name: /1 seat waits for you$/ }).getAttribute("href")).toBe("/checkout");
+});
+
+test("nobody can return before leaving", async () => {
+  signInPassenger();
+  open("/?from=ATH&to=SKG&date=2099-08-13&back=2099-08-12");
+
+  expect(await screen.findByRole("heading", { name: "Where to next?" })).toBeTruthy();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Search flights" }));
+  expect(await screen.findByText("Choose the day of the first flight, or a later one.")).toBeTruthy();
+});
+
+test("two passengers and a return flight are paid together", async () => {
+  signInPassenger();
+  answers["GET /holds"] = heldSeats([flight, { "12A": 500_000, "12B": 400_000 }], [wayBack, { "3C": 600_000 }]);
+  answers["POST /payments"] = { status: 201, body: { paymentId: "test_1" } };
+  const other = { ...ticket, code: "B8PWN4", tripSize: 3, seat: "12B", passenger: "Nikos Pappas" };
+  const home = { ...ticket, code: "C5TRZ9", tripSize: 3, seat: "3C", origin: "SKG", destination: "ATH" };
+  const trip = [{ ...ticket, tripSize: 3 }, other, home];
+  answers["POST /bookings"] = { status: 201, body: trip };
+  answers["GET /bookings/trips/K7MQ2X"] = { status: 200, body: trip };
+  const user = open("/checkout");
+
+  const second = within(await screen.findByRole("group", { name: "Passenger 2" }));
+  const first = within(screen.getByRole("group", { name: "Passenger 1" }));
+  await user.type(first.getByLabelText("Passport"), "ab1234567");
+  await user.type(second.getByLabelText("Full name"), "Nikos Pappas");
+  await user.type(second.getByLabelText("Passport"), "cd7654321");
+  // Nikos flies home, and Maria stays
+  await user.selectOptions(second.getByLabelText("Thessaloniki to Athens"), "Seat 3C");
+  expect((first.getByLabelText("Thessaloniki to Athens") as HTMLSelectElement).selectedOptions[0]?.text).toBe(
+    "Not on this flight",
+  );
+  await user.click(screen.getByRole("button", { name: /Pays/ }));
+  await user.click(screen.getByRole("button", { name: /^Pay .207\.00$/ }));
+
+  expect(await screen.findByText("Your 3 tickets are ready. Have a good flight!")).toBeTruthy();
+  expect(screen.getAllByRole("article", { name: "Boarding pass" })).toHaveLength(3);
+  expect(sentTo("POST /payments")[0]?.body).toMatchObject({ holdIds: ["h_12A", "h_12B", "h_3C"] });
+  const [mariaFlies, nikosFlies] = [
+    { fullName: "Maria Papadaki", passport: "AB1234567" },
+    { fullName: "Nikos Pappas", passport: "CD7654321" },
+  ];
+  expect(sentTo("POST /bookings")[0]?.body).toEqual({
+    paymentId: "test_1",
+    tickets: [
+      { holdId: "h_12A", passenger: mariaFlies },
+      { holdId: "h_12B", passenger: nikosFlies },
+      { holdId: "h_3C", passenger: nikosFlies },
+    ],
+  });
+});
+
+test("a seat that ends during the payment page leaves the others and their names", async () => {
+  signInPassenger();
+  const later = heldSeats([flight, { "12B": 500_000 }]);
+  later.body.now = new Date(Date.now() + 2000).toISOString();
+  answers["GET /holds"] = [heldSeats([flight, { "12A": 1500, "12B": 500_000 }]), later];
+  const user = open("/checkout");
+
+  const second = within(await screen.findByRole("group", { name: "Passenger 2" }));
+  await user.type(second.getByLabelText("Full name"), "Nikos");
+
+  expect(await screen.findByText("The 10 minutes for 12A have ended.", undefined, { timeout: 4000 })).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "Passenger 1" })).toBeNull();
+  expect((screen.getByLabelText("Full name") as HTMLInputElement).value).toBe("Nikos");
+  expect(screen.getByRole("button", { name: /^Pay .69\.00$/ })).toBeTruthy();
 });
 
 test("a declined card can be replaced, and a real one is never sent", async () => {
   signInPassenger();
-  answers["GET /flights/AT27081310/seats"] = cabin({ "12A": 500_000 });
+  answers["GET /holds"] = heldSeats([flight, { "12A": 500_000 }]);
   answers["POST /payments"] = [
     { status: 402, body: { code: "CARD_DECLINED", fields: ["cardNumber"] } },
     { status: 201, body: { paymentId: "test_2" } },
   ];
-  answers["POST /bookings"] = { status: 201, body: ticket };
-  const user = open("/flights/AT27081310/pay/h_12A");
+  answers["POST /bookings"] = { status: 201, body: [ticket] };
+  const user = open("/checkout");
 
   await fillPayment(user, /Is declined/);
   expect(await screen.findByText("The bank declined this card. Use another one.")).toBeTruthy();
@@ -794,15 +906,16 @@ test("a declined card can be replaced, and a real one is never sent", async () =
 
 test("a late payment explains that nothing was charged", async () => {
   signInPassenger();
-  answers["GET /flights/AT27081310/seats"] = [cabin({ "12A": 500_000 }), cabin({})];
+  // The reminder and the page share the first answer
+  answers["GET /holds"] = [heldSeats([flight, { "12A": 500_000 }]), heldSeats()];
   answers["POST /payments"] = { status: 409, body: { code: "HOLD_ENDED", fields: [] } };
-  const user = open("/flights/AT27081310/pay/h_12A");
+  const user = open("/checkout");
 
   await fillPayment(user, /Pays/);
 
-  expect(await screen.findByRole("heading", { name: "This seat is not held for you" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "No seat waits for you" })).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("nothing was charged");
-  expect(screen.getByRole("link", { name: "Choose a seat" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Search flights" })).toBeTruthy();
 });
 
 test("whoever scans a ticket sees whether it is valid", async () => {

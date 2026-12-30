@@ -41,13 +41,7 @@ function drawLogo(pdf: jsPDF) {
 }
 
 /** Draws the same ticket as the screen. Every word stays text, so it can be searched and read aloud. */
-export async function createTicketPdf(booking: Booking, city: (code: string) => string): Promise<jsPDF> {
-  // Loaded only now, because most visits never need it
-  const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
-  await Promise.all([addFont(pdf, regularFont, "normal"), addFont(pdf, boldFont, "bold")]);
-  pdf.setProperties({ title: t("Meltemi boarding pass {{code}}", { code: booking.code }) });
-
+function drawTicket(pdf: jsPDF, booking: Booking, city: (code: string) => string) {
   const write = (
     text: string, x: number, y: number, size: number, color = DEEP, style: "normal" | "bold" = "normal",
     align: "left" | "right" | "center" = "left",
@@ -112,10 +106,20 @@ export async function createTicketPdf(booking: Booking, city: (code: string) => 
   write(t("Scan to check this ticket"), STUB + 26, TOP + 86, 8, GREY, "normal", "center");
 
   write(t("Meltemi is a demo project. This ticket is not valid for travel."), LEFT, TOP + HEIGHT + 9, 9, GREY);
-  return pdf;
 }
 
-export async function downloadTicket(booking: Booking, city: (code: string) => string): Promise<void> {
-  const pdf = await createTicketPdf(booking, city);
-  await pdf.save(`Meltemi-${booking.code}.pdf`, { returnPromise: true });
+/** One file with a page for each ticket, so everybody can take their own. */
+export async function downloadTickets(tickets: Booking[], city: (code: string) => string): Promise<void> {
+  // Loaded only now, because most visits never need it
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  await Promise.all([addFont(pdf, regularFont, "normal"), addFont(pdf, boldFont, "bold")]);
+  tickets.forEach((ticket, index) => {
+    if (index > 0) pdf.addPage();
+    drawTicket(pdf, ticket, city);
+  });
+  const code = tickets.map((ticket) => ticket.code).join("-");
+  pdf.setProperties({ title: t("Meltemi boarding pass {{code}}", { code }) });
+  const name = tickets.length === 1 ? code : `trip-${tickets[0]!.tripCode}`;
+  await pdf.save(`Meltemi-${name}.pdf`, { returnPromise: true });
 }

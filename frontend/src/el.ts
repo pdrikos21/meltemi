@@ -68,8 +68,25 @@ export default {
   "Choose an airport.": "Επιλέξτε αεροδρόμιο.",
   "Choose a date.": "Επιλέξτε ημερομηνία.",
   "Choose a different airport.": "Επιλέξτε διαφορετικό αεροδρόμιο.",
+  "Return, if any": "Επιστροφή, αν θέλετε",
+  "Choose the day of the first flight, or a later one.": "Επιλέξτε την ημέρα της πρώτης πτήσης ή μια επόμενη.",
+
+  // The way to a ticket
+  Steps: "Βήματα",
+  Seats: "Θέσεις",
+  done: "έγινε",
+  "1 seat waits for you": "Σας περιμένει 1 θέση",
+  "{{number}} seats wait for you": "Σας περιμένουν {{number}} θέσεις",
+  "With 1 seat on another flight": "Μαζί με 1 θέση σε άλλη πτήση",
+  "With {{number}} seats on other flights": "Μαζί με {{number}} θέσεις σε άλλες πτήσεις",
+  "Choose the return": "Επιλογή επιστροφής",
+  "Continue to payment": "Συνέχεια στην πληρωμή",
+  "Pay without a return": "Πληρωμή χωρίς επιστροφή",
+  "Add a return flight": "Προσθήκη επιστροφής",
 
   // Results
+  "Your return flight": "Η πτήση της επιστροφής σας",
+  "Return: {{day}}": "Επιστροφή: {{day}}",
   "Edit search": "Αλλαγή αναζήτησης",
   Days: "Ημέρες",
   "Previous day": "Προηγούμενη ημέρα",
@@ -115,26 +132,24 @@ export default {
   "Release {{seat}}": "Απελευθέρωση {{seat}}",
   Total: "Σύνολο",
   "Total for {{number}} seats": "Σύνολο για {{number}} θέσεις",
-  "Each seat is paid separately, {{seat}} first.": "Κάθε θέση πληρώνεται χωριστά, πρώτα η {{seat}}.",
-  "Pay for {{seat}}": "Πληρωμή της {{seat}}",
   "Less than a minute left for {{seats}}.": "Λιγότερο από ένα λεπτό ακόμα για: {{seats}}.",
   "The 10 minutes for {{seats}} have ended.": "Τα 10 λεπτά έληξαν για: {{seats}}.",
   "The map may be old, because Meltemi does not answer.":
     "Ο χάρτης ίσως δεν είναι ενημερωμένος, γιατί το Meltemi δεν απαντά.",
 
   // Payment
-  "Pay for your seat": "Πληρωμή της θέσης σας",
-  "Loading your seat...": "Φόρτωση της θέσης σας...",
-  "Your flight": "Η πτήση σας",
+  "Pay for your seats": "Πληρωμή των θέσεών σας",
+  "Loading your seats...": "Φόρτωση των θέσεών σας...",
+  "Your trip": "Το ταξίδι σας",
   "Seat {{seat}}": "Θέση {{seat}}",
-  "Seat held for": "Κρατημένη για",
-  "Less than a minute left for this seat.": "Λιγότερο από ένα λεπτό ακόμα για αυτή τη θέση.",
-  "This seat is not held for you": "Αυτή η θέση δεν κρατιέται για εσάς",
+  "Time to pay:": "Χρόνος για πληρωμή:",
+  "This flight leaves before the one above has landed.": "Αυτή η πτήση φεύγει πριν προσγειωθεί η παραπάνω.",
+  "No seat waits for you": "Καμία θέση δεν σας περιμένει",
   "A seat stays yours for 10 minutes. If you did not get a ticket, nothing was charged.":
     "Μια θέση μένει δική σας για 10 λεπτά. Αν δεν πήρατε εισιτήριο, δεν χρεωθήκατε τίποτα.",
-  "Back to the seats": "Πίσω στις θέσεις",
-  "{{from}} to {{to}}, {{day}}, {{start}}.": "{{from}} προς {{to, accusative}}, {{day}}, {{start}}.",
   "Who is flying?": "Ποιος ταξιδεύει;",
+  "Passenger {{number}}": "Επιβάτης {{number}}",
+  "Not on this flight": "Όχι σε αυτή την πτήση",
   Payment: "Πληρωμή",
   "No money moves here. Choose a test card, and never type a real one.":
     "Εδώ δεν κινούνται χρήματα. Επιλέξτε μια δοκιμαστική κάρτα και μη γράψετε ποτέ αληθινή.",
@@ -143,7 +158,7 @@ export default {
   "Is declined": "Απορρίπτεται",
   "Has no money": "Δεν έχει χρήματα",
   "Card number": "Αριθμός κάρτας",
-  "Booking your seat...": "Κράτηση της θέσης σας...",
+  "Booking your seats...": "Κράτηση των θέσεών σας...",
   "Pay {{price}}": "Πληρωμή {{price}}",
 
   // Ticket
@@ -151,6 +166,10 @@ export default {
   "Boarding pass": "Κάρτα επιβίβασης",
   "Loading your ticket...": "Φόρτωση του εισιτηρίου σας...",
   "Seat {{seat}} is yours. Have a good flight!": "Η θέση {{seat}} είναι δική σας. Καλό ταξίδι!",
+  "Your {{number}} tickets are ready. Have a good flight!": "Τα {{number}} εισιτήριά σας είναι έτοιμα. Καλό ταξίδι!",
+  "Loading your tickets...": "Φόρτωση των εισιτηρίων σας...",
+  "Open ticket {{code}}": "Άνοιγμα εισιτηρίου {{code}}",
+  "All {{number}} tickets of this trip": "Και τα {{number}} εισιτήρια του ταξιδιού",
   "All my bookings": "Όλες οι κρατήσεις μου",
   "Preparing...": "Ετοιμάζεται...",
   "Download PDF": "Λήψη PDF",
@@ -340,8 +359,8 @@ export default {
     "Άλλος επιβάτης μόλις πήρε αυτή τη θέση. Επιλέξτε άλλη.",
   "You can hold up to four seats on a flight. Release one first.":
     "Μπορείτε να κρατάτε έως τέσσερις θέσεις σε μια πτήση. Απελευθερώστε πρώτα μία.",
-  "The time for this seat has ended, so nothing was charged.":
-    "Ο χρόνος για αυτή τη θέση έληξε, οπότε δεν χρεωθήκατε τίποτα.",
+  "The time for a seat has ended, so nothing was charged.":
+    "Ο χρόνος για μια θέση έληξε, οπότε δεν χρεωθήκατε τίποτα.",
   "Use one of the test cards.": "Χρησιμοποιήστε μία από τις δοκιμαστικές κάρτες.",
   "The bank declined this card. Use another one.": "Η τράπεζα απέρριψε αυτή την κάρτα. Χρησιμοποιήστε άλλη.",
   "This card does not have enough money. Use another one.":

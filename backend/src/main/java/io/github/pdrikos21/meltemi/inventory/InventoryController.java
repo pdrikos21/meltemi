@@ -58,6 +58,11 @@ class InventoryController {
         return holds.hold(user.id(), IdempotencyKey.check(key), code, body.seat());
     }
 
+    @GetMapping("/holds")
+    MyHolds myHolds(@AuthenticationPrincipal SignedInUser user) {
+        return holds.holdsOf(user.id());
+    }
+
     @DeleteMapping("/holds/{holdId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void release(@PathVariable("holdId") String holdId, @AuthenticationPrincipal SignedInUser user) {

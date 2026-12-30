@@ -40,10 +40,10 @@ class BookingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    BookingView confirm(@AuthenticationPrincipal SignedInUser user,
+    List<BookingView> confirm(@AuthenticationPrincipal SignedInUser user,
             @RequestHeader(name = IdempotencyKey.HEADER, defaultValue = "") String key,
             @Valid @RequestBody BookingRequest body) {
-        return view(bookings.confirm(user.id(), IdempotencyKey.check(key), body));
+        return bookings.confirm(user.id(), IdempotencyKey.check(key), body).stream().map(this::view).toList();
     }
 
     /** @param sort newest or oldest, by the moment of the booking */
@@ -62,6 +62,12 @@ class BookingController {
     @GetMapping("/extremes")
     Extremes extremes(@AuthenticationPrincipal SignedInUser user) {
         return new Extremes(viewOrNull(history.mostExpensive(user.id())), viewOrNull(history.cheapest(user.id())));
+    }
+
+    /** The tickets that were bought together, cancelled ones included. */
+    @GetMapping("/trips/{tripCode}")
+    List<BookingView> trip(@PathVariable("tripCode") String tripCode, @AuthenticationPrincipal SignedInUser user) {
+        return bookings.trip(user.id(), tripCode).stream().map(this::view).toList();
     }
 
     @GetMapping("/{code}")

@@ -19,7 +19,7 @@ const MESSAGES: Record<string, Words> = {
   SEATS_TAKEN: "A passenger just took a seat, so this flight cannot change.",
   SEAT_UNAVAILABLE: "Another passenger just took this seat. Choose another one.",
   TOO_MANY_HOLDS: "You can hold up to four seats on a flight. Release one first.",
-  HOLD_ENDED: "The time for this seat has ended, so nothing was charged.",
+  HOLD_ENDED: "The time for a seat has ended, so nothing was charged.",
   TEST_CARD_REQUIRED: "Use one of the test cards.",
   CARD_DECLINED: "The bank declined this card. Use another one.",
   INSUFFICIENT_FUNDS: "This card does not have enough money. Use another one.",

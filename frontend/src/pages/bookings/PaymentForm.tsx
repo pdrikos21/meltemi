@@ -1,65 +1,83 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LockKeyhole } from "lucide-react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+import type { Checkout, TicketRequest } from "../../api";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { FormMessage } from "../../components/FormMessage";
 import { showFailure } from "../../formErrors";
 import { formatPrice } from "../../format";
 import { t } from "../../language";
-import { fullName, PASSPORT_HINT, passport } from "../../personRules";
+import { fullName, passport } from "../../personRules";
 import { CardPicture } from "./CardPicture";
+import { changePlaces, seatingFor, travellers } from "./seating";
 import { sameCard, TEST_CARDS, testCard } from "./testCards";
+import { Travellers } from "./Travellers";
+import { totalOf } from "./TripSummary";
 
-const schema = z.object({ passenger: z.object({ fullName, passport }), cardNumber: testCard });
+/** The passengers have names like p0, because one of them can leave when a seat ends and the others must stay. */
+const schema = z.object({
+  passengers: z.record(z.string(), z.object({ fullName, passport })),
+  cardNumber: testCard,
+});
 
-export type PaymentInput = z.output<typeof schema>;
+export type PaymentFields = z.input<typeof schema>;
 
 type Props = {
   passengerName: string;
-  priceCents: number;
+  checkout: Checkout;
+  city: (code: string) => string;
   busy: boolean;
-  onPay: (input: PaymentInput, onError: (error: unknown) => void) => void;
+  onPay: (
+    purchase: { tickets: TicketRequest[]; cardNumber: string },
+    onError: (error: unknown) => void,
+  ) => void;
 };
 
-export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
+export function PaymentForm({ passengerName, checkout, city, busy, onPay }: Props) {
+  const { flights } = checkout;
   const { control, register, handleSubmit, setError, setValue, formState } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { passenger: { fullName: passengerName, passport: "" }, cardNumber: "" },
+    defaultValues: { passengers: { p0: { fullName: passengerName, passport: "" } }, cardNumber: "" } as PaymentFields,
+    // Whoever loses the last seat also leaves the form
+    shouldUnregister: true,
   });
   const { errors } = formState;
+  const [seating, setSeating] = useState(() => seatingFor(flights, {}));
+  const current = seatingFor(flights, seating);
+  if (JSON.stringify(current) !== JSON.stringify(seating)) setSeating(current);
 
-  const submit = handleSubmit((input) =>
-    onPay(input, (error) =>
-      showFailure(error, setError, ["passenger.fullName", "passenger.passport", "cardNumber"]),
-    ),
-  );
+  const submit = handleSubmit(({ passengers, cardNumber }) => {
+    const tickets = flights.flatMap(({ flight }) =>
+      travellers(current).flatMap((person) => {
+        const holdId = current[flight.code]?.[person];
+        const passenger = passengers[`p${person}`];
+        return holdId && passenger ? [{ holdId, passenger }] : [];
+      }),
+    );
+    onPay({ tickets, cardNumber }, (error) => showFailure(error, setError, ["cardNumber"]));
+  });
 
-  const chosen = useWatch({ control, name: "cardNumber" });
+  const chosen = useWatch({ control, name: "cardNumber" }) ?? "";
 
   return (
-    <form onSubmit={submit} noValidate className="appear grid gap-10 rounded-2xl bg-white p-6 shadow-lg shadow-aegean/10 sm:p-8 lg:col-start-1 lg:row-start-1">
-      <fieldset>
-        <legend className="mb-4 text-2xl font-bold tracking-tight">{t("Who is flying?")}</legend>
-        <div className="grid items-start gap-5 sm:grid-cols-2">
-          <Field
-            label={t("Full name")}
-            autoComplete="off"
-            registration={register("passenger.fullName")}
-            error={errors.passenger?.fullName}
-          />
-          <Field
-            label={t("Passport")}
-            hint={t(PASSPORT_HINT)}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            registration={register("passenger.passport")}
-            error={errors.passenger?.passport}
-          />
-        </div>
-      </fieldset>
+    <form
+      onSubmit={submit}
+      noValidate
+      className="appear grid gap-10 self-start rounded-2xl bg-white p-6 shadow-lg shadow-aegean/10 sm:p-8 lg:col-start-1 lg:row-start-1"
+    >
+      <div className="grid gap-8">
+        <Travellers
+          flights={flights}
+          seating={current}
+          city={city}
+          register={register}
+          errors={errors.passengers}
+          onSeat={(flight, passenger, hold) => setSeating(changePlaces(current, flight, passenger, hold))}
+        />
+      </div>
       <fieldset>
         <legend className="mb-1 text-2xl font-bold tracking-tight">{t("Payment")}</legend>
         <p className="text-deep/75">{t("No money moves here. Choose a test card, and never type a real one.")}</p>
@@ -97,7 +115,7 @@ export function PaymentForm({ passengerName, priceCents, busy, onPay }: Props) {
         <FormMessage>{errors.root?.message}</FormMessage>
         <Button type="submit" disabled={busy}>
           <LockKeyhole className="size-5" aria-hidden="true" />
-          {busy ? t("Booking your seat...") : t("Pay {{price}}", { price: formatPrice(priceCents) })}
+          {busy ? t("Booking your seats...") : t("Pay {{price}}", { price: formatPrice(totalOf(checkout)) })}
         </Button>
       </div>
     </form>

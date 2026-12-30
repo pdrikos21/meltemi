@@ -1,6 +1,9 @@
 package io.github.pdrikos21.meltemi.payments;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,26 +34,29 @@ public class PaymentService {
         this.clock = clock;
     }
 
-    /** The amount comes from the flight and never from the browser. */
+    /** The amount comes from the flights and never from the browser. */
     Payment authorize(String userId, PaymentRequest request) {
         TestCard card = TestCard.withNumber(request.cardNumber())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "TEST_CARD_REQUIRED", "cardNumber"));
-        HeldSeat held = heldSeats.find(userId, request.holdId())
+        List<HeldSeat> held = heldSeats.findAll(userId, request.holdIds())
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "HOLD_ENDED"));
         if (card.refusal() != null) {
             throw new ApiException(HttpStatus.PAYMENT_REQUIRED, card.refusal(), "cardNumber");
         }
-        return mongo.insert(new Payment("test_" + UUID.randomUUID(), userId, held.holdId(),
-                held.flight().priceCents(), card.lastFour(), PaymentStatus.AUTHORIZED, held.expiresAt()));
+        long amount = held.stream().mapToLong(HeldSeat::priceCents).sum();
+        Instant firstEnd = held.stream().map(HeldSeat::expiresAt).min(Comparator.naturalOrder()).orElseThrow();
+        return mongo.insert(new Payment("test_" + UUID.randomUUID(), userId, request.holdIds(), amount, 0,
+                card.lastFour(), PaymentStatus.AUTHORIZED, firstEnd));
     }
 
     /**
-     * Takes the money for a booking. Call it inside the transaction of the booking.
+     * Takes the money for a trip. Call it inside the transaction of its bookings.
      *
-     * @return empty when the payment was used before, or belongs to another hold or person
+     * @return empty when the payment was used before, or belongs to other holds or another person
      */
-    public Optional<Payment> capture(String userId, String holdId, String paymentId) {
-        Query unused = unused(userId, paymentId).addCriteria(Criteria.where("holdId").is(holdId));
+    public Optional<Payment> capture(String userId, List<String> holdIds, String paymentId) {
+        Query unused = unused(userId, paymentId)
+                .addCriteria(Criteria.where("holdIds").size(holdIds.size()).all(holdIds));
         return Optional.ofNullable(mongo.findAndModify(unused, new Update().set("status", PaymentStatus.CAPTURED),
                 FindAndModifyOptions.options().returnNew(true), Payment.class));
     }
@@ -60,13 +66,17 @@ public class PaymentService {
         mongo.updateFirst(unused(userId, paymentId), new Update().set("status", PaymentStatus.VOIDED), Payment.class);
     }
 
-    /** Gives back the money of a cancelled booking. Call it inside the transaction of the cancellation. */
-    public void refund(String paymentId) {
+    /** Gives back the price of a cancelled ticket. Call it inside the transaction of the cancellation. */
+    public void refund(String paymentId, long cents) {
         Query captured = Query.query(Criteria.where("id").is(paymentId).and("status").is(PaymentStatus.CAPTURED));
-        if (mongo.updateFirst(captured, new Update().set("status", PaymentStatus.REFUNDED), Payment.class)
-                .getModifiedCount() != 1) {
+        Payment payment = mongo.findAndModify(captured, new Update().inc("refundedCents", cents),
+                FindAndModifyOptions.options().returnNew(true), Payment.class);
+        if (payment == null || payment.refundedCents() > payment.amountCents()) {
             // Stops the whole cancellation, because a seat must not become free without a refund
             throw new IllegalStateException("Payment " + paymentId + " cannot be refunded");
+        }
+        if (payment.refundedCents() == payment.amountCents()) {
+            mongo.updateFirst(captured, new Update().set("status", PaymentStatus.REFUNDED), Payment.class);
         }
     }
 

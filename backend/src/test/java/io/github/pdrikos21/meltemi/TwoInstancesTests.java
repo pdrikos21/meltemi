@@ -111,8 +111,9 @@ class TwoInstancesTests {
         assertThat(hold(lucky, flight, LAST_SEAT, keys.get(winner)).body()).isEqualTo(answers.get(winner).body());
         String holdId = value(answers.get(winner), "holdId");
         HttpResponse<String> ticket = lucky.post("/bookings", """
-                {"holdId":"%s","paymentId":"%s","passenger":{"fullName":"Lucky One","passport":"AB1234567"}}"""
-                .formatted(holdId, value(pay(lucky, holdId), "paymentId")), key());
+                {"paymentId":"%s","tickets":[{"holdId":"%s",\
+                "passenger":{"fullName":"Lucky One","passport":"AB1234567"}}]}"""
+                .formatted(value(pay(lucky, holdId), "paymentId"), holdId), key());
         assertThat(ticket.statusCode()).isEqualTo(201);
 
         // Both instances agree that the flight is full
@@ -221,7 +222,7 @@ class TwoInstancesTests {
 
     private static HttpResponse<String> pay(TestBrowser browser, String holdId) throws Exception {
         return browser.post("/payments",
-                "{\"holdId\":\"%s\",\"cardNumber\":\"4242424242424242\"}".formatted(holdId));
+                "{\"holdIds\":[\"%s\"],\"cardNumber\":\"4242424242424242\"}".formatted(holdId));
     }
 
     /** Reads one text value from a JSON answer. */

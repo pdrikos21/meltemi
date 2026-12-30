@@ -1,5 +1,8 @@
 package io.github.pdrikos21.meltemi.bookings;
 
+import java.util.List;
+
+import org.bson.Document;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Configuration;
@@ -25,17 +28,26 @@ class BookingSetup implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         IndexOperations bookings = mongo.indexOps(Booking.class);
         bookings.createIndex(new Index().on("code", Sort.Direction.ASC).unique().named("code_unique"));
+        giveTripsToOldBookings();
         giveTokensToOldBookings();
         bookings.createIndex(new Index().on("boardingToken", Sort.Direction.ASC).unique()
                 .named("boarding_token_unique"));
         // The last line of defence: one hold can never become two bookings
         bookings.createIndex(new Index().on("holdId", Sort.Direction.ASC).unique().named("hold_unique"));
+        bookings.createIndex(new Index().on("tripCode", Sort.Direction.ASC).named("trip"));
         bookings.createIndex(new Index().on("userId", Sort.Direction.ASC).on("bookedAt", Sort.Direction.DESC)
                 .named("history"));
         mongo.indexOps(CompletedRequest.class)
                 .createIndex(new Index().on("deleteAt", Sort.Direction.ASC).expire(0).named("expiry"));
         mongo.indexOps(OutboxEvent.class).createIndex(new Index().on("publishedAt", Sort.Direction.ASC)
                 .on("createdAt", Sort.Direction.ASC).named("waiting"));
+    }
+
+    /** Tickets from the time when each seat had its own payment are trips of one ticket. */
+    private void giveTripsToOldBookings() {
+        mongo.getCollection(mongo.getCollectionName(Booking.class)).updateMany(
+                new Document("tripCode", new Document("$exists", false)),
+                List.of(new Document("$set", new Document("tripCode", "$code").append("tripSize", 1))));
     }
 
     /** Tickets that were sold before the QR code existed get one too. */

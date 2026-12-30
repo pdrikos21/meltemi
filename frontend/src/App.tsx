@@ -19,8 +19,9 @@ import { Status } from "./pages/Status";
 // These screens arrive with their first visit, so the start page opens sooner
 const MapPage = lazy(async () => ({ default: (await import("./pages/map/MapPage")).MapPage }));
 const SeatsPage = lazy(async () => ({ default: (await import("./pages/seats/SeatsPage")).SeatsPage }));
-const PaymentPage = lazy(async () => ({ default: (await import("./pages/bookings/PaymentPage")).PaymentPage }));
+const CheckoutPage = lazy(async () => ({ default: (await import("./pages/bookings/CheckoutPage")).CheckoutPage }));
 const TicketPage = lazy(async () => ({ default: (await import("./pages/bookings/TicketPage")).TicketPage }));
+const TripPage = lazy(async () => ({ default: (await import("./pages/bookings/TripPage")).TripPage }));
 const Timetable = lazy(async () => ({ default: (await import("./pages/admin/Timetable")).Timetable }));
 const NewFlight = lazy(async () => ({ default: (await import("./pages/admin/NewFlight")).NewFlight }));
 const NewAdmin = lazy(async () => ({ default: (await import("./pages/admin/NewAdmin")).NewAdmin }));
@@ -51,13 +52,14 @@ export default function App() {
         <Route path="map" element={<Guard allow="passenger">{() => <MapPage />}</Guard>} />
         <Route path="flights/:code/seats" element={<Guard allow="passenger">{() => <SeatsPage />}</Guard>} />
         <Route
-          path="flights/:code/pay/:holdId"
+          path="checkout"
           element={
-            <Guard allow="passenger">{(account) => account && <PaymentPage passengerName={account.fullName} />}</Guard>
+            <Guard allow="passenger">{(account) => account && <CheckoutPage passengerName={account.fullName} />}</Guard>
           }
         />
         <Route path="bookings" element={<Guard allow="passenger">{() => <BookingsPage />}</Guard>} />
         <Route path="bookings/:code" element={<Guard allow="passenger">{() => <TicketPage />}</Guard>} />
+        <Route path="trips/:code" element={<Guard allow="passenger">{() => <TripPage />}</Guard>} />
         <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
         <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />
         <Route path="admin/users/new" element={<Guard allow="admin">{() => <NewAdmin />}</Guard>} />

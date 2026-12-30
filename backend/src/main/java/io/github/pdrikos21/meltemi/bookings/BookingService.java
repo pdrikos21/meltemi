@@ -4,8 +4,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -23,7 +28,7 @@ import io.github.pdrikos21.meltemi.payments.Payment;
 import io.github.pdrikos21.meltemi.payments.PaymentService;
 import io.github.pdrikos21.meltemi.web.ApiException;
 
-/** Turns a paid hold into a booking, and a booking back into a free seat. */
+/** Turns paid holds into tickets, and a ticket back into a free seat. */
 @Service
 class BookingService {
 
@@ -46,17 +51,19 @@ class BookingService {
         this.clock = clock;
     }
 
-    /** @param key stays the same when the web app repeats a request whose answer was lost */
-    Booking confirm(String userId, String key, BookingRequest request) {
+    /**
+     * Sells every seat of the request, or none of them.
+     *
+     * @param key stays the same when the web app repeats a request whose answer was lost
+     */
+    List<Booking> confirm(String userId, String key, BookingRequest request) {
         String requestId = userId + "|confirm|" + key;
         try {
-            HeldSeat held = heldSeats.find(userId, request.holdId()).orElseThrow(HoldEnded::new);
-            return transactions.run(() -> earlier(requestId, booking -> booking.matches(request)),
-                    () -> create(held, requestId, request));
+            List<HeldSeat> held = heldSeats.findAll(userId, request.holdIds()).orElseThrow(HoldEnded::new);
+            return transactions.run(() -> earlierTrip(requestId, request), () -> create(held, requestId, request));
         } catch (HoldEnded e) {
             // Usually too late, but maybe the same request was faster a moment ago
-            return earlier(requestId, booking -> booking.matches(request))
-                    .orElseThrow(() -> tooLate(userId, request));
+            return earlierTrip(requestId, request).orElseThrow(() -> tooLate(userId, request));
         }
     }
 
@@ -65,11 +72,10 @@ class BookingService {
         String requestId = userId + "|cancel|" + key;
         Booking booking = find(userId, code);
         try {
-            return transactions.run(() -> earlier(requestId, done -> done.code().equals(code)),
-                    () -> cancelNow(booking, requestId));
+            return transactions.run(() -> earlierCancellation(requestId, code), () -> cancelNow(booking, requestId));
         } catch (SeatNotSold e) {
             // Usually a second cancellation, but maybe the same request was faster a moment ago
-            return earlier(requestId, done -> done.code().equals(code))
+            return earlierCancellation(requestId, code)
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED"));
         }
     }
@@ -79,38 +85,75 @@ class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND"));
     }
 
-    /**
-     * The booking that the same request already made or cancelled.
-     *
-     * @param sameRequest false when the key was used before for something else
-     */
-    private Optional<Booking> earlier(String requestId, Predicate<Booking> sameRequest) {
-        Optional<Booking> booking = Optional.ofNullable(mongo.findById(requestId, CompletedRequest.class))
-                .flatMap(completed -> bookings.findByCode(completed.bookingCode()));
-        if (booking.isPresent() && !sameRequest.test(booking.get())) {
-            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED");
+    List<Booking> trip(String userId, String tripCode) {
+        List<Booking> trip = bookings.findByTripCodeOrderByDepartureAtAscIdAsc(tripCode).stream()
+                .filter(booking -> booking.userId().equals(userId)).toList();
+        if (trip.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND");
         }
-        return booking;
+        return trip;
     }
 
-    /** Runs in a transaction: the seat, the payment, the booking, the key and the news are saved together. */
-    private Booking create(HeldSeat held, String requestId, BookingRequest request) {
-        // The flight comes first, because it is where simultaneous requests meet
-        if (!heldSeats.book(held)) {
-            throw new HoldEnded();
+    /** The trip that the same request already bought. */
+    private Optional<List<Booking>> earlierTrip(String requestId, BookingRequest request) {
+        return earlierCode(requestId).map(bookings::findByTripCodeOrderByDepartureAtAscIdAsc).map(trip -> {
+            Set<BookingRequest.Ticket> sold = trip.stream()
+                    .map(booking -> new BookingRequest.Ticket(booking.holdId(), booking.passenger()))
+                    .collect(Collectors.toSet());
+            checkSameRequest(sold.equals(new HashSet<>(request.tickets()))
+                    && trip.getFirst().paymentId().equals(request.paymentId()));
+            return trip;
+        });
+    }
+
+    /** The ticket that the same request already cancelled. */
+    private Optional<Booking> earlierCancellation(String requestId, String code) {
+        return earlierCode(requestId).flatMap(done -> {
+            checkSameRequest(done.equals(code));
+            return bookings.findByCode(done);
+        });
+    }
+
+    private Optional<String> earlierCode(String requestId) {
+        return Optional.ofNullable(mongo.findById(requestId, CompletedRequest.class))
+                .map(CompletedRequest::bookingCode);
+    }
+
+    private static void checkSameRequest(boolean same) {
+        if (!same) {
+            throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED");
         }
-        Payment payment = payments.capture(held.userId(), held.holdId(), request.paymentId())
+    }
+
+    /** Runs in a transaction: the seats, the payment, the tickets, the key and the news are saved together. */
+    private List<Booking> create(List<HeldSeat> held, String requestId, BookingRequest request) {
+        // The flights come first, because they are where simultaneous requests meet
+        for (HeldSeat seat : held) {
+            if (!heldSeats.book(seat)) {
+                throw new HoldEnded();
+            }
+        }
+        Payment payment = payments.capture(held.getFirst().userId(), request.holdIds(), request.paymentId())
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PAYMENT_NOT_VALID"));
         // MongoDB keeps milliseconds, and the first answer must be equal to the repeated one
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        Flight flight = held.flight();
-        Booking booking = bookings.insert(new Booking(null, BookingCode.random(), BoardingToken.random(),
-                held.userId(), held.holdId(), flight.code(), flight.origin(), flight.destination(), flight.departureAt(), flight.durationMinutes(),
-                held.seat(), request.passenger(), payment.amountCents(), payment.id(), payment.cardLast4(),
-                BookingStatus.CONFIRMED, now, null));
-        mongo.insert(new CompletedRequest(requestId, booking.code(), now.plus(REMEMBER_REQUESTS)));
-        mongo.insert(OutboxEvent.bookingConfirmed(booking));
-        return booking;
+        String tripCode = BookingCode.random();
+        List<Booking> trip = new ArrayList<>();
+        for (int i = 0; i < held.size(); i++) {
+            HeldSeat seat = held.get(i);
+            Flight flight = seat.flight();
+            Booking booking = bookings.insert(new Booking(null, i == 0 ? tripCode : BookingCode.random(), tripCode,
+                    held.size(), BoardingToken.random(), seat.userId(), seat.holdId(), flight.code(), flight.origin(),
+                    flight.destination(), flight.departureAt(), flight.durationMinutes(), seat.seat(),
+                    request.tickets().get(i).passenger(), seat.priceCents(), payment.id(), payment.cardLast4(),
+                    BookingStatus.CONFIRMED, now, null));
+            mongo.insert(OutboxEvent.bookingConfirmed(booking));
+            trip.add(booking);
+        }
+        mongo.insert(new CompletedRequest(requestId, tripCode, now.plus(REMEMBER_REQUESTS)));
+        // The same order as in the repository, so a repeated request gets the same answer
+        trip.sort(Comparator.comparing(Booking::departureAt).thenComparing(Booking::id));
+        return trip;
     }
 
     /** Runs in a transaction: the seat, the refund, the booking, the key and the news are saved together. */
@@ -123,7 +166,7 @@ class BookingService {
         if (!heldSeats.takeBack(booking.flightCode(), booking.seat(), booking.holdId())) {
             throw new SeatNotSold();
         }
-        payments.refund(booking.paymentId());
+        payments.refund(booking.paymentId(), booking.priceCents());
         Booking cancelled = mongo.findAndModify(Query.query(Criteria.where("id").is(booking.id())),
                 new Update().set("status", BookingStatus.CANCELLED).set("cancelledAt", now),
                 FindAndModifyOptions.options().returnNew(true), Booking.class);
@@ -135,7 +178,7 @@ class BookingService {
     private ApiException tooLate(String userId, BookingRequest request) {
         payments.voidUnused(userId, request.paymentId());
         return new ApiException(HttpStatus.CONFLICT,
-                bookings.existsByHoldIdAndUserId(request.holdId(), userId) ? "ALREADY_BOOKED" : "HOLD_ENDED");
+                bookings.existsByHoldIdInAndUserId(request.holdIds(), userId) ? "ALREADY_BOOKED" : "HOLD_ENDED");
     }
 
     /** Leaves the transaction, so that everything it wrote disappears. */

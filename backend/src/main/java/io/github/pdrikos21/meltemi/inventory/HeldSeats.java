@@ -2,6 +2,7 @@ package io.github.pdrikos21.meltemi.inventory;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -13,6 +14,9 @@ import io.github.pdrikos21.meltemi.flights.SeatState;
 /** What payments and bookings may do with a hold. */
 @Service
 public class HeldSeats {
+
+    /** Ten flights with four seats each. It only stops requests that no person would send. */
+    public static final int MOST_AT_ONCE = 40;
 
     private final HoldRequestRepository requests;
     private final FlightRepository flights;
@@ -26,8 +30,20 @@ public class HeldSeats {
         this.clock = clock;
     }
 
-    /** Finds a hold that has not ended. Another person's hold looks the same as one that does not exist. */
-    public Optional<HeldSeat> find(String userId, String holdId) {
+    /**
+     * Finds holds that have not ended, in the order of their ids.
+     *
+     * @return empty when even one of them is missing, because people pay for all of their seats or for none
+     */
+    public Optional<List<HeldSeat>> findAll(String userId, List<String> holdIds) {
+        // An id that comes twice counts once, so the numbers differ and the answer is empty
+        List<HeldSeat> held = holdIds.stream().distinct().map(holdId -> find(userId, holdId))
+                .flatMap(Optional::stream).toList();
+        return held.size() == holdIds.size() ? Optional.of(held) : Optional.empty();
+    }
+
+    /** Another person's hold looks the same as one that does not exist. */
+    private Optional<HeldSeat> find(String userId, String holdId) {
         Instant now = clock.instant();
         return requests.findById(holdId)
                 .filter(request -> request.userId().equals(userId))

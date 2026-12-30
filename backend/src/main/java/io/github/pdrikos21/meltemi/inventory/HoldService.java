@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
 import io.github.pdrikos21.meltemi.flights.Seat;
+import io.github.pdrikos21.meltemi.flights.SeatState;
 import io.github.pdrikos21.meltemi.web.ApiException;
 
 /** Keeps a seat for ten minutes while its passenger pays. */
@@ -57,6 +59,17 @@ class HoldService {
             takeSeat(request, now);
         }
         return new Hold(request.holdId(), request.seat(), request.expiresAt());
+    }
+
+    /** The seats wait in the database, so they are the same on every device of the passenger. */
+    MyHolds holdsOf(String userId) {
+        Instant now = clock.instant();
+        Query query = Query.query(Criteria.where("seats").elemMatch(Criteria.where("holderId").is(userId)
+                .and("state").is(SeatState.HELD).and("expiresAt").gt(now))
+                .and("departureAt").gt(now)).with(Sort.by("departureAt", "code"));
+        return new MyHolds(now, mongo.find(query, Flight.class).stream()
+                .map(flight -> SeatMap.of(flight, userId, now))
+                .map(map -> new MyHolds.HeldFlight(map.flight(), map.myHolds())).toList());
     }
 
     /** Does nothing when the hold has ended or belongs to somebody else, and does not tell which one it was. */

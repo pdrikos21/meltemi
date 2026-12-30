@@ -23,24 +23,28 @@ function Backdrop({ airport }: { airport: string }) {
 type Props = {
   search: FlightSearch;
   city: (code: string) => string;
+  /** true when the passenger already holds a seat on the way there */
+  isReturn: boolean;
   searching: boolean;
   editing: boolean;
   onEdit: () => void;
 };
 
-export function Banner({ search, city, searching, editing, onEdit }: Props) {
-  const { from, to, date } = search;
+export function Banner({ search, city, isReturn, searching, editing, onEdit }: Props) {
+  const { from, to, date, back } = search;
   return (
     <section className="relative overflow-hidden bg-deep text-white">
       <Backdrop airport={to} />
       <div className="absolute inset-0 bg-linear-to-r from-deep/85 via-deep/60 to-deep/30 sm:via-deep/35 sm:to-transparent" />
       <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6 sm:pt-12">
+        {isReturn && <p className="appear mb-2 text-lg font-medium sm:text-xl">{t("Your return flight")}</p>}
         <h1 className="flex flex-wrap items-center gap-x-4 text-4xl font-bold tracking-tight sm:text-6xl">
           {city(from)} <span className="sr-only">{t("to")}</span>{" "}
           <ArrowRight className="size-8 sm:size-12" aria-hidden="true" />
           {city(to)}
         </h1>
         <p className="mt-3 text-xl">{formatDay(date)}</p>
+        {back && <p className="text-lg text-white/85">{t("Return: {{day}}", { day: formatDay(back) })}</p>}
         <RouteFlight key={`${from}${to}`} from={from} to={to} searching={searching} />
         <button
           type="button"

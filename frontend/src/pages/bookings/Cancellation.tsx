@@ -21,6 +21,7 @@ export function Cancellation({ booking }: { booking: Booking }) {
       showToast(t("Your booking {{code}} was cancelled.", { code: booking.code }));
       queryClient.setQueryData(["booking", booking.code], cancelled);
       queryClient.removeQueries({ queryKey: ["bookings"] });
+      queryClient.removeQueries({ queryKey: ["trip", booking.tripCode] });
       return queryClient.invalidateQueries({ queryKey: ["seats", booking.flightCode] });
     },
   });

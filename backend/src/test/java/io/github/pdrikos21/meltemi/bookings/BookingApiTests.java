@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,7 +108,7 @@ class BookingApiTests {
                 "\"departure\":\"2040-08-13T10:00:00\"", "\"passenger\":\"Eleni Papadaki\"",
                 "\"passportEnding\":\"567\"").doesNotContain("AB1234567", "test_");
         String ticket = "/bookings/" + value(booked, "code");
-        assertThat(maria.get(ticket).body()).isEqualTo(booked.body());
+        assertThat("[" + maria.get(ticket).body() + "]").isEqualTo(booked.body());
         // Somebody else cannot even learn that the code exists
         assertThat(passenger("nikos").get(ticket).statusCode()).isEqualTo(404);
         assertThat(maria.get(FLIGHT + "/seats").body())
@@ -194,6 +195,96 @@ class BookingApiTests {
         assertThat(late.body()).contains("HOLD_ENDED");
         assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.VOIDED);
         assertThat(nikos.get(FLIGHT + "/seats").body()).contains("{\"number\":\"5D\",\"status\":\"MINE\"}");
+    }
+
+    @Test
+    void onePaymentCoversEverySeatOfATrip() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String back = returnFlight();
+        String backSeat = hold(maria, back, "1A");
+        List<String> holds = List.of(backSeat, hold(maria, "12A"), hold(maria, "12B"));
+        // The passenger finds the seats on any device, the first flight first
+        assertThat(codes(maria.get("/holds"))).containsExactly("AT40081310", back.substring("/flights/".length()));
+        assertThat(passenger("nikos").get("/holds").body()).contains("\"flights\":[]");
+
+        HttpResponse<String> paid = pay(maria, holds, GOOD_CARD);
+        assertThat(paid.body()).contains("\"amountCents\":22800");
+        String key = key();
+        List<String> answers = allAtOnce(Collections.nCopies(8,
+                () -> book(maria, holds, value(paid, "paymentId"), key).body()));
+
+        assertThat(answers).allMatch(answers.getFirst()::equals);
+        assertThat(bookings.findAll()).extracting(Booking::seat).containsExactlyInAnyOrder("12A", "12B", "1A");
+        assertThat(bookings.findAll()).extracting(Booking::priceCents).containsExactlyInAnyOrder(6_900L, 6_900L, 9_000L);
+        String trip = bookings.findAll().getFirst().tripCode();
+        assertThat(bookings.findAll()).allMatch(ticket -> ticket.tripCode().equals(trip) && ticket.tripSize() == 3);
+        assertThat(maria.get("/bookings/trips/" + trip).body()).isEqualTo(answers.getFirst());
+        assertThat(passenger("nikos").get("/bookings/trips/" + trip).statusCode()).isEqualTo(404);
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.CAPTURED);
+        assertThat(mongo.findAll(OutboxEvent.class)).hasSize(3);
+        assertThat(maria.get("/holds").body()).contains("\"flights\":[]");
+    }
+
+    @Test
+    void aTripIsSoldCompletelyOrNotAtAll() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String back = returnFlight();
+        String early = hold(maria, "5D");
+        clock.forward(Duration.ofMinutes(6));
+        String late = hold(maria, back, "5D");
+        List<String> both = List.of(late, early);
+        String payment = value(pay(maria, both, GOOD_CARD), "paymentId");
+
+        // A payment works only for exactly the seats that it was made for
+        assertThat(book(maria, late, payment, key()).body()).contains("PAYMENT_NOT_VALID");
+        assertThat(book(maria, List.of(late, late), payment, key()).statusCode()).isEqualTo(409);
+        String other = value(pay(maria, both, GOOD_CARD), "paymentId");
+
+        clock.forward(Duration.ofMinutes(5));
+        assertThat(book(maria, both, other, key()).body()).contains("HOLD_ENDED");
+
+        assertThat(bookings.count()).isEqualTo(0L);
+        assertThat(maria.get(back + "/seats").body()).contains("{\"number\":\"5D\",\"status\":\"MINE\"}");
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsOnly(PaymentStatus.VOIDED);
+        // What is left can still be bought
+        String rest = value(pay(maria, late, GOOD_CARD), "paymentId");
+        assertThat(book(maria, late, rest, key()).statusCode()).isEqualTo(201);
+    }
+
+    @Test
+    void everyCancelledTicketGivesBackItsOwnPrice() throws Exception {
+        TestBrowser maria = passenger("maria");
+        List<String> holds = List.of(hold(maria, "12A"), hold(maria, "12B"), hold(maria, returnFlight(), "1A"));
+        String payment = value(pay(maria, holds, GOOD_CARD), "paymentId");
+        List<String> tickets = codes(book(maria, holds, payment, key()));
+        assertThat(tickets).hasSize(3);
+
+        cancel(maria, tickets.getLast(), key());
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::refundedCents).containsExactly(9_000L);
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.CAPTURED);
+
+        // Two tickets of one payment leave at the same moment, and no cent is lost
+        List<Integer> answers = allAtOnce(tickets.subList(0, 2).stream()
+                .map(code -> (Callable<Integer>) () -> cancel(maria, code, key()).statusCode()).toList());
+        assertThat(answers).containsOnly(200);
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::refundedCents).containsExactly(22_800L);
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.REFUNDED);
+    }
+
+    @Test
+    void aTicketFromBeforeTheTripsStillWorks() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String code = ticket(maria, FLIGHT, "9A");
+        mongo.updateFirst(Query.query(Criteria.where("code").is(code)),
+                new Update().unset("tripCode").unset("tripSize"), Booking.class);
+        mongo.updateMulti(new Query(), new Update().unset("holdIds").unset("refundedCents").set("holdId", "h_old"),
+                Payment.class);
+
+        setup.run(null);
+
+        assertThat(codes(maria.get("/bookings/trips/" + code))).containsExactly(code);
+        assertThat(cancel(maria, code, key()).statusCode()).isEqualTo(200);
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.REFUNDED);
     }
 
     @Test
@@ -344,6 +435,12 @@ class BookingApiTests {
         assertThat(extremes.body()).contains("\"status\":\"CANCELLED\"");
     }
 
+    /** Another flight with another price, so a sum shows whether every seat was counted. */
+    private String returnFlight() {
+        return "/flights/" + flights.insert(Flight.schedule(Airport.SKG, Airport.ATH,
+                LocalDateTime.of(2040, 8, 20, 18, 0), 55, 9_000)).code();
+    }
+
     private TestBrowser passenger(String username) throws Exception {
         return TestBrowser.passenger(port, username);
     }
@@ -373,14 +470,26 @@ class BookingApiTests {
     }
 
     private static HttpResponse<String> pay(TestBrowser browser, String hold, String card) throws Exception {
-        return browser.post("/payments", "{\"holdId\":\"%s\",\"cardNumber\":\"%s\"}".formatted(hold, card));
+        return pay(browser, List.of(hold), card);
+    }
+
+    private static HttpResponse<String> pay(TestBrowser browser, List<String> holds, String card) throws Exception {
+        return browser.post("/payments", "{\"holdIds\":[\"%s\"],\"cardNumber\":\"%s\"}"
+                .formatted(String.join("\",\"", holds), card));
     }
 
     private static HttpResponse<String> book(TestBrowser browser, String hold, String payment, String key)
             throws Exception {
-        return browser.post("/bookings", """
-                {"holdId":"%s","paymentId":"%s","passenger":{"fullName":"Eleni Papadaki","passport":"ab1234567"}}"""
-                .formatted(hold, payment), key);
+        return book(browser, List.of(hold), payment, key);
+    }
+
+    private static HttpResponse<String> book(TestBrowser browser, List<String> holds, String payment, String key)
+            throws Exception {
+        String tickets = holds.stream().map("""
+                {"holdId":"%s","passenger":{"fullName":"Eleni Papadaki","passport":"ab1234567"}}"""::formatted)
+                .collect(Collectors.joining(","));
+        return browser.post("/bookings",
+                "{\"paymentId\":\"%s\",\"tickets\":[%s]}".formatted(payment, tickets), key);
     }
 
     /** Reads one text value from a JSON answer. */

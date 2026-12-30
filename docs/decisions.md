@@ -2,6 +2,30 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The basket is the list of holds
+
+There is no separate basket that could disagree with the seats. Whatever a passenger holds, on any flight, is what the next payment covers.
+It lives in the database, so it survives a closed browser and is the same on a phone and a laptop.
+Every seat keeps its own ten minutes, and the page counts down to the first one that ends. When it ends, the others stay.
+
+## A trip is sold completely, or not at all
+
+One transaction takes every seat, even on two flights, so nobody ends up with a flight there and no way back.
+A payment remembers its holds and works only for exactly those. MongoDB stops one of two buyers who want the same flights in a
+different order, and that one tries again.
+
+## A trip is a mark on its tickets
+
+Each ticket keeps its own code, QR code and cancellation, because people miss or cancel one flight and not the whole journey.
+A trip is only the code of its first ticket, written on all of them. A separate document would repeat what the tickets already say.
+The payment counts what it gave back, so three refunds can never be more than was paid.
+Older tickets become trips of one ticket at the next start.
+
+## A return is a second search
+
+The API does not know about returns. The web app remembers the day in the address and searches the other way round.
+So two passengers can fly there and only one of them back, and every rule about seats exists once.
+
 ## The English text is the key of its translation
 
 The screens say `t("Choose your seat")`, so they stay readable, and English needs no list of its own.

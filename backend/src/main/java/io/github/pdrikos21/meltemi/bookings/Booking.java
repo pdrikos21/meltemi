@@ -11,6 +11,8 @@ import io.github.pdrikos21.meltemi.flights.Airport;
  * A sold seat. It copies the details of the flight, so a ticket always shows what the passenger bought.
  *
  * @param code          what the passenger reads on the ticket, unique
+ * @param tripCode      the same for all tickets of one payment: the code of the first of them
+ * @param tripSize      how many tickets were bought together
  * @param boardingToken the secret of the QR code, unique
  * @param holdId        the hold that became this booking, unique
  * @param priceCents    the amount that was really paid
@@ -20,6 +22,8 @@ import io.github.pdrikos21.meltemi.flights.Airport;
 record Booking(
         @Id String id,
         String code,
+        String tripCode,
+        int tripSize,
         String boardingToken,
         String userId,
         String holdId,
@@ -36,10 +40,4 @@ record Booking(
         BookingStatus status,
         Instant bookedAt,
         Instant cancelledAt) {
-
-    /** True when a repeated request asks for exactly the same booking. */
-    boolean matches(BookingRequest request) {
-        return holdId.equals(request.holdId()) && paymentId.equals(request.paymentId())
-                && passenger.equals(request.passenger());
-    }
 }

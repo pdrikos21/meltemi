@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { type FlightSearch, fetchDays } from "../../api";
 import { addDays, formatShortPrice, localDay, shortDay } from "../../format";
 import { t } from "../../language";
+import { searchParams } from "../searchRules";
 
 const DAYS = 5;
 
@@ -13,7 +14,7 @@ const ARROW =
 
 /** Five days around the chosen one, each with its lowest price. */
 export function DayStrip({ search }: { search: FlightSearch }) {
-  const { from, to, date } = search;
+  const { from, to, date, back } = search;
   const today = localDay(0);
   // The chosen day stands in the middle, unless that would show days that have passed
   const middle = addDays(date, -2);
@@ -30,7 +31,8 @@ export function DayStrip({ search }: { search: FlightSearch }) {
   const known = [...prices.values()].filter((price) => price !== null);
   const lowest = known.length > 1 ? Math.min(...known) : null;
 
-  const linkTo = (day: string) => `/?${new URLSearchParams({ from, to, date: day })}`;
+  // Nobody returns before leaving
+  const linkTo = (day: string) => `/?${searchParams({ from, to, date: day, back: back < day ? "" : back })}`;
   const arrow = (day: string, label: string, icon: ReactNode) =>
     day < today ? (
       <span />
