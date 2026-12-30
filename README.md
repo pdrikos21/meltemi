@@ -69,6 +69,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 
 - API: `cd backend`, then `.\mvnw.cmd test`. Docker must be running.
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
+- Map: `npm run map` makes `src/assets/map/europe.json` again from the data of Natural Earth
 - Photos: put pictures named after an airport (`skg.png`) or `hero.png` in `frontend/photos`, then `npm run photos`
 
 ## Where things are

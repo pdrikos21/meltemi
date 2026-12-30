@@ -2,6 +2,18 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The map belongs to us
+
+The coast comes from Natural Earth, which is in the public domain. `npm run map` cuts out Europe and keeps the Greek islands in detail.
+So the map needs no service, no key and no account, and it has the colours of Meltemi.
+A screen reader skips the drawing, because the list beside it has the same cities as real buttons. The list also works without WebGL.
+The curves are for the eye. The distance is the shortest way over the earth, and real flights are a little longer.
+
+## A screen arrives when somebody opens it
+
+The start page does not carry the code of the map, the plane and the administration.
+Only the map library is larger than 500 kB, and it waits until somebody opens the map.
+
 ## The QR code is a secret, the booking code is not
 
 A booking code has six letters, because people read it over the phone. The QR code holds 128 random bits instead.

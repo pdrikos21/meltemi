@@ -2,10 +2,26 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "./account";
 import App from "./App";
 import { addDays } from "./format";
+
+// Drawing needs WebGL, which exists only in real browsers. The list beside the map works without it
+vi.mock("./pages/map/EuropeMap", () => ({ EuropeMap: () => null }));
+
+// Loads the screens that normally arrive with their first visit, so no test has to wait for them
+beforeAll(async () => {
+  await Promise.all([
+    import("./pages/map/MapPage"),
+    import("./pages/seats/SeatsPage"),
+    import("./pages/bookings/PaymentPage"),
+    import("./pages/bookings/TicketPage"),
+    import("./pages/admin/Timetable"),
+    import("./pages/admin/NewFlight"),
+    import("./pages/admin/NewAdmin"),
+  ]);
+}, 60_000);
 
 const maria = {
   email: "maria@example.com",
@@ -254,9 +270,9 @@ const sold = {
 const airports = {
   status: 200,
   body: [
-    { code: "ATH", city: "Athens" },
-    { code: "SKG", city: "Thessaloniki" },
-    { code: "LHR", city: "London" },
+    { code: "ATH", city: "Athens", latitude: 37.9364, longitude: 23.9445 },
+    { code: "SKG", city: "Thessaloniki", latitude: 40.5197, longitude: 22.9709 },
+    { code: "LHR", city: "London", latitude: 51.47, longitude: -0.4543 },
   ],
 };
 
@@ -586,6 +602,31 @@ test("a postcard starts a search, and the airports can be swapped", async () => 
 
   await user.click(screen.getByRole("button", { name: "Swap the airports" }));
   expect([from.value, to.value]).toEqual(["SKG", "ATH"]);
+});
+
+test("the map leads to the cheapest day of a city", async () => {
+  signInPassenger();
+  answers["GET /destinations?from=ATH"] = {
+    status: 200,
+    body: [
+      { airport: "SKG", lowestPriceCents: 6_900, date: "2099-08-14", durationMinutes: 55 },
+      { airport: "LHR", lowestPriceCents: 14_950, date: "2099-08-13", durationMinutes: 240 },
+    ],
+  };
+  answers["GET /destinations?from=SKG"] = { status: 200, body: [] };
+  const user = open("/");
+
+  await user.click(await screen.findByRole("link", { name: "Map" }));
+  await user.click(await screen.findByRole("button", { name: "Thessaloniki from \u20ac69" }));
+  expect(screen.getByRole("heading", { name: "Thessaloniki" })).toBeTruthy();
+  expect(screen.getByText("Friday, 14 August 2099")).toBeTruthy();
+  expect(screen.getByText("299 km from Athens")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "See flights to Thessaloniki" }).getAttribute("href")).toBe(
+    "/?from=ATH&to=SKG&date=2099-08-14",
+  );
+
+  await user.selectOptions(screen.getByLabelText("From"), "SKG");
+  expect(await screen.findByText("There are no flights from Thessaloniki in the coming weeks.")).toBeTruthy();
 });
 
 test("a passenger pays and gets a ticket", async () => {

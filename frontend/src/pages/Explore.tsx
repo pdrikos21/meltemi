@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Map as MapIcon } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router";
 import { DestinationArt } from "../art/DestinationArt";
@@ -26,9 +26,19 @@ export function Explore({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="appear-later mt-12" aria-labelledby="explore">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="explore" className="text-3xl font-bold tracking-tight">
-          Explore Greece
-        </h2>
+        <div className="flex flex-wrap items-baseline gap-x-6">
+          <h2 id="explore" className="text-3xl font-bold tracking-tight">
+            Explore Greece
+          </h2>
+          <Link
+            to={signedIn ? "/map" : "/login"}
+            state={signedIn ? undefined : { from: "/map" }}
+            className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
+          >
+            <MapIcon className="size-5" aria-hidden="true" />
+            Open the map
+          </Link>
+        </div>
         <div className="hidden gap-3 sm:flex">
           <button type="button" aria-label="Previous destinations" onClick={() => move(-1)} className={ARROW}>
             <ArrowLeft className="size-5" aria-hidden="true" />

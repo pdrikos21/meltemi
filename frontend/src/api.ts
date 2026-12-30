@@ -109,7 +109,7 @@ export const deactivateAccount = async (password: string) =>
 export const reactivateAccount = (passport: string, code: string) =>
   post<void>("/accounts/reactivate", { passport, code });
 
-export type Airport = { code: string; city: string };
+export type Airport = { code: string; city: string; latitude: number; longitude: number };
 
 /** Times are local: the departure at the origin, the arrival at the destination. */
 export type Flight = {
@@ -134,6 +134,16 @@ export type NewFlight = Pick<Flight, "origin" | "destination" | "departure" | "d
 export const fetchAirports = (signal?: AbortSignal) => get<Airport[]>("/airports", signal);
 export const searchFlights = (search: FlightSearch, signal?: AbortSignal) =>
   get<SearchResult[]>(`/flights?${new URLSearchParams(search)}`, signal);
+
+/**
+ * A city with free seats in the coming weeks.
+ * @property date the first day with the lowest price
+ */
+export type Destination = { airport: string; lowestPriceCents: number; date: string; durationMinutes: number };
+
+/** The cheapest city comes first. */
+export const fetchDestinations = (from: string, signal?: AbortSignal) =>
+  get<Destination[]>(`/destinations?${new URLSearchParams({ from })}`, signal);
 
 /** @property lowestPriceCents null when no flight of the day has a free seat */
 export type DayPrice = { date: string; lowestPriceCents: number | null };

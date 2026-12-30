@@ -9,11 +9,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class AirportController {
 
-    record AirportView(String code, String city) {
+    record AirportView(String code, String city, double latitude, double longitude) {
     }
 
     @GetMapping("/api/v1/airports")
     List<AirportView> airports() {
-        return Arrays.stream(Airport.values()).map(airport -> new AirportView(airport.name(), airport.city())).toList();
+        return Arrays.stream(Airport.values()).map(airport -> new AirportView(airport.name(), airport.city(),
+                airport.latitude(), airport.longitude())).toList();
     }
 }

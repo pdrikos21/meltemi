@@ -1,0 +1,29 @@
+import { expect, test } from "vitest";
+import { distanceKm, onRoute, routeLine } from "./geo";
+
+const athens = { code: "ATH", city: "Athens", latitude: 37.9364, longitude: 23.9445 };
+const thessaloniki = { code: "SKG", city: "Thessaloniki", latitude: 40.5197, longitude: 22.9709 };
+const london = { code: "LHR", city: "London", latitude: 51.47, longitude: -0.4543 };
+
+test("knows how far two cities are", () => {
+  expect(Math.round(distanceKm(athens, thessaloniki))).toBe(299);
+  expect(Math.round(distanceKm(athens, london) / 10)).toBe(243);
+  expect(distanceKm(athens, athens)).toBe(0);
+});
+
+test("the route starts and ends at its airports", () => {
+  const line = routeLine(athens, london);
+  expect(line[0]?.[0]).toBeCloseTo(athens.longitude);
+  expect(line[0]?.[1]).toBeCloseTo(athens.latitude);
+  expect(line.at(-1)?.[0]).toBeCloseTo(london.longitude);
+  expect(line.at(-1)?.[1]).toBeCloseTo(london.latitude);
+});
+
+test("the plane looks where it flies", () => {
+  const east = { ...athens, longitude: 30 };
+  // Up at the start, level in the middle and down at the end
+  expect(onRoute(athens, east, 0).angle).toBeLessThan(-10);
+  expect(onRoute(athens, east, 0.5).angle).toBeCloseTo(0);
+  expect(onRoute(athens, east, 1).angle).toBeGreaterThan(10);
+  expect(Math.abs(onRoute(east, athens, 0.5).angle)).toBeCloseTo(180);
+});

@@ -1,24 +1,28 @@
+import { lazy } from "react";
 import { Route, Routes } from "react-router";
 import { ButtonLink } from "./components/Button";
 import { Guard } from "./components/Guard";
 import { Layout } from "./components/Layout";
 import { Page } from "./components/Page";
 import { AccountPage } from "./pages/AccountPage";
-import { NewAdmin } from "./pages/admin/NewAdmin";
-import { NewFlight } from "./pages/admin/NewFlight";
-import { Timetable } from "./pages/admin/Timetable";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
-import { PaymentPage } from "./pages/bookings/PaymentPage";
-import { TicketPage } from "./pages/bookings/TicketPage";
 import { CheckPage } from "./pages/check/CheckPage";
 import { ChangePassword } from "./pages/ChangePassword";
 import { Deactivate } from "./pages/Deactivate";
 import { Home } from "./pages/Home";
 import { Reactivate } from "./pages/Reactivate";
 import { Register } from "./pages/Register";
-import { SeatsPage } from "./pages/seats/SeatsPage";
 import { SignIn } from "./pages/SignIn";
 import { Status } from "./pages/Status";
+
+// These screens arrive with their first visit, so the start page opens sooner
+const MapPage = lazy(async () => ({ default: (await import("./pages/map/MapPage")).MapPage }));
+const SeatsPage = lazy(async () => ({ default: (await import("./pages/seats/SeatsPage")).SeatsPage }));
+const PaymentPage = lazy(async () => ({ default: (await import("./pages/bookings/PaymentPage")).PaymentPage }));
+const TicketPage = lazy(async () => ({ default: (await import("./pages/bookings/TicketPage")).TicketPage }));
+const Timetable = lazy(async () => ({ default: (await import("./pages/admin/Timetable")).Timetable }));
+const NewFlight = lazy(async () => ({ default: (await import("./pages/admin/NewFlight")).NewFlight }));
+const NewAdmin = lazy(async () => ({ default: (await import("./pages/admin/NewAdmin")).NewAdmin }));
 
 export default function App() {
   return (
@@ -41,6 +45,7 @@ export default function App() {
           element={<Guard allow="everyone">{(account) => <Deactivate account={account} />}</Guard>}
         />
         <Route path="reactivate" element={<Guard allow="visitors">{() => <Reactivate />}</Guard>} />
+        <Route path="map" element={<Guard allow="passenger">{() => <MapPage />}</Guard>} />
         <Route path="flights/:code/seats" element={<Guard allow="passenger">{() => <SeatsPage />}</Guard>} />
         <Route
           path="flights/:code/pay/:holdId"

@@ -3,6 +3,10 @@ package io.github.pdrikos21.meltemi.flights;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -51,7 +55,21 @@ class SearchController {
         return start.datesUntil(start.plusDays(days)).map(day -> new DayPrice(day, lowest.get(day))).toList();
     }
 
-    /** Both answers come from here, so a day never shows a price that its search does not have. */
+    /** Where a passenger can go from one airport in the coming weeks, the cheapest city first. */
+    @GetMapping("/api/v1/destinations")
+    Collection<Destination> destinations(@RequestParam("from") Airport from) {
+        Instant now = clock.instant();
+        Map<Airport, Destination> cheapest = new LinkedHashMap<>();
+        flights.find(Criteria.where("origin").is(from).and("departureAt").gt(now).lt(now.plus(MAX_DAYS, ChronoUnit.DAYS))
+                .and("archivedAt").is(null))
+                .stream().filter(flight -> flight.availableSeats() > 0)
+                // The next departure comes first, so among equal prices the earliest flight wins
+                .sorted(Comparator.comparingLong(FlightSummary::priceCents))
+                .forEach(flight -> cheapest.putIfAbsent(flight.destination(), Destination.of(flight)));
+        return cheapest.values();
+    }
+
+    /** The search and its days both come from here, so a day never shows a price that its search does not have. */
     private List<FlightSummary> withFreeSeats(Airport from, Airport to, LocalDate start, int days) {
         if (from == to) {
             throw invalid("to");

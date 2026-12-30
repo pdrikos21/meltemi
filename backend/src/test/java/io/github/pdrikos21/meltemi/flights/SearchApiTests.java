@@ -124,11 +124,31 @@ class SearchApiTests {
     }
 
     @Test
+    void showsWhereAPassengerCanGo() throws Exception {
+        schedule(Airport.ATH, Airport.SKG, "2040-08-14T12:00", 6_900);
+        schedule(Airport.ATH, Airport.SKG, "2040-08-15T12:00", 5_900);
+        schedule(Airport.ATH, Airport.SKG, "2040-08-16T12:00", 5_900);
+        schedule(Airport.ATH, Airport.JTR, "2040-08-14T12:00", 4_900);
+        // Full, departed, too far away and from another city
+        schedule(Airport.ATH, Airport.RHO, "2040-08-14T12:00");
+        setSeats("AR40081412", "seats.$[].state", SeatState.BOOKED);
+        schedule(Airport.ATH, Airport.HER, "2040-08-13T10:00");
+        schedule(Airport.ATH, Airport.LCA, "2040-10-13T12:00");
+        schedule(Airport.SKG, Airport.CHQ, "2040-08-14T12:00");
+
+        assertThat(passenger.get("/destinations?from=ATH").body()).isEqualTo("""
+                [{"airport":"JTR","lowestPriceCents":4900,"date":"2040-08-14","durationMinutes":55},\
+                {"airport":"SKG","lowestPriceCents":5900,"date":"2040-08-15","durationMinutes":55}]""");
+        assertThat(passenger.get("/destinations?from=FCO").body()).isEqualTo("[]");
+    }
+
+    @Test
     void namesTheWrongParameter() throws Exception {
         assertWrong("/flights?from=ATH&to=ATH&date=2040-08-13", "to");
         assertWrong("/flights?from=XXX&to=SKG&date=2040-08-13", "from");
         assertWrong("/flights?from=ATH&to=SKG&date=13-08-2040", "date");
         assertWrong("/flights?from=ATH&to=SKG", "date");
+        assertWrong("/destinations?from=XXX", "from");
         assertWrong("/flights/days?from=ATH&to=ATH&start=2040-08-13&days=5", "to");
         assertWrong("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=0", "days");
         assertWrong("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=32", "days");

@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigationType } from "react-router";
 import { useAccount } from "../account";
 import type { Account } from "../api";
 import { AccountMenu } from "./AccountMenu";
 import { ButtonLink } from "./Button";
 import { Logo } from "./Logo";
+import { Page } from "./Page";
 
 /** The links of the header. Each one also lights up for the screens behind it. */
 function linksFor(account: Account): { to: string; text: string; covers: (path: string) => boolean }[] {
@@ -19,6 +20,7 @@ function linksFor(account: Account): { to: string; text: string; covers: (path: 
   }
   return [
     { to: "/", text: "Flights", covers: (path) => path === "/" || path.startsWith("/flights") },
+    { to: "/map", text: "Map", covers: (path) => path === "/map" },
     { to: "/bookings", text: "My bookings", covers: (path) => path.startsWith("/bookings") },
     own,
   ];
@@ -85,7 +87,16 @@ export function Layout() {
           {account === null && <ButtonLink to="/login">Sign in</ButtonLink>}
         </div>
       </header>
-      <Outlet />
+      {/* Most screens arrive with their first visit */}
+      <Suspense
+        fallback={
+          <Page title="One moment">
+            <p>Loading this page...</p>
+          </Page>
+        }
+      >
+        <Outlet />
+      </Suspense>
       <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6 print:hidden">
         <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
           System status
