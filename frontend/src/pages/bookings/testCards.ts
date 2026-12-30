@@ -7,10 +7,11 @@ export const TEST_CARDS = [
   { number: "4000 0000 0000 9995", result: "Has no money" },
 ];
 
-const digits = (number: string) => number.replaceAll(" ", "");
+export const digits = (number: string) => number.replaceAll(" ", "");
+export const sameCard = (one: string, other: string) => digits(one) === digits(other);
 
 /** Refuses every other number here in the browser, so a real card typed by mistake is never sent anywhere. */
 export const testCard = z
   .string()
   .transform(digits)
-  .refine((number) => TEST_CARDS.some((card) => digits(card.number) === number), "Use one of the test cards.");
+  .refine((number) => TEST_CARDS.some((card) => sameCard(card.number, number)), "Use one of the test cards.");

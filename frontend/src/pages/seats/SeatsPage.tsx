@@ -1,14 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useCity } from "../../airports";
 import { answerWasLost, type Hold, holdSeat, releaseHold } from "../../api";
 import { FormMessage } from "../../components/FormMessage";
-import { Page } from "../../components/Page";
+import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { failureMessage } from "../../formErrors";
 import { dayOf, formatDay, formatPrice, timeOf } from "../../format";
+import { Aircraft } from "./Aircraft";
 import { Cabin, Legend } from "./Cabin";
+import { FlightSummary } from "./FlightSummary";
 import { MySeats } from "./MySeats";
 import { useSeats } from "./useSeats";
 
@@ -19,6 +22,7 @@ export function SeatsPage() {
   const queryClient = useQueryClient();
   const city = useCity();
   const map = useSeats(code);
+  useTitle("Choose your seat");
 
   const change = useMutation({
     mutationFn: async (wanted: Change) => {
@@ -54,7 +58,7 @@ export function SeatsPage() {
 
   if (!map.data) {
     return (
-      <Page title="Choose a seat">
+      <Page title="Choose your seat">
         {map.isError ? (
           <Problem error={map.error} retry={() => map.refetch()} busy={map.isFetching} />
         ) : (
@@ -72,61 +76,72 @@ export function SeatsPage() {
   });
 
   return (
-    <Page
-      title={`${city(flight.origin)} to ${city(flight.destination)}`}
-      intro={`${formatDay(dayOf(flight.departure))}, ${timeOf(flight.departure)} to ${timeOf(flight.arrival)}. ${formatPrice(flight.priceCents)} for each seat.`}
-    >
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 sm:px-6 lg:pb-16">
       <Link
         to={`/?${search}`}
-        className="-mt-3 inline-flex min-h-11 items-center font-medium text-aegean underline underline-offset-4"
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
       >
+        <ArrowLeft className="size-5" aria-hidden="true" />
         Back to flights
       </Link>
-      <div className="mt-2 mb-6">
-        <Legend />
-      </div>
-      <div className="grid gap-x-10 sm:grid-cols-[19.5rem_1fr]">
-        <div className="-mx-4 sm:mx-0">
-          <Cabin
-            seats={seats}
-            busySeat={busySeat}
-            onChoose={(seat) => {
-              const mine = myHolds.find((hold) => hold.seat === seat.number);
-              apply(
-                mine
-                  ? { seat: seat.number, holdId: mine.holdId }
-                  : { seat: seat.number, key: crypto.randomUUID() },
-              );
-            }}
-          />
+      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">Choose your seat</h1>
+      <p className="mt-2 text-lg text-deep/75">
+        {city(flight.origin)} to {city(flight.destination)}, {formatDay(dayOf(flight.departure))},{" "}
+        {timeOf(flight.departure)} to {timeOf(flight.arrival)}. {formatPrice(flight.priceCents)} for each seat.
+      </p>
+      <div className="mt-6 grid gap-x-8 lg:grid-cols-[1fr_23rem]">
+        <div>
+          <Legend />
+          <div className="-mx-4 mt-6 sm:mx-0">
+            <Aircraft>
+              <Cabin
+                seats={seats}
+                priceCents={flight.priceCents}
+                busySeat={busySeat}
+                onChoose={(seat) => {
+                  const mine = myHolds.find((hold) => hold.seat === seat.number);
+                  apply(
+                    mine
+                      ? { seat: seat.number, holdId: mine.holdId }
+                      : { seat: seat.number, key: crypto.randomUUID() },
+                  );
+                }}
+              />
+            </Aircraft>
+          </div>
         </div>
-        {/* Always in sight: at the bottom of a phone, beside the cabin on a wide screen */}
+        {/* Always in sight: at the bottom of a phone, beside the plane on a wide screen */}
         <section
           aria-label="Your seats"
-          className="sticky bottom-0 -mx-6 -mb-6 grid content-start gap-3 rounded-b-xl border-t border-line bg-foam px-4 py-3 sm:top-6 sm:bottom-auto sm:m-0 sm:p-5 sm:self-start sm:rounded-xl sm:border"
+          className="sticky bottom-0 z-20 -mx-4 rounded-t-2xl bg-white shadow-[0_-8px_24px] shadow-deep/15 sm:mx-0 lg:top-6 lg:bottom-auto lg:self-start lg:rounded-2xl lg:shadow-xl lg:shadow-aegean/15"
         >
-          <div>
-            <MySeats
-              flightCode={code}
-              map={map.data}
-              busySeat={busySeat}
-              onRelease={(hold) => apply({ seat: hold.seat, holdId: hold.holdId })}
-            />
+          <div className="max-lg:hidden">
+            <FlightSummary flight={flight} city={city} />
           </div>
-          <FormMessage>
-            {change.isError
-              ? `${change.variables.seat}: ${failureMessage(change.error)}`
-              : ended.length > 0
-                ? `The 10 minutes for ${ended.join(" and ")} have ended.`
-                : undefined}
-          </FormMessage>
-          {map.isRefetchError && (
-            <p role="status" className="text-sm text-red-700">
-              The map may be old, because Meltemi does not answer.
-            </p>
-          )}
+          <div className="grid gap-3 px-4 py-4 lg:p-6">
+            <div>
+              <MySeats
+                flightCode={code}
+                map={map.data}
+                busySeat={busySeat}
+                onRelease={(hold) => apply({ seat: hold.seat, holdId: hold.holdId })}
+              />
+            </div>
+            <FormMessage>
+              {change.isError
+                ? `${change.variables.seat}: ${failureMessage(change.error)}`
+                : ended.length > 0
+                  ? `The 10 minutes for ${ended.join(" and ")} have ended.`
+                  : undefined}
+            </FormMessage>
+            {map.isRefetchError && (
+              <p role="status" className="text-sm text-red-700">
+                The map may be old, because Meltemi does not answer.
+              </p>
+            )}
+          </div>
         </section>
       </div>
-    </Page>
+    </main>
   );
 }

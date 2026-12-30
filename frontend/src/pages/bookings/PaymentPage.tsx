@@ -1,32 +1,57 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Clock } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useCity } from "../../airports";
 import { answerWasLost, confirmBooking, type Hold, payForHold, type SeatMap, timeLeft } from "../../api";
 import { ButtonLink } from "../../components/Button";
-import { Page } from "../../components/Page";
+import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { failureMessage } from "../../formErrors";
 import { dayOf, formatCountdown, formatDay, formatPrice, timeOf } from "../../format";
 import { LAST_MINUTE, useTime } from "../../time";
+import { FlightSummary } from "../seats/FlightSummary";
+import { placeOf } from "../seats/seatPlan";
 import { useSeats } from "../seats/useSeats";
 import { PaymentForm, type PaymentInput } from "./PaymentForm";
 
-/** Stays at the top while the person fills in the form. */
-function Summary({ hold, map }: { hold: Hold; map: SeatMap }) {
+/** The seat, its price and its time: a bar at the top of a phone, or a card beside the form. */
+function Summary({ hold, map, city }: { hold: Hold; map: SeatMap; city: (code: string) => string }) {
   const left = timeLeft(hold, map, useTime());
   const ending = left <= LAST_MINUTE;
+  const price = formatPrice(map.flight.priceCents);
+  const clock = ending ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800";
   return (
-    <div className="sticky top-0 z-10 -mx-6 -mt-6 mb-6 flex items-center justify-between gap-4 rounded-t-xl border-b border-line bg-foam px-6 py-3">
-      <span className="font-semibold">Seat {hold.seat}</span>
-      <span>{formatPrice(map.flight.priceCents)}</span>
-      <span className={`tabular-nums ${ending ? "font-semibold text-red-700" : ""}`}>
-        {formatCountdown(left)} left
-      </span>
+    <>
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 bg-white px-4 py-3 shadow-lg shadow-aegean/10 sm:mx-0 sm:rounded-2xl sm:px-6 lg:hidden">
+        <span className="text-lg font-bold">Seat {hold.seat}</span>
+        <span className="tabular-nums">{price}</span>
+        <span className={`rounded-lg px-3 py-1.5 font-semibold tabular-nums ${clock}`}>{formatCountdown(left)}</span>
+      </div>
+      <aside
+        aria-label="Your flight"
+        className="self-start rounded-2xl bg-white shadow-xl shadow-aegean/15 max-lg:hidden lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1"
+      >
+        <FlightSummary flight={map.flight} city={city} />
+        <div className="grid gap-4 p-6">
+          <p className="text-lg">
+            <span className="font-bold">Seat {hold.seat}</span>, {placeOf(hold.seat)}
+          </p>
+          <p className={`flex items-center gap-3 rounded-xl px-4 py-3 ${clock}`}>
+            <Clock className="size-5" aria-hidden="true" />
+            <span>
+              Seat held for <span className="text-lg font-bold tabular-nums">{formatCountdown(left)}</span>
+            </span>
+          </p>
+          <p className="flex items-baseline justify-between border-t border-line pt-4">
+            Total <span className="text-3xl font-bold tabular-nums">{price}</span>
+          </p>
+        </div>
+      </aside>
       <span role="status" className="sr-only">
         {ending && "Less than a minute left for this seat."}
       </span>
-    </div>
+    </>
   );
 }
 
@@ -36,6 +61,7 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
   const navigate = useNavigate();
   const city = useCity();
   const map = useSeats(code);
+  useTitle("Pay for your seat");
 
   // Remembers what was already paid, so a second press continues where the first one stopped
   const attempt = useRef<{ input: string; paymentId: string; key: string }>(null);
@@ -100,17 +126,28 @@ export function PaymentPage({ passengerName }: { passengerName: string }) {
     );
   }
   return (
-    <Page
-      title="Pay for your seat"
-      intro={`${city(flight.origin)} to ${city(flight.destination)}, ${formatDay(dayOf(flight.departure))}, ${timeOf(flight.departure)}.`}
-    >
-      <Summary hold={hold} map={map.data} />
-      <PaymentForm
-        passengerName={passengerName}
-        priceCents={flight.priceCents}
-        busy={booking.isPending || booking.isSuccess}
-        onPay={(input, onError) => booking.mutate(input, { onError })}
-      />
-    </Page>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-16 sm:px-6">
+      <Link
+        to={`/flights/${code}/seats`}
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean"
+      >
+        <ArrowLeft className="size-5" aria-hidden="true" />
+        Back to the seats
+      </Link>
+      <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">Pay for your seat</h1>
+      <p className="mt-2 text-lg text-deep/75 lg:hidden">
+        {city(flight.origin)} to {city(flight.destination)}, {formatDay(dayOf(flight.departure))},{" "}
+        {timeOf(flight.departure)}.
+      </p>
+      <div className="mt-6 grid gap-x-8 gap-y-5 lg:grid-cols-[1fr_23rem]">
+        <Summary hold={hold} map={map.data} city={city} />
+        <PaymentForm
+          passengerName={passengerName}
+          priceCents={flight.priceCents}
+          busy={booking.isPending || booking.isSuccess}
+          onPay={(input, onError) => booking.mutate(input, { onError })}
+        />
+      </div>
+    </main>
   );
 }

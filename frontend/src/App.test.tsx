@@ -459,15 +459,15 @@ test("a passenger holds a seat and releases it", async () => {
   const user = open("/?from=ATH&to=SKG&date=2099-08-13");
 
   await user.click(await screen.findByRole("link", { name: "Choose a seat on AT27081310" }));
-  expect(await screen.findByRole("heading", { name: "Athens to Thessaloniki" })).toBeTruthy();
-  await user.click(await screen.findByRole("button", { name: "12A, window, free" }));
+  expect(await screen.findByRole("heading", { name: "Choose your seat" })).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: "12A, window, available" }));
 
-  expect(await screen.findByRole("button", { name: "12A, window, yours" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "12A, window, selected" })).toBeTruthy();
   expect(screen.getByText(/^(10:00|9:59)$/)).toBeTruthy();
   expect(holdRequests()[0]?.body).toEqual({ seat: "12A" });
 
   await user.click(screen.getByRole("button", { name: "Release 12A" }));
-  expect(await screen.findByRole("button", { name: "12A, window, free" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "12A, window, available" })).toBeTruthy();
   expect(screen.getByText(/stays yours for 10 minutes/)).toBeTruthy();
 });
 
@@ -480,7 +480,7 @@ test("a lost answer is asked again with the same key", async () => {
   ];
   const user = open("/flights/AT27081310/seats");
 
-  await user.click(await screen.findByRole("button", { name: "1C, aisle, free" }));
+  await user.click(await screen.findByRole("button", { name: "1C, aisle, available" }));
 
   const alert = await screen.findByRole("alert", undefined, { timeout: 3000 });
   expect(alert.textContent).toContain("1C: Another passenger just took this seat");
@@ -495,7 +495,7 @@ test("the arrow keys walk through the cabin", async () => {
   signInPassenger();
   answers["GET /flights/AT27081310/seats"] = cabin({}, { "1A": "BOOKED", "1D": "HELD" });
   const user = open("/flights/AT27081310/seats");
-  const first = await screen.findByRole("button", { name: "1B, middle, free" });
+  const first = await screen.findByRole("button", { name: "1B, middle, available" });
   const focused = () => document.activeElement?.getAttribute("data-seat");
 
   first.focus();
@@ -507,7 +507,7 @@ test("the arrow keys walk through the cabin", async () => {
 
   await user.keyboard("{ArrowUp}{End}");
   expect(focused()).toBe("1F");
-  screen.getByRole("button", { name: "36C, aisle, free" }).focus();
+  screen.getByRole("button", { name: "36C, aisle, available" }).focus();
   await user.keyboard("{ArrowDown}");
   expect(focused()).toBe("37B");
   await user.keyboard("{ArrowRight}{ArrowDown}");
@@ -532,6 +532,7 @@ test("tells when the time of a seat has ended", async () => {
 
 const ticket = {
   code: "K7MQ2X",
+  boardingToken: "q3VbT0mZ8kXo1Yc5nR7sWg",
   status: "CONFIRMED",
   flightCode: "AT27081310",
   origin: "ATH",
@@ -568,7 +569,7 @@ test("signing in continues where the visitor was going", async () => {
   await user.type(screen.getByLabelText("Password"), "password1");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-  expect(await screen.findByRole("heading", { name: "Athens to Thessaloniki" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Choose your seat" })).toBeTruthy();
 });
 
 test("a postcard starts a search, and the airports can be swapped", async () => {
@@ -605,6 +606,7 @@ test("a passenger pays and gets a ticket", async () => {
   expect(screen.getByRole("link", { name: "Pay for 12B" }).getAttribute("href")).toBe(
     "/flights/AT27081310/pay/h_12B",
   );
+  expect(screen.getByRole("img", { name: /^QR code/ })).toBeTruthy();
   // Paid once and confirmed twice with the same key, and the booking never sees the card
   expect(sentTo("POST /payments").map((request) => request.body)).toEqual([
     { holdId: "h_12A", cardNumber: "4242424242424242" },
@@ -657,6 +659,27 @@ test("a late payment explains that nothing was charged", async () => {
   expect(screen.getByRole("link", { name: "Choose a seat" })).toBeTruthy();
 });
 
+test("whoever scans a ticket sees whether it is valid", async () => {
+  answers["GET /airports"] = airports;
+  const { flightCode, origin, destination, departure, seat } = ticket;
+  answers["GET /boarding/q3VbT0mZ8kXo1Yc5nR7sWg"] = {
+    status: 200,
+    body: { result: "CANCELLED", flightCode, origin, destination, departure, seat, passenger: "Maria P." },
+  };
+  open("/check/q3VbT0mZ8kXo1Yc5nR7sWg");
+
+  expect(await screen.findByText("Cancelled ticket")).toBeTruthy();
+  expect(screen.getByText("Maria P.")).toBeTruthy();
+  expect(await screen.findByText("Athens to Thessaloniki")).toBeTruthy();
+});
+
+test("a code that Meltemi did not make is not a ticket", async () => {
+  answers["GET /boarding/made-up"] = { status: 404, body: { code: "TICKET_UNKNOWN", fields: [] } };
+  open("/check/made-up");
+
+  expect(await screen.findByText("This is not a ticket of Meltemi.")).toBeTruthy();
+});
+
 test("a ticket of somebody else does not exist", async () => {
   signInPassenger();
   answers["GET /bookings/AAAAAA"] = { status: 404, body: { code: "BOOKING_NOT_FOUND", fields: [] } };
@@ -680,6 +703,9 @@ test("a passenger cancels a booking after a second question", async () => {
 
   expect(await screen.findByText(/^Cancelled, .69\.00 refunded$/, undefined, { timeout: 3000 })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+  // A cancelled ticket cannot be taken along
+  expect(screen.queryByRole("img", { name: /^QR code/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
   const [first, second] = sentTo("POST /bookings/K7MQ2X/cancel");
   expect(first?.headers["Idempotency-Key"]).toMatch(/^[\w-]{36}$/);
   expect(second?.headers["Idempotency-Key"]).toBe(first?.headers["Idempotency-Key"]);

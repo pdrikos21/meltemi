@@ -25,6 +25,7 @@ const MESSAGES: Record<string, string> = {
   PAYMENT_NOT_VALID: "This payment could not be used. Try again.",
   ALREADY_BOOKED: "You have already booked this seat.",
   BOOKING_NOT_FOUND: "Your account has no booking with this code.",
+  TICKET_UNKNOWN: "This is not a ticket of Meltemi.",
   ALREADY_CANCELLED: "This booking is already cancelled.",
   FLIGHT_DEPARTED: "This flight has departed, so the booking cannot be cancelled.",
   BUSY: "Many people are booking this flight right now. Try again in a moment.",

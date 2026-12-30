@@ -15,6 +15,36 @@ body {
   color: var(--color-deep);
 }
 
+/* The label over a seat. Only a mouse or the keyboard shows it, and the button itself says the same */
+.seat-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 0.375rem);
+  display: none;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--color-deep);
+  color: white;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.seat-tip:focus-visible::after {
+  display: block;
+}
+@media (hover: hover) {
+  .seat-tip:hover::after {
+    display: block;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
+}
+
 /* Movement is only for people who did not ask their device to avoid it */
 @media (prefers-reduced-motion: no-preference) {
   .appear {
@@ -37,6 +67,12 @@ body {
   }
   .draw-route {
     animation: draw-route 1.8s ease-in-out;
+  }
+  .draw-tick {
+    animation: draw-route 0.5s 0.4s ease-out backwards;
+  }
+  .print-out {
+    animation: print-out 1.4s 0.3s ease-in-out backwards;
   }
   .again {
     animation-iteration-count: infinite;
@@ -74,6 +110,17 @@ body {
 @keyframes draw-route {
   from {
     stroke-dashoffset: 1;
+  }
+}
+
+/* A new ticket comes out like from a printer. The negative sizes leave room for its shadow */
+@keyframes print-out {
+  from {
+    clip-path: inset(0 -3rem 100% -3rem);
+    translate: 0 -1.5rem;
+  }
+  to {
+    clip-path: inset(-3rem);
   }
 }
 

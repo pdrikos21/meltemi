@@ -104,8 +104,8 @@ class BookingService {
         // MongoDB keeps milliseconds, and the first answer must be equal to the repeated one
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         Flight flight = held.flight();
-        Booking booking = bookings.insert(new Booking(null, BookingCode.random(), held.userId(), held.holdId(),
-                flight.code(), flight.origin(), flight.destination(), flight.departureAt(), flight.durationMinutes(),
+        Booking booking = bookings.insert(new Booking(null, BookingCode.random(), BoardingToken.random(),
+                held.userId(), held.holdId(), flight.code(), flight.origin(), flight.destination(), flight.departureAt(), flight.durationMinutes(),
                 held.seat(), request.passenger(), payment.amountCents(), payment.id(), payment.cardLast4(),
                 BookingStatus.CONFIRMED, now, null));
         mongo.insert(new CompletedRequest(requestId, booking.code(), now.plus(REMEMBER_REQUESTS)));

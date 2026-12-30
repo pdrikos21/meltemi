@@ -10,15 +10,17 @@ import io.github.pdrikos21.meltemi.flights.Airport;
 /**
  * A sold seat. It copies the details of the flight, so a ticket always shows what the passenger bought.
  *
- * @param code        what the passenger reads on the ticket, unique
- * @param holdId      the hold that became this booking, unique
- * @param priceCents  the amount that was really paid
- * @param cancelledAt when the passenger cancelled it, otherwise null
+ * @param code          what the passenger reads on the ticket, unique
+ * @param boardingToken the secret of the QR code, unique
+ * @param holdId        the hold that became this booking, unique
+ * @param priceCents    the amount that was really paid
+ * @param cancelledAt   when the passenger cancelled it, otherwise null
  */
 @Document("bookings")
 record Booking(
         @Id String id,
         String code,
+        String boardingToken,
         String userId,
         String holdId,
         String flightCode,

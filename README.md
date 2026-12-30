@@ -79,7 +79,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../flights` | Timetable, search, prices |
 | `backend/.../inventory` | Holds. The only code that changes the state of a seat |
 | `backend/.../payments` | The payment simulator |
-| `backend/.../bookings` | Confirmation, cancellation, history |
+| `backend/.../bookings` | Confirmation, cancellation, history, ticket check for the gate |
 | `frontend/src/pages` | One folder or file for each screen |
 
 ## What it does not do yet

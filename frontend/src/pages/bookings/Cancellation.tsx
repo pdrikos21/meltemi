@@ -24,7 +24,7 @@ export function Cancellation({ booking }: { booking: Booking }) {
 
   if (!asking) {
     return (
-      <div className="mt-6 border-t border-line pt-6">
+      <div className="mt-8 border-t border-line pt-6">
         <Button secondary onClick={() => setAsking(true)}>
           Cancel booking
         </Button>
@@ -32,7 +32,7 @@ export function Cancellation({ booking }: { booking: Booking }) {
     );
   }
   return (
-    <section aria-label="Cancel booking" className="mt-6 grid gap-4 border-t border-line pt-6">
+    <section aria-label="Cancel booking" className="mt-8 grid gap-4 rounded-2xl bg-white p-6 shadow-lg shadow-aegean/10">
       <p>
         You will lose seat {booking.seat}, and somebody else can take it. {formatPrice(booking.priceCents)} will go
         back to test card {booking.cardLast4}.

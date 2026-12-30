@@ -138,8 +138,8 @@ class AdminApiTests {
                 .isEqualTo(403);
         assertThat(visitor.post("/admin/users", "{\"fullName\":\"Maria\",\"email\":\"m@example.com\"}").statusCode())
                 .isEqualTo(403);
-        // The list of airports is for everyone who signed in
-        assertThat(visitor.get("/airports").body()).contains("{\"code\":\"SKG\",\"city\":\"Thessaloniki\"}");
+        // The list of airports is for everyone, because the check of a ticket shows cities without an account
+        assertThat(new TestBrowser(port).get("/airports").body()).contains("{\"code\":\"SKG\",\"city\":\"Thessaloniki\"}");
     }
 
     @Test

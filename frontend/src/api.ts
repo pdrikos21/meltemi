@@ -172,6 +172,8 @@ export type Passenger = { fullName: string; passport: string };
 /** A ticket. Times are local, like the times of a flight. */
 export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bookedSeats"> & {
   code: string;
+  /** the secret of the QR code */
+  boardingToken: string;
   status: "CONFIRMED" | "CANCELLED";
   flightCode: string;
   seat: string;
@@ -182,6 +184,15 @@ export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bo
   cancelledAt: string | null;
   canCancel: boolean;
 };
+
+export type CheckResult = "VALID" | "CANCELLED" | "DEPARTED";
+/** What anybody who scans a ticket may know about it. */
+export type TicketCheck = Pick<Booking, "flightCode" | "origin" | "destination" | "departure" | "seat" | "passenger"> & {
+  result: CheckResult;
+};
+
+export const checkTicket = (token: string, signal?: AbortSignal) =>
+  get<TicketCheck>(`/boarding/${encodeURIComponent(token)}`, signal);
 
 export type HistoryFilter = { destination: string; sort: "newest" | "oldest" };
 export type Extremes = { mostExpensive: Booking | null; cheapest: Booking | null };

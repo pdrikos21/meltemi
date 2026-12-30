@@ -1,74 +1,76 @@
-import { useQuery } from "@tanstack/react-query";
-import { useLocation, useParams } from "react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowLeft, ArrowRight, Download, Printer } from "lucide-react";
+import { Link, useLocation, useParams } from "react-router";
 import { useCity } from "../../airports";
 import { type Booking, fetchBooking, type Hold } from "../../api";
-import { ButtonLink } from "../../components/Button";
-import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
+import { Button, ButtonLink } from "../../components/Button";
+import { FormMessage } from "../../components/FormMessage";
+import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
-import { dayOf, formatDay, formatDuration, formatPrice, timeOf } from "../../format";
-import { BookingState } from "./BookingState";
+import { BoardingPass } from "./BoardingPass";
 import { Cancellation } from "./Cancellation";
 
-function Stop({ airport, city, time, end }: { airport: string; city: string; time: string; end?: boolean }) {
+/** A tick that draws itself, for the moment after the payment. */
+function Success({ text }: { text: string }) {
   return (
-    <div className={end ? "text-right" : ""}>
-      <p className="text-4xl font-semibold tracking-tight sm:text-5xl">{airport}</p>
-      <p>{city}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums">{timeOf(time)}</p>
-    </div>
+    <p role="status" className="appear mb-6 flex items-center gap-4 text-xl font-semibold text-emerald-900 print:hidden">
+      <svg viewBox="0 0 48 48" className="size-14 shrink-0" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="#d1fae5" />
+        <path
+          d="M14 25l7 7 14-15"
+          pathLength={1}
+          strokeDasharray="1"
+          stroke="#047857"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="draw-tick"
+        />
+      </svg>
+      {text}
+    </p>
   );
 }
 
-function Ticket({ booking }: { booking: Booking }) {
+/** Two ways to take the ticket along. */
+function TakeAlong({ booking }: { booking: Booking }) {
   const city = useCity();
-  const details = [
-    ["Passenger", booking.passenger],
-    ["Seat", booking.seat],
-    ["Date", formatDay(dayOf(booking.departure))],
-    ["Flight", booking.flightCode],
-    ["Passport", `ends in ${booking.passportEnding}`],
-    ["Paid", `${formatPrice(booking.priceCents)}, test card ${booking.cardLast4}`],
-  ];
+  const download = useMutation({
+    // The code that writes PDF files is large, so it arrives with the first click
+    mutationFn: async () => (await import("./ticketPdf")).downloadTicket(booking, city),
+  });
   return (
-    <article aria-label="Ticket" className="rounded-xl border border-line">
-      <div className="flex items-start justify-between gap-2 p-5 sm:gap-4 sm:p-6">
-        <Stop airport={booking.origin} city={city(booking.origin)} time={booking.departure} />
-        <p className="mt-3 flex-1 border-b border-field pb-1 text-center text-sm whitespace-nowrap">
-          {formatDuration(booking.durationMinutes)}
-        </p>
-        <Stop airport={booking.destination} city={city(booking.destination)} time={booking.arrival} end />
-      </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 px-5 pb-6 sm:px-6">
-        {details.map(([name, value]) => (
-          <div key={name}>
-            <dt className="text-sm text-deep/75">{name}</dt>
-            <dd className="font-medium wrap-anywhere">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-b-xl border-t border-dashed border-field bg-foam p-5 sm:p-6">
-        <div>
-          <p className="text-sm text-deep/75">Booking code</p>
-          <p className="text-3xl font-semibold tracking-widest">{booking.code}</p>
+    <>
+      <Button onClick={() => download.mutate()} disabled={download.isPending}>
+        <Download className="size-5" aria-hidden="true" />
+        {download.isPending ? "Preparing..." : "Download PDF"}
+      </Button>
+      <Button secondary onClick={() => window.print()}>
+        <Printer className="size-5" aria-hidden="true" />
+        Print
+      </Button>
+      {download.isError && (
+        <div className="basis-full">
+          <FormMessage>The PDF could not be made. Try again, or print the page.</FormMessage>
         </div>
-        <BookingState booking={booking} />
-      </div>
-    </article>
+      )}
+    </>
   );
 }
 
 export function TicketPage() {
   const { code = "" } = useParams();
-  const next = (useLocation().state as { next?: Hold } | null)?.next;
+  const { notice, next } = (useLocation().state ?? {}) as { notice?: string; next?: Hold };
+  const city = useCity();
   const booking = useQuery({
     queryKey: ["booking", code],
     queryFn: ({ signal }) => fetchBooking(code, signal),
   });
+  useTitle("Your boarding pass");
 
   if (!booking.data) {
     return (
-      <Page title="Your ticket">
+      <Page title="Your boarding pass">
         {booking.isError ? (
           <Problem error={booking.error} retry={() => booking.refetch()} busy={booking.isFetching} />
         ) : (
@@ -77,21 +79,39 @@ export function TicketPage() {
       </Page>
     );
   }
-  const seats = `/flights/${booking.data.flightCode}`;
+  const flight = `/flights/${booking.data.flightCode}`;
+  const confirmed = booking.data.status === "CONFIRMED";
   return (
-    <Page title="Your ticket">
-      <Notice />
-      <Ticket booking={booking.data} />
-      <div className="mt-6 flex flex-wrap gap-3">
-        {next && <ButtonLink to={`${seats}/pay/${next.holdId}`}>{`Pay for ${next.seat}`}</ButtonLink>}
-        <ButtonLink to={`${seats}/seats`} secondary>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-16 sm:px-6 print:p-0">
+      <Link
+        to="/bookings"
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-aegean hover:text-deep focus-visible:outline-2 focus-visible:outline-aegean print:hidden"
+      >
+        <ArrowLeft className="size-5" aria-hidden="true" />
+        All my bookings
+      </Link>
+      <h1 className="mt-1 mb-6 text-4xl font-bold tracking-tight sm:text-5xl print:hidden">Your boarding pass</h1>
+      {notice && confirmed && <Success text={notice} />}
+      <div className={notice && confirmed ? "print-out" : "appear"}>
+        <BoardingPass booking={booking.data} city={city} />
+      </div>
+      <div className="mt-8 flex flex-wrap gap-3 print:hidden">
+        {next && (
+          <ButtonLink to={`${flight}/pay/${next.holdId}`}>
+            Pay for {next.seat}
+            <ArrowRight className="size-5" aria-hidden="true" />
+          </ButtonLink>
+        )}
+        {confirmed && <TakeAlong booking={booking.data} />}
+        <ButtonLink to={`${flight}/seats`} secondary>
           Choose another seat
         </ButtonLink>
-        <ButtonLink to="/bookings" secondary>
-          All my bookings
-        </ButtonLink>
       </div>
-      {booking.data.canCancel && <Cancellation booking={booking.data} />}
-    </Page>
+      {booking.data.canCancel && (
+        <div className="print:hidden">
+          <Cancellation booking={booking.data} />
+        </div>
+      )}
+    </main>
   );
 }

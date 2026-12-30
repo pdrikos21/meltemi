@@ -43,7 +43,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="relative z-20 bg-white">
+      <header className="relative z-20 bg-white print:hidden">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             to="/"
@@ -86,7 +86,7 @@ export function Layout() {
         </div>
       </header>
       <Outlet />
-      <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6">
+      <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6 print:hidden">
         <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
           System status
         </Link>

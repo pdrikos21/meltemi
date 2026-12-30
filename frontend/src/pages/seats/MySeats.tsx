@@ -1,7 +1,9 @@
+import { ArrowRight, Clock, X } from "lucide-react";
 import { type Hold, type SeatMap, timeLeft } from "../../api";
 import { ButtonLink } from "../../components/Button";
-import { formatCountdown } from "../../format";
+import { formatCountdown, formatPrice } from "../../format";
 import { LAST_MINUTE, useTime } from "../../time";
+import { placeOf } from "./seatPlan";
 
 type Props = {
   flightCode: string;
@@ -16,45 +18,64 @@ export function MySeats({ flightCode, map, busySeat, onRelease }: Props) {
   const holds = map.myHolds;
   // Each seat has its own ticket, and the one that ends first is paid first
   const next = holds.toSorted((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
+  const total = formatPrice(map.flight.priceCents * holds.length);
   const ending = holds.filter((hold) => timeLeft(hold, map, time) <= LAST_MINUTE).map((hold) => hold.seat);
 
   return (
     <>
-      <h2 className="text-lg font-semibold">Your seats</h2>
+      <div className="flex items-baseline justify-between text-xl font-bold tracking-tight">
+        <h2>Your seats</h2>
+        {/* A phone has no room for a separate line */}
+        {next && <span className="tabular-nums lg:hidden">{total}</span>}
+      </div>
       {holds.length === 0 ? (
-        <p className="mt-1 text-sm">Choose a free seat, and it stays yours for 10 minutes.</p>
+        <p className="mt-1 text-deep/75">Choose an available seat, and it stays yours for 10 minutes.</p>
       ) : (
-        <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-1">
-          {holds.map((hold) => (
-            <li
-              key={hold.holdId}
-              className="flex items-center justify-between rounded-lg border border-line bg-white pl-3 sm:pr-3"
-            >
-              <span className="font-semibold tabular-nums">{hold.seat}</span>
-              <span className={`tabular-nums ${ending.includes(hold.seat) ? "font-semibold text-red-700" : ""}`}>
-                {formatCountdown(timeLeft(hold, map, time))}
-              </span>
-              <button
-                type="button"
-                aria-label={`Release ${hold.seat}`}
-                disabled={hold.seat === busySeat}
-                onClick={() => onRelease(hold)}
-                className="flex size-11 items-center justify-center text-sm font-medium text-aegean underline underline-offset-4 sm:w-auto focus-visible:outline-2 focus-visible:outline-aegean disabled:opacity-60"
+        <ul className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-1">
+          {holds.map((hold) => {
+            const last = ending.includes(hold.seat);
+            return (
+              <li
+                key={hold.holdId}
+                className={`appear flex items-center gap-2 rounded-xl pl-3 ${last ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
               >
-                {/* A phone has room only for the cross */}
-                <svg viewBox="0 0 16 16" className="size-4 sm:hidden" aria-hidden="true">
-                  <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                <span className="hidden sm:inline">Release</span>
-              </button>
-            </li>
-          ))}
+                <span className="font-bold text-deep tabular-nums lg:text-lg">{hold.seat}</span>
+                <span className="text-deep/75 capitalize max-lg:hidden">{placeOf(hold.seat)}</span>
+                <span className="ml-auto flex items-center gap-1.5 font-semibold">
+                  <Clock className="size-4 max-lg:hidden" aria-hidden="true" />
+                  <span className="tabular-nums">{formatCountdown(timeLeft(hold, map, time))}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Release ${hold.seat}`}
+                  title="Release"
+                  disabled={hold.seat === busySeat}
+                  onClick={() => onRelease(hold)}
+                  className="flex size-11 items-center justify-center rounded-xl text-deep hover:bg-white focus-visible:outline-2 focus-visible:outline-aegean disabled:opacity-60"
+                >
+                  <X className="size-5" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       {next && (
-        <div className="mt-3 grid">
-          <ButtonLink to={`/flights/${flightCode}/pay/${next.holdId}`}>{`Pay for ${next.seat}`}</ButtonLink>
-        </div>
+        <>
+          <p className="mt-5 flex items-baseline justify-between border-t border-line pt-4 max-lg:hidden">
+            <span>{holds.length === 1 ? "Total" : `Total for ${holds.length} seats`}</span>
+            <span className="text-3xl font-bold tabular-nums">{total}</span>
+          </p>
+          {holds.length > 1 && (
+            <p className="mt-2 text-sm text-deep/75 lg:mt-1">Each seat is paid separately, {next.seat} first.</p>
+          )}
+          <div className="mt-3 grid lg:mt-4">
+            <ButtonLink to={`/flights/${flightCode}/pay/${next.holdId}`}>
+              Pay for {next.seat}
+              <ArrowRight className="size-5" aria-hidden="true" />
+            </ButtonLink>
+          </div>
+        </>
       )}
       {/* The numbers change too often to be read aloud, so this speaks once */}
       <p role="status" className="sr-only">

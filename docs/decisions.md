@@ -2,6 +2,24 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The QR code is a secret, the booking code is not
+
+A booking code has six letters, because people read it over the phone. The QR code holds 128 random bits instead.
+Whoever scans it needs no account and learns only what the gate needs: valid or not, the flight, the seat and "Maria P.".
+There is no booking code, no passport and no full name in that answer, because people post photos of their tickets.
+Tickets from before the QR code get their token when the application starts.
+
+## The browser makes the PDF
+
+The ticket is drawn with text and squares, not as a picture, so it can be searched and stays sharp on paper.
+The library and its font arrive only with the first download. The font is our own, because the built-in ones cannot write Greek names.
+
+## The plane is a drawing, the seats are buttons
+
+The body, the wings and the exits are SVG and CSS that screen readers skip. Every seat is an HTML button with a small SVG inside.
+So the keyboard, the focus and the names of the seats work like everywhere else, and the arrow keys walk through the cabin.
+Each state has its own sign as well as its own colour: a tick, a cross or a dashed edge.
+
 ## A day never shows a price that nobody can buy
 
 The strip of days and the list of flights use the same query, so both skip full, archived and departed flights.

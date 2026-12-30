@@ -27,7 +27,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import io.github.pdrikos21.meltemi.TestBrowser;
 import io.github.pdrikos21.meltemi.TestClock;
@@ -76,6 +78,9 @@ class BookingApiTests {
 
     @Autowired
     private TestClock clock;
+
+    @Autowired
+    private BookingSetup setup;
 
     @BeforeEach
     void startWithAnEmptyFlight() {
@@ -271,6 +276,42 @@ class BookingApiTests {
         assertThat(cancel(maria, code, key()).body()).contains("FLIGHT_DEPARTED");
         assertThat(maria.get("/bookings/" + code).body())
                 .contains("\"status\":\"CONFIRMED\"", "\"canCancel\":false");
+    }
+
+    @Test
+    void theGateChecksATicketWithoutAnAccount() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String code = ticket(maria, FLIGHT, "8A");
+        String check = "/boarding/" + value(maria.get("/bookings/" + code), "boardingToken");
+        TestBrowser gate = new TestBrowser(port);
+
+        assertThat(check).matches("/boarding/[\\w-]{22}");
+        // Everything that the gate learns, and nothing more
+        assertThat(gate.get(check).body()).isEqualTo("""
+                {"result":"VALID","flightCode":"AT40081310","origin":"ATH","destination":"SKG",\
+                "departure":"2040-08-13T10:00:00","seat":"8A","passenger":"Eleni P."}""");
+        assertThat(gate.get("/boarding/" + code).statusCode()).isEqualTo(404);
+
+        String other = ticket(maria, FLIGHT, "8B");
+        String otherCheck = "/boarding/" + value(maria.get("/bookings/" + other), "boardingToken");
+        cancel(maria, other, key());
+        assertThat(gate.get(otherCheck).body()).contains("\"result\":\"CANCELLED\"");
+
+        clock.set("2040-08-13T07:00:00Z");
+        assertThat(gate.get(check).body()).contains("\"result\":\"DEPARTED\"");
+    }
+
+    @Test
+    void anOldTicketGetsItsToken() throws Exception {
+        TestBrowser maria = passenger("maria");
+        String code = ticket(maria, FLIGHT, "9A");
+        mongo.updateFirst(Query.query(Criteria.where("code").is(code)), new Update().unset("boardingToken"),
+                Booking.class);
+
+        setup.run(null);
+
+        String token = value(maria.get("/bookings/" + code), "boardingToken");
+        assertThat(new TestBrowser(port).get("/boarding/" + token).statusCode()).isEqualTo(200);
     }
 
     @Test

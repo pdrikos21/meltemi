@@ -31,7 +31,10 @@ class SecurityConfig {
                 // Protects the session cookie from forms on other sites; the web app sends the token back in a header
                 .csrf(csrf -> csrf.spa())
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/api/v1/status", "/actuator/health/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/status", "/actuator/health/**",
+                                "/api/v1/airports",
+                                // Whoever holds the ticket shows its long random token
+                                "/api/v1/boarding/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/accounts/reactivate").permitAll()
                         .requestMatchers("/error").permitAll()

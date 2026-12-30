@@ -10,6 +10,7 @@ import { Timetable } from "./pages/admin/Timetable";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { PaymentPage } from "./pages/bookings/PaymentPage";
 import { TicketPage } from "./pages/bookings/TicketPage";
+import { CheckPage } from "./pages/check/CheckPage";
 import { ChangePassword } from "./pages/ChangePassword";
 import { Deactivate } from "./pages/Deactivate";
 import { Home } from "./pages/Home";
@@ -52,6 +53,8 @@ export default function App() {
         <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
         <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />
         <Route path="admin/users/new" element={<Guard allow="admin">{() => <NewAdmin />}</Guard>} />
+        {/* Whoever scans a ticket usually has no account */}
+        <Route path="check/:token" element={<CheckPage />} />
         {/* Works without an account, and also when the rest does not */}
         <Route path="status" element={<Status />} />
         <Route
