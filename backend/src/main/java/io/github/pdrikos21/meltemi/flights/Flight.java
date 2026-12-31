@@ -28,7 +28,7 @@ public record Flight(
         List<Seat> seats,
         Instant archivedAt) {
 
-    /** Creates a new flight with every seat available. */
+    /** Creates a new flight with every seat available. The duration decides which aircraft flies it. */
     public static Flight schedule(Airport origin, Airport destination, LocalDateTime localDeparture,
             int durationMinutes, long priceCents) {
         if (origin == destination) {
@@ -45,6 +45,6 @@ public record Flight(
         }
         return new Flight(null, FlightCode.of(origin, destination, localDeparture), origin, destination,
                 localDeparture.atZone(origin.zone()).toInstant(), durationMinutes, priceCents,
-                SeatPlan.allAvailable(), null);
+                Aircraft.forFlightOf(durationMinutes).seats(), null);
     }
 }

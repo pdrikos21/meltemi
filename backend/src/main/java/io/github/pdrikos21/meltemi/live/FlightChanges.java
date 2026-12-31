@@ -30,7 +30,7 @@ class FlightChanges implements SmartLifecycle {
 
     private static final Duration PAUSE_AFTER_FAILURE = Duration.ofSeconds(2);
 
-    /** Asks MongoDB only for the code of the changed flight, and not for its 220 seats. */
+    /** Asks MongoDB only for the code of the changed flight, and not for all of its seats. */
     private static final List<Document> CODE_ONLY = List.of(
             new Document("$match", new Document("operationType", new Document("$in", List.of("update", "replace")))),
             new Document("$project", new Document("operationType", 1).append("fullDocument.code", 1)));

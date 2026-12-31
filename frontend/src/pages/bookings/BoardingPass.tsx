@@ -2,19 +2,20 @@ import { Ban, Plane } from "lucide-react";
 import { Link } from "react-router";
 import type { Booking } from "../../api";
 import { Logo } from "../../components/Logo";
-import { dayOf, formatDay, formatDuration, formatPrice, timeOf } from "../../format";
+import { dayOf, formatDay, formatDuration, formatPrice, landingDay, timeOf } from "../../format";
 import { t } from "../../language";
 import { BookingState } from "./BookingState";
 import { checkAddress, QrCode } from "./QrCode";
 
-type StopProps = { airport: string; city: string; time: string; end?: boolean };
+type StopProps = { airport: string; city: string; time: string; note?: string; end?: boolean };
 
-function Stop({ airport, city, time, end }: StopProps) {
+function Stop({ airport, city, time, note, end }: StopProps) {
   return (
     <div className={end ? "text-right" : ""}>
-      <p className="text-5xl font-bold tracking-tight sm:text-6xl">{airport}</p>
+      <p className="text-4xl font-bold tracking-tight sm:text-6xl">{airport}</p>
       <p className="text-deep/75">{city}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{timeOf(time)}</p>
+      {note && <p className="text-sm font-semibold">{note}</p>}
     </div>
   );
 }
@@ -65,7 +66,13 @@ export function BoardingPass({ booking, city }: { booking: Booking; city: (code:
               </div>
               <p className="whitespace-nowrap">{formatDuration(booking.durationMinutes)}</p>
             </div>
-            <Stop airport={booking.destination} city={city(booking.destination)} time={booking.arrival} end />
+            <Stop
+              airport={booking.destination}
+              city={city(booking.destination)}
+              time={booking.arrival}
+              note={landingDay(booking.departure, booking.arrival)}
+              end
+            />
           </div>
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6">
             {details.map(([name, value]) => (

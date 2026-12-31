@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarX2, Info } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { useCity } from "../../airports";
+import { HUB, useCity } from "../../airports";
 import { type FlightSearch, searchFlights } from "../../api";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
@@ -68,7 +68,11 @@ export function ResultsPage({ search, children }: Props) {
               <div className="appear rounded-2xl bg-white px-6 py-14 text-center shadow-lg shadow-aegean/10">
                 <CalendarX2 className="mx-auto size-12 text-aegean" strokeWidth={1.5} aria-hidden="true" />
                 <p className="mt-4 text-2xl font-semibold">{t("No flights with free seats")}</p>
-                <p className="mt-1 text-deep/75">{t("Try another day, or edit your search.")}</p>
+                <p className="mt-1 text-deep/75">
+                  {[search.from, search.to].includes(HUB)
+                    ? t("Try another day, or edit your search.")
+                    : t("Our flights start or end in {{city}}, so choose it on one side.", { city: city(HUB) })}
+                </p>
               </div>
             )}
             {flights.isSuccess && flights.data.length > 0 && (

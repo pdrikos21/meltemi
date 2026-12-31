@@ -4,8 +4,8 @@ import { type ComponentProps, useId } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useAirports, useCity } from "../../airports";
 import { type Booking, fetchBookings, fetchExtremes, type HistoryFilter } from "../../api";
-import { DestinationArt } from "../../art/DestinationArt";
 import { Photo } from "../../art/Photo";
+import { AirportOptions } from "../../components/AirportOptions";
 import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
@@ -63,9 +63,7 @@ function Row({ booking }: { booking: Booking }) {
   return (
     <li className="appear grid overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/10 sm:grid-cols-[13rem_1fr]">
       <div className={`relative h-28 sm:h-auto ${booking.status === "CANCELLED" ? "grayscale" : ""}`}>
-        <Photo name={booking.destination}>
-          <DestinationArt airport={booking.destination} />
-        </Photo>
+        <Photo name={booking.destination} />
       </div>
       <div className="flex flex-col gap-3 p-5 sm:p-6">
         <div className="flex items-baseline justify-between gap-4 text-xl font-bold tracking-tight sm:text-2xl">
@@ -179,11 +177,7 @@ export function BookingsPage() {
           onChange={(event) => change({ destination: event.target.value })}
         >
           <option value="">{t("All destinations")}</option>
-          {airports.data?.map((airport) => (
-            <option key={airport.code} value={airport.code}>
-              {airport.city}
-            </option>
-          ))}
+          <AirportOptions airports={airports.data ?? []} />
         </Choice>
         <Choice
           label={t("Order")}

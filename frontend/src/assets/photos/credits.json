@@ -1,0 +1,522 @@
+{
+  "hero": {
+    "place": "Santorini",
+    "title": "Panoramic view of Oia, Santorini island (Thira), Greece",
+    "author": "Mstyslav Chernov",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Panoramic_view_of_Oia,_Santorini_island_(Thira),_Greece.jpg"
+  },
+  "ATH": {
+    "place": "Athens",
+    "title": "Attica 06-13 Athens 50 View from Philopappos - Acropolis Hill",
+    "author": "A.Savin",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Athens_50_View_from_Philopappos_-_Acropolis_Hill.jpg"
+  },
+  "SKG": {
+    "place": "Thessaloniki",
+    "title": "The White Tower of Thessaloniki - 4",
+    "author": "Annatsach",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_White_Tower_of_Thessaloniki_-_4.jpg"
+  },
+  "HER": {
+    "place": "Heraklion",
+    "title": "Knossos R03",
+    "author": "Marc Ryckaert (MJJR)",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Knossos_R03.jpg"
+  },
+  "CHQ": {
+    "place": "Chania",
+    "title": "Chania, old harbour with lighthouse and boat, 2019",
+    "author": "Cayambe",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chania,_old_harbour_with_lighthouse_and_boat,_2019.jpg"
+  },
+  "RHO": {
+    "place": "Rhodes",
+    "title": "View of Lindos from the Acropolis. Rhodes, Greece",
+    "author": "Ввласенко",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Lindos_from_the_Acropolis._Rhodes,_Greece.jpg"
+  },
+  "JTR": {
+    "place": "Santorini",
+    "title": "1000 Three domes of Oia in Santorini Photo by Giles Laurent",
+    "author": "Giles Laurent",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg"
+  },
+  "JMK": {
+    "place": "Mykonos",
+    "title": "Windmills in the old town in Mykonos, Greece",
+    "author": "dronepicr",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Windmills_in_the_old_town_in_Mykonos,_Greece.jpg"
+  },
+  "CFU": {
+    "place": "Corfu",
+    "title": "The Old Fortress and the Old Town of Corfu - September 2017",
+    "author": "Martin Falbisoner",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Old_Fortress_and_the_Old_Town_of_Corfu_-_September_2017.jpg"
+  },
+  "KGS": {
+    "place": "Kos",
+    "title": "Greece kos city",
+    "author": "Arne Müseler / www.arne-mueseler.com",
+    "licence": "CC BY-SA 3.0 de",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Greece_kos_city.jpg"
+  },
+  "ZTH": {
+    "place": "Zakynthos",
+    "title": "Navagio, Zante 01",
+    "author": "Wilnel José Verdú Guerrero",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Navagio,_Zante_01.jpg"
+  },
+  "LCA": {
+    "place": "Larnaca",
+    "title": "Larnaca 01-2017 img01 Larnaca Fort",
+    "author": "A.Savin",
+    "licence": "FAL",
+    "licenceUrl": "http://artlibre.org/licence/lal/en",
+    "source": "https://commons.wikimedia.org/wiki/File:Larnaca_01-2017_img01_Larnaca_Fort.jpg"
+  },
+  "FCO": {
+    "place": "Rome",
+    "title": "Colosseo 2020",
+    "author": "FeaturedPics",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"
+  },
+  "MXP": {
+    "place": "Milan",
+    "title": "Milan Cathedral from Piazza del Duomo",
+    "author": "Jiuguang Wang",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Milan_Cathedral_from_Piazza_del_Duomo.jpg"
+  },
+  "VCE": {
+    "place": "Venice",
+    "title": "View of the Grand Canal from Rialto to Ca'Foscari",
+    "author": "Didier Descouens",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_the_Grand_Canal_from_Rialto_to_Ca%27Foscari.jpg"
+  },
+  "LHR": {
+    "place": "London",
+    "title": "Tower Bridge at Dawn",
+    "author": "Fuzzypiggy",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_Dawn.jpg"
+  },
+  "DUB": {
+    "place": "Dublin",
+    "title": "Panoramic View of River Liffey and Samuel Beckett Bridge, Dublin 20150807 1",
+    "author": "DXR",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Panoramic_View_of_River_Liffey_and_Samuel_Beckett_Bridge,_Dublin_20150807_1.jpg"
+  },
+  "CDG": {
+    "place": "Paris",
+    "title": "Pont des Invalides et Tour Eiffel - 01",
+    "author": "Carlos Delgado",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pont_des_Invalides_et_Tour_Eiffel_-_01.jpg"
+  },
+  "BCN": {
+    "place": "Barcelona",
+    "title": "Park Güell 02",
+    "author": "Bernard Gagnon",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Park_G%C3%BCell_02.jpg"
+  },
+  "MAD": {
+    "place": "Madrid",
+    "title": "Madrid Plaza Mayor (48733706273)",
+    "author": "Jorge Franganillo",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Madrid_Plaza_Mayor_(48733706273).jpg"
+  },
+  "LIS": {
+    "place": "Lisbon",
+    "title": "Torre Belém April 2009-4a",
+    "author": "Alvesgaspar",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg"
+  },
+  "AMS": {
+    "place": "Amsterdam",
+    "title": "Colorful canal houses at golden hour in Damrak avenue Amsterdam the Netherlands",
+    "author": "Basile Morin",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Colorful_canal_houses_at_golden_hour_in_Damrak_avenue_Amsterdam_the_Netherlands.jpg"
+  },
+  "BER": {
+    "place": "Berlin",
+    "title": "Brandenburger Tor abends",
+    "author": "Thomas Wolf, www.foto-tw.de",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_abends.jpg"
+  },
+  "MUC": {
+    "place": "Munich",
+    "title": "Rathaus and Marienplatz from Peterskirche - August 2006",
+    "author": "Diliff",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rathaus_and_Marienplatz_from_Peterskirche_-_August_2006.jpg"
+  },
+  "ZRH": {
+    "place": "Zurich",
+    "title": "Zürich view Quaibrücke 20200702",
+    "author": "Daniel Kraft",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg"
+  },
+  "VIE": {
+    "place": "Vienna",
+    "title": "Wien - Schloss Schönbrunn",
+    "author": "C.Stadler/Bwag",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wien_-_Schloss_Sch%C3%B6nbrunn.JPG"
+  },
+  "PRG": {
+    "place": "Prague",
+    "title": "Prague 07-2016 view from Lesser Town Tower of Charles Bridge img3",
+    "author": "A.Savin",
+    "licence": "FAL",
+    "licenceUrl": "http://artlibre.org/licence/lal/en",
+    "source": "https://commons.wikimedia.org/wiki/File:Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg"
+  },
+  "BUD": {
+    "place": "Budapest",
+    "title": "Hungarian Parliament Building from across the Danube, 2025-01-11",
+    "author": "Kilyann Le Hen",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg"
+  },
+  "CPH": {
+    "place": "Copenhagen",
+    "title": "The Nyhavn Canal 3",
+    "author": "© European Union, 2026",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Nyhavn_Canal_3.jpg"
+  },
+  "ARN": {
+    "place": "Stockholm",
+    "title": "Gamla stan September 2014 01",
+    "author": "Arild Vågen",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gamla_stan_September_2014_01.jpg"
+  },
+  "OSL": {
+    "place": "Oslo",
+    "title": "Oslo Opera House - 2025",
+    "author": "Pierre Blaché",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Oslo_Opera_House_-_2025.jpg"
+  },
+  "KEF": {
+    "place": "Reykjavik",
+    "title": "Vista de Reikiavik desde Perlan, Distrito de la Capital, Islandia, 2014-08-13, DD 118-120 HDR",
+    "author": "Diego Delso",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vista_de_Reikiavik_desde_Perlan,_Distrito_de_la_Capital,_Islandia,_2014-08-13,_DD_118-120_HDR.JPG"
+  },
+  "IST": {
+    "place": "Istanbul",
+    "title": "Hagia Sophia (228968325)",
+    "author": "Adli Wahid",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(228968325).jpeg"
+  },
+  "SOF": {
+    "place": "Sofia",
+    "title": "Catedral de Alejandro Nevski -- 2019 -- Sofía, Bulgaria",
+    "author": "Jose Ligero Loarte",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Catedral_de_Alejandro_Nevski_--_2019_--_Sof%C3%ADa,_Bulgaria.jpg"
+  },
+  "BEG": {
+    "place": "Belgrade",
+    "title": "Hram svetog save beograd 0005 (edited)",
+    "author": "Npps90",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hram_svetog_save_beograd_0005_(edited).jpg"
+  },
+  "DBV": {
+    "place": "Dubrovnik",
+    "title": "Dubrovnik s 24",
+    "author": "Miroslav.vajdic",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dubrovnik_s_24.jpg"
+  },
+  "CAI": {
+    "place": "Cairo",
+    "title": "Pyramids of the Giza Necropolis",
+    "author": "KennyOMG",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg"
+  },
+  "RAK": {
+    "place": "Marrakesh",
+    "title": "Kutubiyya Mosque, Marrakesh, Morocco, 20250124 1834 7027",
+    "author": "Jakub Hałun",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kutubiyya_Mosque,_Marrakesh,_Morocco,_20250124_1834_7027.jpg"
+  },
+  "NBO": {
+    "place": "Nairobi",
+    "title": "Nairobi skyline featuring Nyayo House, Teleposta Towers, and I&M Bank Tower",
+    "author": "Spartan Photography Kenya",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nairobi_skyline_featuring_Nyayo_House,_Teleposta_Towers,_and_I%26M_Bank_Tower.jpg"
+  },
+  "CPT": {
+    "place": "Cape Town",
+    "title": "Table Mountain DanieVDM",
+    "author": "Danie van der Merwe from Cape Town, South Africa",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Table_Mountain_DanieVDM.jpg"
+  },
+  "MRU": {
+    "place": "Mauritius",
+    "title": "Le Morne Peninsula in Mauritius (53697779236)",
+    "author": "\"dronepicr\"",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Le_Morne_Peninsula_in_Mauritius_(53697779236).jpg"
+  },
+  "AMM": {
+    "place": "Amman",
+    "title": "Amman Citadel",
+    "author": "David Bjorgen",
+    "licence": "CC BY 2.5",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Amman_Citadel.jpg"
+  },
+  "DXB": {
+    "place": "Dubai",
+    "title": "Burj Khalifa (worlds tallest building) and the Dubai skyline (25781049892)",
+    "author": "imran shahabuddin",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_(worlds_tallest_building)_and_the_Dubai_skyline_(25781049892).jpg"
+  },
+  "DOH": {
+    "place": "Doha",
+    "title": "Doha - West Bay Skyline 04",
+    "author": "P. Hughes",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Doha_-_West_Bay_Skyline_04.jpg"
+  },
+  "DEL": {
+    "place": "Delhi",
+    "title": "20191205 Grobowiec Humajuna w Delhi 1055 6794",
+    "author": "Jakub Hałun",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:20191205_Grobowiec_Humajuna_w_Delhi_1055_6794.jpg"
+  },
+  "MLE": {
+    "place": "Maldives",
+    "title": "Diamonds Thudufushi Beach and Water Villas, May 2017 -09",
+    "author": "Martin Falbisoner",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Diamonds_Thudufushi_Beach_and_Water_Villas,_May_2017_-09.jpg"
+  },
+  "BKK": {
+    "place": "Bangkok",
+    "title": "เจดีย์ประธานทรงปรางค์วัดอรุณ2",
+    "author": "Mastertongapollo",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%88%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B9%8C%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%98%E0%B8%B2%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%87%E0%B8%9B%E0%B8%A3%E0%B8%B2%E0%B8%87%E0%B8%84%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%AD%E0%B8%A3%E0%B8%B8%E0%B8%932.jpg"
+  },
+  "SIN": {
+    "place": "Singapore",
+    "title": "Marina Bay Sands (I)",
+    "author": "Supanut Arunoprayote",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_(I).jpg"
+  },
+  "DPS": {
+    "place": "Bali",
+    "title": "TanahLot 2014",
+    "author": "Grayswoodsurrey",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:TanahLot_2014.JPG"
+  },
+  "HKG": {
+    "place": "Hong Kong",
+    "title": "Hong Kong Harbour Night 2019-06-11",
+    "author": "Benh LIEU SONG (Flickr)",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Harbour_Night_2019-06-11.jpg"
+  },
+  "PEK": {
+    "place": "Beijing",
+    "title": "Temple of Heaven 20160323 01",
+    "author": "Shujianyang",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Temple_of_Heaven_20160323_01.jpg"
+  },
+  "ICN": {
+    "place": "Seoul",
+    "title": "Seoul from Namsan 1",
+    "author": "kallerna",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Seoul_from_Namsan_1.jpg"
+  },
+  "HND": {
+    "place": "Tokyo",
+    "title": "Sensoji 2023",
+    "author": "Akonnchiroll",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Sensoji_2023.jpg"
+  },
+  "JFK": {
+    "place": "New York",
+    "title": "View of Manhattan from Brooklyn Bridge Park, New York City, 20231005 0856 2141",
+    "author": "Jakub Hałun",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Manhattan_from_Brooklyn_Bridge_Park,_New_York_City,_20231005_0856_2141.jpg"
+  },
+  "YYZ": {
+    "place": "Toronto",
+    "title": "Toronto skyline viewed from Trillium Park",
+    "author": "Maksim Sokolov (maxergon.com)",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Toronto_skyline_viewed_from_Trillium_Park.jpg"
+  },
+  "MIA": {
+    "place": "Miami",
+    "title": "Ocean drive day 2009j",
+    "author": "chensiyuan",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ocean_drive_day_2009j.JPG"
+  },
+  "SFO": {
+    "place": "San Francisco",
+    "title": "Golden Gate Bridge as seen from Battery East",
+    "author": "© Frank Schulenburg",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Battery_East.jpg"
+  },
+  "LAX": {
+    "place": "Los Angeles",
+    "title": "Griffith observatory 2006",
+    "author": "Matthew Field",
+    "licence": "CC BY 2.5",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Griffith_observatory_2006.jpg"
+  },
+  "MEX": {
+    "place": "Mexico City",
+    "title": "Bellas Artes 01",
+    "author": "Xavier Quetzalcoatl Contreras Castillo",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bellas_Artes_01.jpg"
+  },
+  "HAV": {
+    "place": "Havana",
+    "title": "National-Capitol-and-classic-cars-in-Havana-Cuba-225-031-061A",
+    "author": "fragandaphoto — © 2025",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:National-Capitol-and-classic-cars-in-Havana-Cuba-225-031-061A.jpg"
+  },
+  "LIM": {
+    "place": "Lima",
+    "title": "Miraflores 2023",
+    "author": "Mojnsen",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Miraflores_2023.jpg"
+  },
+  "GIG": {
+    "place": "Rio de Janeiro",
+    "title": "Rio de Janeiro skyline and Sugarloaf Mountain at sunset, Brazil 3",
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Rio_de_Janeiro_skyline_and_Sugarloaf_Mountain_at_sunset,_Brazil_3.jpg"
+  },
+  "EZE": {
+    "place": "Buenos Aires",
+    "title": "Panorama Obelisco de Buenos Aires 2019",
+    "author": "Luis Santos",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Panorama_Obelisco_de_Buenos_Aires_2019.jpg"
+  },
+  "SYD": {
+    "place": "Sydney",
+    "title": "Sydney opera house side view",
+    "author": "Mfield, Matthew Field, http://www.photography.mattfield.com",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg"
+  },
+  "MEL": {
+    "place": "Melbourne",
+    "title": "Flinders Station and trams",
+    "author": "Created by Philip Mallis in 2021; cropped by HappyWaldo",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Flinders_Station_and_trams.jpg"
+  }
+}

@@ -109,7 +109,8 @@ export const deactivateAccount = async (password: string) =>
 export const reactivateAccount = (passport: string, code: string) =>
   post<void>("/accounts/reactivate", { passport, code });
 
-export type Airport = { code: string; city: string; latitude: number; longitude: number };
+export type Area = "GREECE" | "EUROPE" | "AFRICA" | "ASIA" | "AMERICAS" | "OCEANIA";
+export type Airport = { code: string; city: string; area: Area; latitude: number; longitude: number };
 
 /** Times are local: the departure at the origin, the arrival at the destination. */
 export type Flight = {

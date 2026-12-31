@@ -3,6 +3,7 @@ import { ArrowLeftRight, ArrowRight, CalendarDays, CalendarSync, ChevronDown, Pl
 import { type ReactNode, useId, useState } from "react";
 import { type FieldError, useForm } from "react-hook-form";
 import type { Airport, FlightSearch } from "../api";
+import { AirportOptions } from "../components/AirportOptions";
 import { localDay } from "../format";
 import { t, type Words } from "../language";
 import { searchSchema } from "./searchRules";
@@ -74,11 +75,7 @@ export function SearchBar({ airports, values, onSearch }: Props) {
     setTurns(turns + 1);
   }
 
-  const options = airports.map((airport) => (
-    <option key={airport.code} value={airport.code}>
-      {airport.city} ({airport.code})
-    </option>
-  ));
+  const options = <AirportOptions airports={airports} />;
 
   return (
     <form

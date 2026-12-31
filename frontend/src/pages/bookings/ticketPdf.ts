@@ -2,7 +2,7 @@ import boldFont from "@expo-google-fonts/commissioner/700Bold/Commissioner_700Bo
 import regularFont from "@expo-google-fonts/commissioner/400Regular/Commissioner_400Regular.ttf?url";
 import type { jsPDF } from "jspdf";
 import type { Booking } from "../../api";
-import { dayOf, formatDay, formatDuration, formatPrice, timeOf } from "../../format";
+import { dayOf, formatDay, formatDuration, formatPrice, landingDay, timeOf } from "../../format";
 import { t } from "../../language";
 import { checkAddress, qrSquares } from "./QrCode";
 
@@ -76,6 +76,7 @@ function drawTicket(pdf: jsPDF, booking: Booking, city: (code: string) => string
   write(city(booking.destination), end, TOP + 38, 10, GREY, "normal", "right");
   write(timeOf(booking.departure), start, TOP + 45, 14, DEEP, "bold");
   write(timeOf(booking.arrival), end, TOP + 45, 14, DEEP, "bold", "right");
+  write(landingDay(booking.departure, booking.arrival), end, TOP + 49, 7, DEEP, "bold", "right");
   const middle = (start + end) / 2;
   pdf.setDrawColor(AEGEAN).setLineWidth(0.6).line(middle - 20, TOP + 28, middle + 20, TOP + 28);
   pdf.setFillColor(AEGEAN).circle(middle - 20, TOP + 28, 1.2, "F").circle(middle + 20, TOP + 28, 1.2, "F");

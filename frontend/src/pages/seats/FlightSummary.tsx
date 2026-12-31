@@ -1,19 +1,15 @@
 import { ArrowRight, CalendarDays, Clock } from "lucide-react";
 import type { SearchResult } from "../../api";
-import { DestinationArt } from "../../art/DestinationArt";
 import { Photo } from "../../art/Photo";
-import { dayOf, formatDay, timeOf } from "../../format";
-import { t } from "../../language";
+import { dayOf, formatDay, formatTimes } from "../../format";
 
 /** The flight as the top of a paper ticket. Its holes stand on the line where the ticket could be torn. */
 export function FlightSummary({ flight, city }: { flight: SearchResult; city: (code: string) => string }) {
-  const { origin, destination, departure, arrival } = flight;
+  const { origin, destination, departure } = flight;
   return (
     <div className="relative border-b-2 border-dashed border-line pb-6">
       <div className="relative h-44 overflow-hidden rounded-t-2xl">
-        <Photo name={destination}>
-          <DestinationArt airport={destination} />
-        </Photo>
+        <Photo name={destination} />
       </div>
       <div className="flex items-center justify-between px-6 pt-5">
         <div>
@@ -32,7 +28,7 @@ export function FlightSummary({ flight, city }: { flight: SearchResult; city: (c
       </p>
       <p className="mt-2 flex items-center gap-3 px-6 tabular-nums">
         <Clock className="size-5" aria-hidden="true" />
-        {t("{{start}} to {{end}}", { start: timeOf(departure), end: timeOf(arrival) })}
+        {formatTimes(flight)}
       </p>
       <span className="absolute -bottom-3 -left-3 size-6 rounded-full bg-foam" aria-hidden="true" />
       <span className="absolute -right-3 -bottom-3 size-6 rounded-full bg-foam" aria-hidden="true" />

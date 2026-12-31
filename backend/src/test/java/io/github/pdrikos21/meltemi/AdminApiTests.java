@@ -140,7 +140,7 @@ class AdminApiTests {
                 .isEqualTo(403);
         // The list of airports is for everyone, because the check of a ticket shows cities without an account
         assertThat(new TestBrowser(port).get("/airports").body()).contains(
-                "{\"code\":\"SKG\",\"city\":\"Thessaloniki\",\"latitude\":40.5197,\"longitude\":22.9709}");
+                "{\"code\":\"SKG\",\"city\":\"Thessaloniki\",\"area\":\"GREECE\",\"latitude\":40.5197,\"longitude\":22.9709}");
     }
 
     @Test

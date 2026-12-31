@@ -2,25 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, Clock, Route as RouteIcon } from "lucide-react";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { useAirports } from "../../airports";
-import { type Airport, type Destination, fetchDestinations } from "../../api";
-import { DestinationArt } from "../../art/DestinationArt";
+import { AREAS, HUB, useAirports } from "../../airports";
+import { type Airport, type Area, type Destination, fetchDestinations } from "../../api";
 import { Photo } from "../../art/Photo";
+import { AirportOptions } from "../../components/AirportOptions";
 import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { formatDay, formatDuration, formatNumber, formatShortPrice } from "../../format";
-import { t, type Words } from "../../language";
-import type { View } from "./EuropeMap";
+import { t, words } from "../../language";
 import { distanceKm } from "./geo";
 
 // The library of the map is large, so the list appears first
-const EuropeMap = lazy(async () => ({ default: (await import("./EuropeMap")).EuropeMap }));
-
-const VIEWS: { view: View; text: Words }[] = [
-  { view: "greece", text: "Greece" },
-  { view: "network", text: "All cities" },
-];
+const WorldMap = lazy(async () => ({ default: (await import("./WorldMap")).WorldMap }));
 
 /** The chosen city with its best flight. */
 function Chosen({ from, to, destination }: { from: Airport; to: Airport; destination: Destination }) {
@@ -28,9 +22,7 @@ function Chosen({ from, to, destination }: { from: Airport; to: Airport; destina
   return (
     <section aria-label={t("Your choice")} className="appear overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/15">
       <div className="relative h-32">
-        <Photo name={to.code}>
-          <DestinationArt airport={to.code} />
-        </Photo>
+        <Photo name={to.code} />
       </div>
       <div className="p-5">
         <div className="flex items-baseline justify-between gap-4 text-2xl font-bold tracking-tight">
@@ -71,47 +63,36 @@ function Chosen({ from, to, destination }: { from: Airport; to: Airport; destina
 function Network({ airports }: { airports: Airport[] }) {
   // The choice lives in the address, so it can be shared and the back button returns to it
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<View>("greece");
+  const [wanted, setArea] = useState<Area>();
   const panel = useRef<HTMLDivElement>(null);
   const byCode = (code: string | null) => airports.find((airport) => airport.code === code);
-  const origin = byCode(params.get("from")) ?? airports[0]!;
+  const origin = byCode(params.get("from")) ?? byCode(HUB) ?? airports[0]!;
   const destinations = useQuery({
     queryKey: ["destinations", origin.code],
     queryFn: ({ signal }) => fetchDestinations(origin.code, signal),
   });
   const destination = destinations.data?.find((one) => one.airport === params.get("to"));
   const chosen = destination && byCode(destination.airport);
+  const areaOf = (code: string) => byCode(code)?.area;
+  // Only the parts of the world that this airport has flights to. With one of them there is nothing to choose
+  const areas = AREAS.filter(({ area }) => destinations.data?.some((one) => areaOf(one.airport) === area));
+  const area = areas.length > 1 && areas.some((one) => one.area === wanted) ? wanted : undefined;
+  const shown = destinations.data?.filter((one) => !area || areaOf(one.airport) === area);
   const choose = (to: string) => setParams({ from: origin.code, to }, { replace: true });
 
   return (
     <main className="grid flex-1 lg:h-[calc(100dvh-5rem)] lg:flex-none lg:grid-cols-[25rem_1fr]">
       <div className="relative h-[52dvh] min-h-80 bg-[#c3dffb] lg:order-2 lg:h-auto">
         <Suspense fallback={<p className="flex size-full items-center justify-center">{t("Drawing the map...")}</p>}>
-          <EuropeMap
+          <WorldMap
             airports={airports}
             origin={origin}
             destinations={destinations.data ?? NOTHING}
             chosen={chosen}
-            view={view}
+            area={area}
             onChoose={choose}
           />
         </Suspense>
-        <div role="group" aria-label={t("Area of the map")} className="absolute top-3 left-3 flex rounded-xl bg-white p-1 shadow-md">
-          {VIEWS.map(({ view: one, text }) => (
-            <button
-              key={one}
-              type="button"
-              aria-pressed={!chosen && view === one}
-              onClick={() => {
-                setView(one);
-                setParams({ from: origin.code }, { replace: true });
-              }}
-              className="min-h-11 rounded-lg px-4 font-medium hover:bg-foam focus-visible:outline-2 focus-visible:outline-aegean aria-pressed:bg-aegean aria-pressed:text-white"
-            >
-              {t(text)}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div ref={panel} className="grid content-start gap-5 px-4 py-6 sm:px-6 lg:overflow-y-auto">
@@ -126,13 +107,27 @@ function Network({ airports }: { airports: Airport[] }) {
             onChange={(event) => setParams({ from: event.target.value }, { replace: true })}
             className="mt-1.5 block h-12 w-full rounded-xl border border-field bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-aegean"
           >
-            {airports.map((airport) => (
-              <option key={airport.code} value={airport.code}>
-                {airport.city} ({airport.code})
-              </option>
-            ))}
+            <AirportOptions airports={airports} />
           </select>
         </div>
+        {areas.length > 1 && (
+          <div role="group" aria-label={t("Part of the world")} className="flex flex-wrap gap-2">
+            {[{ area: undefined, text: words("World") }, ...areas].map(({ area: one, text }) => (
+              <button
+                key={text}
+                type="button"
+                aria-pressed={one === area}
+                onClick={() => {
+                  setArea(one);
+                  setParams({ from: origin.code }, { replace: true });
+                }}
+                className="min-h-11 rounded-full border border-field bg-white px-4 font-medium hover:border-aegean hover:bg-foam focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aegean aria-pressed:border-aegean aria-pressed:bg-aegean aria-pressed:text-white"
+              >
+                {t(text)}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div aria-live="polite">
           {destination && chosen ? (
@@ -153,7 +148,7 @@ function Network({ airports }: { airports: Airport[] }) {
           </p>
         )}
         <ul className="grid gap-2">
-          {destinations.data?.map(({ airport: code, lowestPriceCents }) => (
+          {shown?.map(({ airport: code, lowestPriceCents }) => (
             <li key={code}>
               <button
                 type="button"

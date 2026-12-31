@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import greek from "./el";
 import { formatDay, formatDuration, formatList, formatPrice, formatShortPrice } from "./format";
+import cities from "./greekCities";
 import { speak, t } from "./language";
 
 const SOURCE = Object.entries(
@@ -9,9 +10,6 @@ const SOURCE = Object.entries(
   .filter(([file]) => !file.endsWith("/el.ts") && !file.includes(".test."))
   .map(([, text]) => text)
   .join("\n");
-
-/** Only the API writes these */
-const FROM_THE_API = ["Larnaca", "Rome", "London"];
 
 const slots = (text: string) => [...text.matchAll(/\{\{(\w+)/g)].map((match) => match[1]).toSorted();
 
@@ -24,8 +22,9 @@ test("every translation fills in the same values as its English text", () => {
 });
 
 test("no translation stays behind when its text leaves the app", () => {
-  const unused = Object.keys(greek).filter((text) => !SOURCE.includes(`"${text}"`));
-  expect(unused).toEqual(FROM_THE_API);
+  // Only the API writes the names of the cities
+  const unused = Object.keys(greek).filter((text) => !(text in cities) && !SOURCE.includes(`"${text}"`));
+  expect(unused).toEqual([]);
 });
 
 test("Greek has its own numbers, dates and endings", async () => {

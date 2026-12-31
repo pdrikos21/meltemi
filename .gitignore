@@ -2,9 +2,6 @@
 .env
 /data/
 
-# Original pictures, only their small WebP copies are kept
-frontend/photos/
-
 # Build output
 target/
 node_modules/

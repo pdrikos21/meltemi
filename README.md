@@ -3,7 +3,7 @@
 Flight booking system that never sells the same seat twice, even when 100 passengers press the last seat
 at the same moment through two API instances.
 
-Passengers search flights there and back, pick exact seats on a map of 220, hold them for ten minutes, pay for
+Passengers search flights there and back to 63 cities on six continents, pick exact seats on a map of the cabin, hold them for ten minutes, pay for
 all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable. No real money moves anywhere.
 
 The web app speaks English and Greek.
@@ -76,9 +76,9 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 
 - API: `cd backend`, then `.\mvnw.cmd test`. Docker must be running.
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
-- Texts: write them in English inside `t("...")` and add the Greek to `frontend/src/el.ts`
-- Map: `npm run map` makes `src/assets/map/europe.json` again from the data of Natural Earth
-- Photos: put pictures named after an airport (`skg.png`) or `hero.png` in `frontend/photos`, then `npm run photos`
+- Texts: write them in English inside `t("...")` and add the Greek to `frontend/src/el.ts`. The cities are in `greekCities.ts`
+- Map: `npm run map` makes `src/assets/map/world.json` again from the data of Natural Earth
+- Photos: `npm run photos` brings the photo of every city from Wikimedia Commons. To change one, write the page number of another file in `scripts/photos.mjs`
 
 ## Where things are
 
@@ -91,6 +91,11 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../payments` | The payment simulator |
 | `backend/.../bookings` | Confirmation, cancellation, history, ticket check for the gate |
 | `frontend/src/pages` | One folder or file for each screen |
+
+## Photos
+
+The photos come from Wikimedia Commons under free licences, mostly CC BY-SA. They are not covered by a licence of this code.
+The page `/credits` and `frontend/src/assets/photos/credits.json` name every photographer, licence and source.
 
 ## What it does not do yet
 

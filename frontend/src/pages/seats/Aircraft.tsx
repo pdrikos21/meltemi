@@ -89,18 +89,22 @@ export function Exits() {
   );
 }
 
-/** A passenger jet from above, around the seats. Everything here is decoration except its children. */
-export function Aircraft({ children }: { children: ReactNode }) {
+/**
+ * A passenger jet from above, around the seats. Everything here is decoration except its children.
+ *
+ * @param wide true for the aircraft with two aisles
+ */
+export function Aircraft({ wide, children }: { wide: boolean; children: ReactNode }) {
   const room = "flex h-14 w-20 items-center justify-center rounded-lg border-2 border-line bg-foam text-deep/70";
   return (
     <div className="overflow-hidden bg-linear-to-b from-[#b7d8fa] to-[#dcecfd] px-1 pt-8 pb-10 sm:rounded-3xl">
-      <div className="relative mx-auto w-full max-w-[23.5rem]">
+      <div className={`relative mx-auto w-full ${wide ? "max-w-[30rem]" : "max-w-[23.5rem]"}`}>
         <div aria-hidden="true">
           <Wing />
           <Wing right />
           <Nose />
         </div>
-        <div className={`relative -mt-px px-3 pb-4 ${BODY}`}>
+        <div className={`relative -mt-px pb-4 ${wide ? "px-2.5 sm:px-3" : "px-3"} ${BODY}`}>
           <span aria-hidden="true" className={`${WINDOWS} left-1`} />
           <span aria-hidden="true" className={`${WINDOWS} right-1`} />
           <div aria-hidden="true" className="-mt-10 mb-4 flex justify-between px-4">

@@ -1,7 +1,6 @@
 import { ArrowRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { FlightSearch } from "../../api";
-import { DestinationArt } from "../../art/DestinationArt";
 import { Photo } from "../../art/Photo";
 import { formatDay } from "../../format";
 import { t } from "../../language";
@@ -14,9 +13,7 @@ function Backdrop({ airport }: { airport: string }) {
   if (top.airport !== airport) setLayers([top, { id: top.id + 1, airport }]);
 
   return layers.map((layer) => (
-    <Photo key={layer.id} name={layer.airport} className={layer.id > 0 ? "cross-fade" : ""}>
-      <DestinationArt airport={layer.airport} wide />
-    </Photo>
+    <Photo key={layer.id} name={layer.airport} wide className={layer.id > 0 ? "cross-fade" : ""} />
   ));
 }
 
@@ -35,7 +32,7 @@ export function Banner({ search, city, isReturn, searching, editing, onEdit }: P
   return (
     <section className="relative overflow-hidden bg-deep text-white">
       <Backdrop airport={to} />
-      <div className="absolute inset-0 bg-linear-to-r from-deep/85 via-deep/60 to-deep/30 sm:via-deep/35 sm:to-transparent" />
+      <div className="absolute inset-0 bg-linear-to-r from-deep/85 via-deep/60 to-deep/30 sm:via-deep/50 sm:to-transparent" />
       <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6 sm:pt-12">
         {isReturn && <p className="appear mb-2 text-lg font-medium sm:text-xl">{t("Your return flight")}</p>}
         <h1 className="flex flex-wrap items-center gap-x-4 text-4xl font-bold tracking-tight sm:text-6xl">

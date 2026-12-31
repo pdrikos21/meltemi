@@ -23,6 +23,7 @@ const CheckoutPage = lazy(async () => ({ default: (await import("./pages/booking
 const TicketPage = lazy(async () => ({ default: (await import("./pages/bookings/TicketPage")).TicketPage }));
 const TripPage = lazy(async () => ({ default: (await import("./pages/bookings/TripPage")).TripPage }));
 const Timetable = lazy(async () => ({ default: (await import("./pages/admin/Timetable")).Timetable }));
+const Credits = lazy(async () => ({ default: (await import("./pages/Credits")).Credits }));
 const NewFlight = lazy(async () => ({ default: (await import("./pages/admin/NewFlight")).NewFlight }));
 const NewAdmin = lazy(async () => ({ default: (await import("./pages/admin/NewAdmin")).NewAdmin }));
 
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="check/:token" element={<CheckPage />} />
         {/* Works without an account, and also when the rest does not */}
         <Route path="status" element={<Status />} />
+        <Route path="credits" element={<Credits />} />
         <Route
           path="*"
           element={

@@ -40,6 +40,17 @@ class FlightTests {
     }
 
     @Test
+    void aLongFlightGetsTheLargeAircraft() {
+        assertThat(Flight.schedule(Airport.ATH, Airport.KEF, AUGUST_MORNING, 360, 6_900).seats()).hasSize(220);
+
+        Flight flight = Flight.schedule(Airport.ATH, Airport.SYD, AUGUST_MORNING, 1_090, 70_900);
+
+        assertThat(flight.seats()).hasSize(300);
+        assertThat(flight.seats()).extracting(Seat::number).doesNotHaveDuplicates()
+                .contains("1A", "20E", "38K").doesNotContain("1B", "1F", "38E");
+    }
+
+    @Test
     void refusesATimeThatTheClocksSkip() {
         // On 26 March 2028 the clocks in Athens jump from 03:00 to 04:00
         assertThatIllegalArgumentException().isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.SKG,

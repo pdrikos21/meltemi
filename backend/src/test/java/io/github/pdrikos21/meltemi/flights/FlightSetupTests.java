@@ -1,5 +1,6 @@
 package io.github.pdrikos21.meltemi.flights;
 
+import static io.github.pdrikos21.meltemi.Together.allAtOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -7,6 +8,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +38,9 @@ class FlightSetupTests {
         }
     }
 
+    /** Every city out and back for two weeks. Two routes with the same code would leave a flight out. */
+    private static final int ALL_FLIGHTS = (Airport.values().length - 1) * 2 * 14;
+
     @Autowired
     private FlightSetup setup;
 
@@ -43,9 +50,20 @@ class FlightSetupTests {
     @Test
     void fillsTwoWeeksAndAddsNothingTheSecondTime() {
         // The application already ran the setup once when it started
-        assertThat(flights.count()).isEqualTo(154);
+        assertThat(flights.count()).isEqualTo(ALL_FLIGHTS);
         assertThat(setup.createDemoFlights()).isZero();
-        assertThat(flights.count()).isEqualTo(154);
+        assertThat(flights.count()).isEqualTo(ALL_FLIGHTS);
+    }
+
+    @Test
+    void twoInstancesFillAnEmptyTimetableTogether() throws Exception {
+        flights.deleteAll();
+
+        List<Integer> created = allAtOnce(Collections.nCopies(2, setup::createDemoFlights));
+
+        // Whichever was faster, every flight exists once and was counted once
+        assertThat(created.getFirst() + created.getLast()).isEqualTo(ALL_FLIGHTS);
+        assertThat(flights.count()).isEqualTo(ALL_FLIGHTS);
     }
 
     @Test
@@ -54,7 +72,15 @@ class FlightSetupTests {
 
         assertThat(saved.origin()).isEqualTo(Airport.ATH);
         assertThat(saved.departureAt()).isEqualTo(Instant.parse("2027-08-02T07:00:00Z"));
-        assertThat(saved.seats()).isEqualTo(SeatPlan.allAvailable());
+        assertThat(saved.seats()).isEqualTo(Aircraft.SINGLE_AISLE.seats());
+    }
+
+    @Test
+    void theWeekendCostsMoreThanTheMiddleOfTheWeek() {
+        // The same flight on Monday, Tuesday and Friday
+        assertThat(Stream.of("AT27080210", "AT27080310", "AT27080610")
+                .map(code -> flights.findByCode(code).orElseThrow().priceCents()).toList())
+                .containsExactly(6_900L, 6_200L, 8_300L);
     }
 
     @Test

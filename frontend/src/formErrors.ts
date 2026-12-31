@@ -14,7 +14,7 @@ const MESSAGES: Record<string, Words> = {
   REACTIVATION_FAILED: "The passport or the code is not correct.",
   TOO_MANY_ATTEMPTS: "Too many attempts. Wait 15 minutes, then try again.",
   NOT_SIGNED_IN: "Your session has ended. Sign in again.",
-  FLIGHT_CODE_TAKEN: "This route already has a flight in the same hour. Choose another hour.",
+  FLIGHT_CODE_TAKEN: "Another flight already has the code of this hour. Choose another hour.",
   FLIGHT_NOT_FOUND: "This flight is not in the timetable any more.",
   SEATS_TAKEN: "A passenger just took a seat, so this flight cannot change.",
   SEAT_UNAVAILABLE: "Another passenger just took this seat. Choose another one.",

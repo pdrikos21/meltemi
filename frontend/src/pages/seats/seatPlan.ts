@@ -1,10 +1,7 @@
 import type { Seat } from "../../api";
 import { t, type Words } from "../../language";
 
-export const LETTERS = ["A", "B", "C", "D", "E", "F"];
-export const LEFT_SIDE = LETTERS.slice(0, 3);
-export const RIGHT_SIDE = LETTERS.slice(3);
-
+/** A letter means the same place in every aircraft, so a seat number is enough to know where it is. */
 const PLACES: Record<string, Words> = {
   A: "window",
   B: "middle",
@@ -12,12 +9,31 @@ const PLACES: Record<string, Words> = {
   D: "aisle",
   E: "middle",
   F: "window",
+  G: "middle",
+  H: "aisle",
+  J: "aisle",
+  K: "window",
 };
+const LETTERS = Object.keys(PLACES);
+
+export type Layout = {
+  /** the letters between two aisles */
+  blocks: string[][];
+  /** the rows that have an emergency exit in front of them */
+  exits: string[];
+};
+
+export const SINGLE_AISLE: Layout = { blocks: [["A", "B", "C"], ["D", "E", "F"]], exits: ["14", "26"] };
+export const TWIN_AISLE: Layout = { blocks: [["A", "C"], ["D", "E", "G", "H"], ["J", "K"]], exits: ["13", "27"] };
 
 export type Row = { number: string; seats: Record<string, Seat> };
 
 const letterOf = (seat: string) => seat.slice(-1);
 const rowOf = (seat: string) => seat.slice(0, -1);
+
+/** The API sends only seats, and only the large aircraft has a K. */
+export const layoutOf = (seats: Seat[]): Layout =>
+  seats.some((seat) => letterOf(seat.number) === "K") ? TWIN_AISLE : SINGLE_AISLE;
 
 export function placeOf(seat: string): string {
   const place = PLACES[letterOf(seat)];
@@ -62,7 +78,7 @@ export function seatAfterKey(rows: Row[], from: string, key: string): string | n
   }
 }
 
-/** The last row has no C and D, so a move down from them continues to the seat beside. */
+/** The last row has no middle, so a move down continues to the closest seat beside it. */
 function nearest(row: Row | undefined, letter: string): string | null {
   if (!row) return null;
   const distance = (other: string) => Math.abs(LETTERS.indexOf(other) - LETTERS.indexOf(letter));

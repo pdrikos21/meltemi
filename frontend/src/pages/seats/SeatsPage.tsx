@@ -8,7 +8,7 @@ import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { Steps } from "../../components/Steps";
 import { failureMessage } from "../../formErrors";
-import { dayOf, formatDay, formatList, formatPrice, timeOf } from "../../format";
+import { dayOf, formatDay, formatList, formatPrice, formatTimes } from "../../format";
 import { t } from "../../language";
 import { useEndedSeats } from "../bookings/useCheckout";
 import { searchParams } from "../searchRules";
@@ -16,6 +16,7 @@ import { Aircraft } from "./Aircraft";
 import { Cabin, Legend, LiveSign } from "./Cabin";
 import { FlightSummary } from "./FlightSummary";
 import { MySeats } from "./MySeats";
+import { layoutOf, TWIN_AISLE } from "./seatPlan";
 import { useLiveSeats } from "./useLiveSeats";
 import { useSeats } from "./useSeats";
 
@@ -91,12 +92,11 @@ export function SeatsPage() {
         <Steps current="Seats" />
       </div>
       <p className="mt-2 text-lg text-deep/75">
-        {t("{{from}} to {{to}}, {{day}}, {{start}} to {{end}}. {{price}} for each seat.", {
+        {t("{{from}} to {{to}}, {{day}}, {{times}}. {{price}} for each seat.", {
           from: city(flight.origin),
           to: city(flight.destination),
           day: formatDay(dayOf(flight.departure)),
-          start: timeOf(flight.departure),
-          end: timeOf(flight.arrival),
+          times: formatTimes(flight),
           price: formatPrice(flight.priceCents),
         })}
       </p>
@@ -107,7 +107,7 @@ export function SeatsPage() {
             <LiveSign live={live} />
           </div>
           <div className="-mx-4 mt-4 sm:mx-0">
-            <Aircraft>
+            <Aircraft wide={layoutOf(seats) === TWIN_AISLE}>
               <Cabin
                 seats={seats}
                 priceCents={flight.priceCents}

@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { DestinationArt } from "../art/DestinationArt";
-import { HeroArt } from "../art/HeroArt";
 import { Photo } from "../art/Photo";
 import { t } from "../language";
 import { Logo } from "./Logo";
@@ -9,7 +7,7 @@ import { useTitle } from "./Page";
 type Props = {
   title: string;
   intro?: string;
-  /** the airport in the picture, or nothing for the wing over the Aegean */
+  /** the airport in the picture, or nothing for the photo of the start page */
   airport?: string;
   children: ReactNode;
 };
@@ -26,7 +24,7 @@ export function FormPage({ title, intro, airport, children }: Props) {
           <div className="mt-8 max-w-lg">{children}</div>
         </div>
         <div aria-hidden="true" className="relative min-h-full overflow-hidden bg-deep text-white max-lg:hidden">
-          <Photo name={airport || "hero"}>{airport ? <DestinationArt airport={airport} /> : <HeroArt />}</Photo>
+          <Photo name={airport || "hero"} />
           <div className="absolute inset-0 bg-linear-to-t from-deep/80 via-deep/10 to-transparent" />
           <div className="absolute inset-x-8 bottom-8">
             <Logo />

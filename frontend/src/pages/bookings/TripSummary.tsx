@@ -1,8 +1,7 @@
 import { Clock } from "lucide-react";
 import { type Checkout, type HeldFlight, timeLeft } from "../../api";
-import { DestinationArt } from "../../art/DestinationArt";
 import { Photo } from "../../art/Photo";
-import { dayOf, formatCountdown, formatDay, formatPrice, timeOf } from "../../format";
+import { dayOf, formatCountdown, formatDay, formatPrice, formatTimes } from "../../format";
 import { t } from "../../language";
 import { LAST_MINUTE, useTime } from "../../time";
 import { placeOf } from "../seats/seatPlan";
@@ -31,7 +30,7 @@ function FlightSeats({ held, city, tooEarly }: { held: HeldFlight; city: City; t
       <p className="mt-0.5 text-deep/75">
         {formatDay(dayOf(flight.departure))},{" "}
         <span className="tabular-nums">
-          {t("{{start}} to {{end}}", { start: timeOf(flight.departure), end: timeOf(flight.arrival) })}
+          {formatTimes(flight)}
         </span>
       </p>
       {tooEarly && (
@@ -79,9 +78,7 @@ export function TripSummary({ checkout, city }: { checkout: Checkout; city: City
         className="self-start overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/10 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 lg:shadow-xl lg:shadow-aegean/15"
       >
         <div className="relative h-36 max-lg:hidden">
-          <Photo name={first.destination}>
-            <DestinationArt airport={first.destination} />
-          </Photo>
+          <Photo name={first.destination} />
         </div>
         <div className="p-6">
           <ul>

@@ -34,6 +34,21 @@ export const dayOf = (localTime: string) => localTime.slice(0, 10);
 export const timeOf = (localTime: string) => localTime.slice(11, 16);
 export const formatDay = (day: string) => formats().day.format(new Date(`${day}T00:00:00Z`));
 
+/** Says that a flight lands on another day than it leaves, or nothing. Both times are on the clocks of their own city. */
+export function landingDay(departure: string, arrival: string): string {
+  const days = Math.round((Date.parse(dayOf(arrival)) - Date.parse(dayOf(departure))) / 86_400_000);
+  if (days === 0) return "";
+  if (days === 1) return t("next day");
+  // Over the Pacific, a clock can even show the day before
+  return days === -1 ? t("the day before") : t("{{number}} days later", { number: days });
+}
+
+/** 23:35 to 18:05, next day */
+export function formatTimes({ departure, arrival }: { departure: string; arrival: string }): string {
+  const times = t("{{start}} to {{end}}", { start: timeOf(departure), end: timeOf(arrival) });
+  return [times, landingDay(departure, arrival)].filter(Boolean).join(", ");
+}
+
 /** Splits a day into "Sun" and "3 Jan". */
 export function shortDay(day: string): { weekday: string; date: string } {
   const at = new Date(`${day}T00:00:00Z`);

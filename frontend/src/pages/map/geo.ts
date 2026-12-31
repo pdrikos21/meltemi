@@ -1,55 +1,65 @@
 import type { Airport } from "../../api";
 
 export type Point = [longitude: number, latitude: number];
+/** What this file needs to know about an airport */
+type Place = Pick<Airport, "longitude" | "latitude">;
 
 const EARTH_RADIUS_KM = 6371;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const degrees = (angle: number) => (angle * 180) / Math.PI;
 
-export const pointOf = ({ longitude, latitude }: Airport): Point => [longitude, latitude];
+export const pointOf = ({ longitude, latitude }: Place): Point => [longitude, latitude];
 
-/** The shortest way over the surface of the earth. */
-export function distanceKm(from: Airport, to: Airport): number {
+/** The angle between two places, as the centre of the earth sees them. */
+function angleBetween(from: Place, to: Place): number {
   const latitude = radians(to.latitude - from.latitude);
   const longitude = radians(to.longitude - from.longitude);
   const half =
     Math.sin(latitude / 2) ** 2 +
     Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(longitude / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(half));
+  return 2 * Math.asin(Math.sqrt(half));
 }
 
-// The map stretches the north, so curves and angles are measured on the flat map and not in degrees
-const toFlat = ([longitude, latitude]: Point): Point => [
-  radians(longitude),
-  Math.log(Math.tan(Math.PI / 4 + radians(latitude) / 2)),
-];
-const fromFlat = ([x, y]: Point): Point => [degrees(x), degrees(2 * Math.atan(Math.exp(y)) - Math.PI / 2)];
+/** The shortest way over the surface of the earth. */
+export const distanceKm = (from: Place, to: Place) => EARTH_RADIUS_KM * angleBetween(from, to);
+
+/** A part of the shortest way, 0 at the origin and 1 at the destination. */
+function onTheWay(from: Place, to: Place, part: number): Point {
+  const angle = angleBetween(from, to);
+  if (angle === 0) return pointOf(from);
+  const start = Math.sin((1 - part) * angle) / Math.sin(angle);
+  const end = Math.sin(part * angle) / Math.sin(angle);
+  const across = (place: Place) => Math.cos(radians(place.latitude));
+  const x =
+    start * across(from) * Math.cos(radians(from.longitude)) + end * across(to) * Math.cos(radians(to.longitude));
+  const y =
+    start * across(from) * Math.sin(radians(from.longitude)) + end * across(to) * Math.sin(radians(to.longitude));
+  const z = start * Math.sin(radians(from.latitude)) + end * Math.sin(radians(to.latitude));
+  // Counted from the origin, so a line over the Pacific does not jump to the other side of the map
+  const turned = degrees(Math.atan2(y, x)) - from.longitude;
+  return [from.longitude + (((turned + 540) % 360) - 180), degrees(Math.atan2(z, Math.hypot(x, y)))];
+}
+
+// The map stretches the north, so the angle of the plane is measured on the flat map and not in degrees
+const height = (latitude: number) => Math.log(Math.tan(Math.PI / 4 + radians(latitude) / 2));
 
 /**
  * A place on the drawn route.
  *
- * <p>The curve is only for the eye. Real flights follow airways, which this project does not know.
+ * <p>It is the shortest way, which looks like a curve on a flat map. Real flights also follow airways and winds,
+ * which this project does not know.
  *
- * @param part 0 at the origin and 1 at the destination
  * @returns the point, and how far the nose of the plane turns clockwise from the east
  */
-export function onRoute(from: Airport, to: Airport, part: number): { point: Point; angle: number } {
-  const [x1, y1] = toFlat(pointOf(from));
-  const [x2, y2] = toFlat(pointOf(to));
-  // The bow always goes to the north, whichever way the plane flies
-  const side = x2 >= x1 ? 1 : -1;
-  const middleX = (x1 + x2) / 2 - side * (y2 - y1) * 0.35;
-  const middleY = (y1 + y2) / 2 + side * (x2 - x1) * 0.35;
-  const rest = 1 - part;
-  const point = fromFlat([
-    rest * rest * x1 + 2 * rest * part * middleX + part * part * x2,
-    rest * rest * y1 + 2 * rest * part * middleY + part * part * y2,
-  ]);
-  const dx = rest * (middleX - x1) + part * (x2 - middleX);
-  const dy = rest * (middleY - y1) + part * (y2 - middleY);
-  return { point, angle: -degrees(Math.atan2(dy, dx)) };
+export function onRoute(from: Place, to: Place, part: number): { point: Point; angle: number } {
+  const [x1, y1] = onTheWay(from, to, Math.max(0, part - 0.005));
+  const [x2, y2] = onTheWay(from, to, Math.min(1, part + 0.005));
+  return {
+    point: onTheWay(from, to, part),
+    angle: -degrees(Math.atan2(height(y2) - height(y1), radians(x2 - x1))),
+  };
 }
 
-const STEPS = 48;
-export const routeLine = (from: Airport, to: Airport): Point[] =>
-  Array.from({ length: STEPS + 1 }, (_, step) => onRoute(from, to, step / STEPS).point);
+const STEPS = 64;
+export const routeLine = (from: Place, to: Place): Point[] =>
+  Array.from({ length: STEPS + 1 }, (_, step) => onTheWay(from, to, step / STEPS));

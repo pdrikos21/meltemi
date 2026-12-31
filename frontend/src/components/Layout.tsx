@@ -108,9 +108,12 @@ export function Layout() {
           <Outlet />
         </Suspense>
         {account?.role === "PASSENGER" && !account.mustChangePassword && <HeldSeats />}
-        <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-sm sm:px-6 print:hidden">
+        <footer className="mx-auto flex w-full max-w-7xl gap-6 px-4 pb-6 text-sm sm:px-6 print:hidden">
           <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("System status")}
+          </Link>
+          <Link to="/credits" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            {t("Photo credits")}
           </Link>
         </footer>
       </div>

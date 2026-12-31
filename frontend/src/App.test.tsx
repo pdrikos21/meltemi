@@ -10,7 +10,7 @@ import { preferredLanguage, speak } from "./language";
 import { closeAllToasts } from "./toasts";
 
 // Drawing needs WebGL, which exists only in real browsers. The list beside the map works without it
-vi.mock("./pages/map/EuropeMap", () => ({ EuropeMap: () => null }));
+vi.mock("./pages/map/WorldMap", () => ({ WorldMap: () => null }));
 
 // Loads the screens that normally arrive with their first visit, so no test has to wait for them
 beforeAll(async () => {
@@ -339,9 +339,9 @@ const sold = {
 const airports = {
   status: 200,
   body: [
-    { code: "ATH", city: "Athens", latitude: 37.9364, longitude: 23.9445 },
-    { code: "SKG", city: "Thessaloniki", latitude: 40.5197, longitude: 22.9709 },
-    { code: "LHR", city: "London", latitude: 51.47, longitude: -0.4543 },
+    { code: "ATH", city: "Athens", area: "GREECE", latitude: 37.9364, longitude: 23.9445 },
+    { code: "SKG", city: "Thessaloniki", area: "GREECE", latitude: 40.5197, longitude: 22.9709 },
+    { code: "LHR", city: "London", area: "EUROPE", latitude: 51.47, longitude: -0.4543 },
   ],
 };
 
@@ -359,10 +359,14 @@ test("an administrator changes a price, and sees which flights are fixed", async
   answers["PATCH /admin/flights/AT27081310/price"] = { status: 200, body: flight };
   const user = open("/admin/flights");
 
-  expect(await screen.findByText(/Friday.* 13 August 2027/)).toBeTruthy();
+  // The timetable opens on its first day
+  expect(await screen.findByRole("heading", { name: /Friday.* 13 August 2027/ })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Athens to London" })).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Day"), "2027-08-14");
   expect(await screen.findByRole("heading", { name: "Athens to London" })).toBeTruthy();
   expect(screen.getByText(/217 free, 1 held, 2 booked/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Archive AL27081408" })).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Route"), await screen.findByText("Athens to Thessaloniki"));
 
   await user.click(screen.getByRole("button", { name: "Change price of AT27081310" }));
   const price = screen.getByLabelText("New price in euros");
@@ -421,7 +425,7 @@ test("an administrator creates a flight", async () => {
 
   await user.selectOptions(screen.getByLabelText("To"), "SKG");
   await user.click(screen.getByRole("button", { name: "Create flight" }));
-  expect(await screen.findByText(/already has a flight in the same hour/)).toBeTruthy();
+  expect(await screen.findByText(/already has the code of this hour/)).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Create flight" }));
   expect(await screen.findByText("Flight AT27081310 is in the timetable.")).toBeTruthy();
@@ -976,10 +980,10 @@ test("a passenger looks back and filters the bookings", async () => {
   answers["GET /airports"] = {
     status: 200,
     body: [
-      { code: "ATH", city: "Athens" },
-      { code: "SKG", city: "Thessaloniki" },
-      { code: "FCO", city: "Rome" },
-      { code: "RHO", city: "Rhodes" },
+      { code: "ATH", city: "Athens", area: "GREECE" },
+      { code: "SKG", city: "Thessaloniki", area: "GREECE" },
+      { code: "FCO", city: "Rome", area: "EUROPE" },
+      { code: "RHO", city: "Rhodes", area: "GREECE" },
     ],
   };
   answers["GET /bookings/extremes"] = { status: 200, body: { mostExpensive: rome, cheapest: ticket } };
@@ -998,8 +1002,41 @@ test("a passenger looks back and filters the bookings", async () => {
 
   await user.selectOptions(screen.getByLabelText("Order"), "Oldest booking first");
   await waitFor(() => expect(tickets()).toEqual(["Ticket K7MQ2X", "Ticket R2MEAA"]));
-  await user.selectOptions(screen.getByLabelText("Destination"), "Rhodes");
+  await user.selectOptions(screen.getByLabelText("Destination"), "Rhodes (RHO)");
   expect(await screen.findByText("You have no bookings to Rhodes.")).toBeTruthy();
+});
+
+test("a night flight in the large aircraft lands on another day", async () => {
+  signInPassenger();
+  const { heldSeats: _held, bookedSeats: _booked, ...result } = flight;
+  const night = {
+    ...result,
+    code: "AT27081323",
+    destination: "HND",
+    departure: "2099-08-13T23:35:00",
+    arrival: "2099-08-14T17:05:00",
+    durationMinutes: 690,
+  };
+  const row = (number: number, letters: string) =>
+    [...letters].map((letter) => ({ number: `${number}${letter}`, status: "FREE" }));
+  answers["GET /flights/AT27081323/seats"] = {
+    status: 200,
+    body: { flight: night, now: new Date().toISOString(), myHolds: [], seats: [...row(37, "ACDEGHJK"), ...row(38, "ACJK")] },
+  };
+  open("/flights/AT27081323/seats");
+
+  expect(await screen.findByRole("button", { name: "37G, middle, available" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "38J, aisle, available" })).toBeTruthy();
+  expect(screen.getAllByRole("rowheader")).toHaveLength(2);
+  expect(screen.getByText("23:35 to 17:05, next day")).toBeTruthy();
+});
+
+test("two cities without Athens have no flights, and the page says why", async () => {
+  signInPassenger();
+  answers["GET /flights?from=SKG&to=LHR&date=2099-08-13"] = { status: 200, body: [] };
+  open("/?from=SKG&to=LHR&date=2099-08-13");
+
+  expect(await screen.findByText(/^Our flights start or end in Athens/)).toBeTruthy();
 });
 
 test("a new passenger has no bookings yet", async () => {

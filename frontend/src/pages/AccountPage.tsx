@@ -5,7 +5,6 @@ import { type ReactNode, useState } from "react";
 import { Link, Navigate } from "react-router";
 import { useSignOut } from "../account";
 import type { Account } from "../api";
-import { HeroArt } from "../art/HeroArt";
 import { Photo } from "../art/Photo";
 import { initials } from "../components/AccountMenu";
 import { FormMessage } from "../components/FormMessage";
@@ -83,9 +82,7 @@ export function AccountPage({ account }: { account: Account }) {
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t("Your account")}</h1>
       <div className="appear mt-8 overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/10">
         <div className="relative h-44 overflow-hidden sm:h-64">
-          <Photo name="hero" className="slow-zoom">
-            <HeroArt />
-          </Photo>
+          <Photo name="hero" wide className="slow-zoom" />
         </div>
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3 px-6 pb-6 sm:px-8">
           <span

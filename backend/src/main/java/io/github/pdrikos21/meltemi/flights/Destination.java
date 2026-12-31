@@ -11,8 +11,8 @@ import java.time.LocalDate;
  */
 record Destination(Airport airport, long lowestPriceCents, LocalDate date, int durationMinutes) {
 
-    static Destination of(FlightSummary flight) {
-        return new Destination(flight.destination(), flight.priceCents(),
-                LocalDate.ofInstant(flight.departureAt(), flight.origin().zone()), flight.durationMinutes());
+    static Destination of(Airport from, FlightSummaries.Offer offer) {
+        return new Destination(offer.destination(), offer.priceCents(),
+                LocalDate.ofInstant(offer.departureAt(), from.zone()), offer.durationMinutes());
     }
 }

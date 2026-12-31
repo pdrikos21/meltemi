@@ -4,9 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -57,16 +54,10 @@ class SearchController {
 
     /** Where a passenger can go from one airport in the coming weeks, the cheapest city first. */
     @GetMapping("/api/v1/destinations")
-    Collection<Destination> destinations(@RequestParam("from") Airport from) {
+    List<Destination> destinations(@RequestParam("from") Airport from) {
         Instant now = clock.instant();
-        Map<Airport, Destination> cheapest = new LinkedHashMap<>();
-        flights.find(Criteria.where("origin").is(from).and("departureAt").gt(now).lt(now.plus(MAX_DAYS, ChronoUnit.DAYS))
-                .and("archivedAt").is(null))
-                .stream().filter(flight -> flight.availableSeats() > 0)
-                // The next departure comes first, so among equal prices the earliest flight wins
-                .sorted(Comparator.comparingLong(FlightSummary::priceCents))
-                .forEach(flight -> cheapest.putIfAbsent(flight.destination(), Destination.of(flight)));
-        return cheapest.values();
+        return flights.bestOffers(from, now, now.plus(MAX_DAYS, ChronoUnit.DAYS)).stream()
+                .map(offer -> Destination.of(from, offer)).toList();
     }
 
     /** The search and its days both come from here, so a day never shows a price that its search does not have. */

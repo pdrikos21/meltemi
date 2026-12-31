@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { z } from "zod";
 import { useAirports } from "../../airports";
 import { ApiFailure, createFlight } from "../../api";
+import { AirportOptions } from "../../components/AirportOptions";
 import { Button, ButtonLink } from "../../components/Button";
 import { Field, SelectField } from "../../components/Field";
 import { FormMessage } from "../../components/FormMessage";
@@ -69,14 +70,10 @@ export function NewFlight() {
     );
   }
 
-  const options = airports.data?.map((airport) => (
-    <option key={airport.code} value={airport.code}>
-      {airport.city} ({airport.code})
-    </option>
-  ));
+  const options = <AirportOptions airports={airports.data ?? []} />;
 
   return (
-    <FormPage title={t("New flight")} intro={t("It starts with 220 free seats.")} airport={destination}>
+    <FormPage title={t("New flight")} intro={t("Flights of up to 6 hours get 220 seats, and longer ones get 300.")} airport={destination}>
       <form onSubmit={submit} noValidate className="grid items-start gap-5 sm:grid-cols-2">
         <SelectField label={t("From")} registration={register("origin")} error={errors.origin}>
           <option value="">{t("Choose")}</option>

@@ -10,12 +10,16 @@ import { dayOf, formatDay } from "../../format";
 import { t } from "../../language";
 import { FlightRow } from "./FlightRow";
 
+const SELECT =
+  "mt-1.5 block h-12 w-full rounded-xl border border-field bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-aegean";
+
 const routeOf = (flight: Flight) => `${flight.origin}-${flight.destination}`;
 
 export function Timetable() {
   const timetable = useQuery({ queryKey: ["timetable"], queryFn: ({ signal }) => fetchTimetable(signal) });
   const airports = useAirports();
   const [route, setRoute] = useState("");
+  const [day, setDay] = useState("");
   useTitle(t("Timetable"));
 
   const cities = new Map(airports.data?.map((airport) => [airport.code, airport.city]));
@@ -26,11 +30,14 @@ export function Timetable() {
   }
 
   const flights = timetable.data ?? [];
-  const routes = [...new Set(flights.map(routeOf))].sort();
+  const routes = [...new Set(flights.map(routeOf))].toSorted((a, b) => routeText(a).localeCompare(routeText(b)));
   // The chosen route can disappear, when its last flight is archived
   const chosen = routes.includes(route) ? route : "";
-  const shown = flights.filter((flight) => !chosen || routeOf(flight) === chosen);
-  const days = [...new Set(shown.map((flight) => dayOf(flight.departure)))].sort();
+  const onRoute = flights.filter((flight) => !chosen || routeOf(flight) === chosen);
+  const allDays = [...new Set(onRoute.map((flight) => dayOf(flight.departure)))].sort();
+  // One route fits on the page with all of its days. The whole network fits only day by day
+  const days = chosen ? allDays : [allDays.includes(day) ? day : allDays[0]].filter((one) => one !== undefined);
+  const shown = onRoute.filter((flight) => days.includes(dayOf(flight.departure)));
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
@@ -45,24 +52,34 @@ export function Timetable() {
         </ButtonLink>
       </div>
       {routes.length > 1 && (
-        <label className="mt-6 block max-w-sm font-medium">
-          {t("Route")}
-          <select
-            value={chosen}
-            onChange={(event) => setRoute(event.target.value)}
-            className="mt-1.5 block h-12 w-full rounded-xl border border-field bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-aegean"
-          >
-            <option value="">{t("All routes")}</option>
-            {routes.map((key) => (
-              <option key={key} value={key}>
-                {routeText(key)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mt-6 grid max-w-3xl gap-5 sm:grid-cols-2">
+          <label className="block font-medium">
+            {t("Route")}
+            <select value={chosen} onChange={(event) => setRoute(event.target.value)} className={SELECT}>
+              <option value="">{t("All routes")}</option>
+              {routes.map((key) => (
+                <option key={key} value={key}>
+                  {routeText(key)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!chosen && allDays.length > 1 && (
+            <label className="block font-medium">
+              {t("Day")}
+              <select value={days[0]} onChange={(event) => setDay(event.target.value)} className={SELECT}>
+                {allDays.map((one) => (
+                  <option key={one} value={one}>
+                    {formatDay(one)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       )}
 
-      {timetable.isPending && <p className="mt-6">Loading flights...</p>}
+      {timetable.isPending && <p className="mt-6">{t("Loading flights...")}</p>}
       {timetable.isError && (
         <div className="mt-6">
           <Problem error={timetable.error} retry={() => timetable.refetch()} busy={timetable.isFetching} />

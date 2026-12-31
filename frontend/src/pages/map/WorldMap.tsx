@@ -3,22 +3,19 @@ import { type GeoJSONSource, LngLatBounds, Map as MapLibre, Marker, NavigationCo
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Airport, Destination } from "../../api";
-import europeUrl from "../../assets/map/europe.json?url";
+import type { Airport, Area, Destination } from "../../api";
+import worldUrl from "../../assets/map/world.json?url";
 import { formatShortPrice } from "../../format";
 import { t } from "../../language";
 import { onRoute, pointOf, routeLine } from "./geo";
+import { placeNames, type Side } from "./labels";
 
 setWorkerUrl(workerUrl);
 
-export type View = "greece" | "network";
-
-const GREECE = new LngLatBounds([19.4, 34.7], [29.4, 41.4]);
-/** Farther away than this, the names of the Greek cities would cover each other */
-const FAR = 4.8;
+const WORLD = new LngLatBounds([-125, -45], [155, 66]);
+/** Farther away than this, sixty dots need less room */
+const FAR = 3.5;
 const FLIGHT_MS = 4_500;
-/** Heraklion is so close to Chania that one of the two names has to stand on the left */
-const NAMES_ON_THE_LEFT = ["CHQ", "ATH"];
 const DOT = 8;
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -26,10 +23,8 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 function createMap(container: HTMLElement): MapLibre {
   const map = new MapLibre({
     container,
-    bounds: GREECE,
-    minZoom: 2.5,
+    bounds: WORLD,
     maxZoom: 8.5,
-    maxBounds: [[-24, 28], [47, 63]],
     dragRotate: false,
     pitchWithRotate: false,
     // The list beside the map does the same for the keyboard
@@ -45,7 +40,7 @@ function createMap(container: HTMLElement): MapLibre {
     style: {
       version: 8,
       sources: {
-        europe: { type: "geojson", data: new URL(europeUrl, window.location.href).href },
+        world: { type: "geojson", data: new URL(worldUrl, window.location.href).href },
         routes: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
       },
       layers: [
@@ -53,16 +48,16 @@ function createMap(container: HTMLElement): MapLibre {
         {
           id: "shallow",
           type: "line",
-          source: "europe",
+          source: "world",
           paint: { "line-color": "#dceefe", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 3, 8, 16], "line-blur": 3 },
         },
         {
           id: "land",
           type: "fill",
-          source: "europe",
+          source: "world",
           paint: { "fill-color": ["case", ["get", "greece"], "#ffffff", "#edf3fa"] },
         },
-        { id: "coast", type: "line", source: "europe", paint: { "line-color": "#9fc0e4", "line-width": 0.8 } },
+        { id: "coast", type: "line", source: "world", paint: { "line-color": "#9fc0e4", "line-width": 0.8 } },
         {
           id: "routes",
           type: "line",
@@ -88,21 +83,21 @@ function createMap(container: HTMLElement): MapLibre {
   return map;
 }
 
-type PinProps = { map: MapLibre; airport: Airport; front?: boolean; children: ReactNode };
+type PinProps = { map: MapLibre; airport: Airport; side?: Side; front?: boolean; children: ReactNode };
 
 /** Puts normal React content on a place of the map. */
-function Pin({ map, airport, front = false, children }: PinProps) {
+function Pin({ map, airport, side = "right", front = false, children }: PinProps) {
   const [element] = useState(() => document.createElement("div"));
-  const { longitude, latitude, code } = airport;
+  const { longitude, latitude } = airport;
   useEffect(() => {
-    const left = NAMES_ON_THE_LEFT.includes(code);
+    const left = side === "left";
     const marker = new Marker({ element, anchor: left ? "right" : "left", offset: [left ? DOT : -DOT, 0] })
       .setLngLat([longitude, latitude])
       .addTo(map);
     return () => {
       marker.remove();
     };
-  }, [map, element, code, longitude, latitude]);
+  }, [map, element, side, longitude, latitude]);
   useEffect(() => {
     element.style.zIndex = front ? "2" : "1";
   }, [element, front]);
@@ -156,16 +151,18 @@ type Props = {
   origin: Airport;
   destinations: Destination[];
   chosen: Airport | undefined;
-  view: View;
+  /** the part of the world to show, or nothing for all of it */
+  area: Area | undefined;
   onChoose: (airport: string) => void;
 };
 
 /** Decoration for screen readers, because the list beside it has the same cities as real buttons. */
-export function EuropeMap({ airports, origin, destinations, chosen, view, onChoose }: Props) {
+export function WorldMap({ airports, origin, destinations, chosen, area, onChoose }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre>();
   const [far, setFar] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [sides, setSides] = useState<Map<string, Side>>(new Map());
 
   useEffect(() => {
     let created: MapLibre;
@@ -187,7 +184,7 @@ export function EuropeMap({ airports, origin, destinations, chosen, view, onChoo
   useEffect(() => {
     const lines = destinations.flatMap(({ airport: code }) => {
       const airport = airports.find((one) => one.code === code);
-      return airport
+      return airport && (!area || airport.area === area)
         ? {
             type: "Feature" as const,
             properties: { chosen: code === chosen?.code },
@@ -196,21 +193,58 @@ export function EuropeMap({ airports, origin, destinations, chosen, view, onChoo
         : [];
     });
     map?.getSource<GeoJSONSource>("routes")?.setData({ type: "FeatureCollection", features: lines });
-  }, [map, airports, origin, destinations, chosen]);
+  }, [map, airports, origin, destinations, chosen, area]);
 
-  // Shows the whole chosen route, or else the area that the buttons ask for
+  // Shows the whole chosen route, or else everything that the list has
   useEffect(() => {
     if (!map) return;
-    const bounds = new LngLatBounds();
+    const bounds = new LngLatBounds(pointOf(origin), pointOf(origin));
     if (chosen) for (const point of routeLine(origin, chosen)) bounds.extend(point);
-    else if (view === "network") for (const airport of airports) bounds.extend(pointOf(airport));
+    else {
+      for (const airport of airports) {
+        const reachable = destinations.some((one) => one.airport === airport.code);
+        if (reachable && (!area || airport.area === area)) bounds.extend(pointOf(airport));
+      }
+    }
+    const nowhere = !chosen && destinations.length === 0;
     const small = map.getContainer().clientWidth < 600;
-    map.fitBounds(bounds.isEmpty() ? GREECE : bounds, {
-      padding: chosen || view === "network" ? { top: 70, bottom: 70, left: small ? 100 : 140, right: small ? 135 : 160 } : 10,
+    map.fitBounds(nowhere ? WORLD : bounds, {
+      padding: small ? { top: 50, bottom: 40, left: 40, right: 60 } : { top: 70, bottom: 70, left: 90, right: 110 },
       maxZoom: 6.8,
       duration: 1_400,
     });
-  }, [map, airports, origin, chosen, view]);
+  }, [map, airports, origin, destinations, chosen, area]);
+
+  // The names depend on how far the dots are from each other, so every new zoom decides again
+  useEffect(() => {
+    if (!map) return;
+    const important = ({ code }: Airport) => {
+      if (code === chosen?.code) return 0;
+      if (code === origin.code) return 1;
+      const position = destinations.findIndex((one) => one.airport === code);
+      return position === -1 ? Number.POSITIVE_INFINITY : position + 2;
+    };
+    const update = () =>
+      setSides(
+        placeNames(
+          airports
+            .filter((airport) => Number.isFinite(important(airport)))
+            .toSorted((a, b) => important(a) - important(b))
+            .map((airport) => {
+              const { x, y } = map.project(pointOf(airport));
+              // Room for the price, where it is shown
+              const price = airport.code === chosen?.code || map.getZoom() >= FAR ? " 000 \u20ac" : "";
+              return { code: airport.code, name: airport.city + price, x, y };
+            }),
+          map.getContainer().clientWidth,
+        ),
+      );
+    update();
+    map.on("moveend", update);
+    return () => {
+      map.off("moveend", update);
+    };
+  }, [map, airports, origin, destinations, chosen]);
 
   if (failed) {
     return (
@@ -227,26 +261,29 @@ export function EuropeMap({ airports, origin, destinations, chosen, view, onChoo
           const { code, city } = airport;
           const destination = destinations.find((one) => one.airport === code);
           const main = code === origin.code || code === chosen?.code;
-          const row = NAMES_ON_THE_LEFT.includes(code) ? "flex-row-reverse" : "flex-row";
+          const side = sides.get(code);
           if (code !== origin.code && !destination) {
             return (
               <Pin key={code} map={map} airport={airport}>
-                <span title={t("No flights to {{city}}", { city })} className="block size-4 rounded-full border-4 border-white bg-field/60" />
+                <span
+                  title={t("No flights to {{city}}", { city })}
+                  className={`block rounded-full border-white bg-field/60 ${far ? "size-2 border" : "size-4 border-4"}`}
+                />
               </Pin>
             );
           }
           return (
-            <Pin key={code} map={map} airport={airport} front={main}>
+            <Pin key={code} map={map} airport={airport} side={side} front={main}>
               <button
                 type="button"
                 tabIndex={-1}
                 disabled={!destination}
                 onClick={() => onChoose(code)}
                 // The space around the dot belongs to it, because a finger is wider than a dot
-                className={`group relative flex cursor-pointer items-center gap-1.5 before:absolute before:-inset-3 disabled:cursor-default ${row}`}
+                className={`group relative flex cursor-pointer items-center gap-1.5 before:absolute hover:z-10 disabled:cursor-default ${far ? "before:-inset-1.5" : "before:-inset-3"} ${side === "left" ? "flex-row-reverse" : "flex-row"}`}
               >
                 <span
-                  className={`relative size-4 rounded-full border-3 border-white shadow-md ${destination ? "bg-aegean" : "bg-deep"}`}
+                  className={`relative rounded-full border-white shadow-md ${far && !main ? "size-3 border-2" : "size-4 border-3"} ${destination ? "bg-aegean" : "bg-deep"}`}
                 />
                 <span
                   className={`relative rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap shadow-md transition-colors ${
@@ -255,10 +292,10 @@ export function EuropeMap({ airports, origin, destinations, chosen, view, onChoo
                       : destination
                         ? "bg-white text-deep group-hover:bg-aegean group-hover:text-white"
                         : "bg-deep text-white"
-                  } ${far && !main && GREECE.contains(pointOf(airport)) ? "hidden group-hover:block" : ""}`}
+                  } ${side ? "" : "absolute left-full ml-1 hidden group-hover:block"}`}
                 >
                   {city}
-                  {destination && ` ${formatShortPrice(destination.lowestPriceCents)}`}
+                  {destination && (main || !far) && ` ${formatShortPrice(destination.lowestPriceCents)}`}
                 </span>
               </button>
             </Pin>

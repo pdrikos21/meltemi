@@ -2,6 +2,33 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Athens is the hub
+
+Every flight of the sample timetable starts or ends in Athens, so 63 cities need 126 routes and not thousands.
+Whoever searches from Tokyo to Paris hears that. Journeys with a connection would need a search over pairs of flights.
+
+## The duration chooses the aircraft
+
+Flights of up to six hours have 220 seats and one aisle. Longer ones have 300 seats and two aisles.
+Nobody chooses it by hand, so a flight to Sydney can never end up with the small cabin, and older flights keep the seats that they have.
+A letter means the same place in both: C is always at an aisle. The large cabin therefore has no B and no F, as in real airlines.
+
+## Two routes can want the same code
+
+A code has only the first letters of the two cities and the hour, so Athens to Paris and Athens to Prague would share one.
+The sample routes with equal letters leave in different hours, and a test counts that no flight is missing.
+An administrator who picks a taken hour gets a clear message, because the unique index refuses the second flight.
+
+## Sixty names do not fit on the world
+
+A name on the map appears only when it covers neither another name nor another dot. The rest wait for a closer look.
+The list beside the map always has every city.
+
+## A free seat is enough for the map
+
+The map asks for the best price of every city, which means hundreds of flights from Athens.
+MongoDB stops at the first free seat of a flight and does not count the others, because the map shows no numbers of seats.
+
 ## The basket is the list of holds
 
 There is no separate basket that could disagree with the seats. Whatever a passenger holds, on any flight, is what the next payment covers.
@@ -87,10 +114,10 @@ With thousands of flights the sums would move into MongoDB.
 
 ## The map belongs to us
 
-The coast comes from Natural Earth, which is in the public domain. `npm run map` cuts out Europe and keeps the Greek islands in detail.
+The coast comes from Natural Earth, which is in the public domain. `npm run map` makes it lighter and keeps the Greek islands in detail.
 So the map needs no service, no key and no account, and it has the colours of Meltemi.
 A screen reader skips the drawing, because the list beside it has the same cities as real buttons. The list also works without WebGL.
-The curves are for the eye. The distance is the shortest way over the earth, and real flights are a little longer.
+A route is the shortest way over the earth, so the flight to Los Angeles passes near Greenland. Real flights are a little longer.
 
 ## A screen arrives when somebody opens it
 
@@ -121,11 +148,13 @@ The strip of days and the list of flights use the same query, so both skip full,
 A day belongs to the clocks of the origin. A flight at 01:00 in Athens counts for that day, although UTC still shows the one before.
 When the prices do not arrive, the days still work without them.
 
-## Every picture has a drawing behind it
+## Every photo keeps the name of its photographer
 
-The start page shows photos when they exist and our own SVG drawings when they do not, so it never has an empty box.
-Vite knows at build time which photos exist, and no request is made for the others.
-Originals stay outside Git. `npm run photos` makes the small WebP copies that the page loads.
+`scripts/photos.mjs` lists one file of Wikimedia Commons for each city. It writes the photo and its credit together, so neither exists alone.
+It stops when a licence does not let everybody use and change the photo, and a test checks that every airport of the API has both.
+The photos are in Git. Nobody needs the network to build, and a file that disappears from Commons stays here.
+The script waits between downloads and slows down when Commons asks for it. A stopped run continues where it was.
+Each photo has two sizes. A card loads the small one, and only when somebody scrolls near it.
 
 ## Movement is optional
 

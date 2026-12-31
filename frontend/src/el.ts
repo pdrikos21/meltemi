@@ -1,3 +1,5 @@
+import cities from "./greekCities";
+
 /**
  * The Greek of Meltemi. Each key is the English text itself, so the screens stay readable
  * and TypeScript refuses a text that nobody has translated.
@@ -5,16 +7,7 @@
  * <p>Names in {{ }} are filled in later. "accusative" turns a city into the form that follows a preposition.
  */
 export default {
-  // Cities, as the API writes them
-  Athens: "Αθήνα",
-  Thessaloniki: "Θεσσαλονίκη",
-  Heraklion: "Ηράκλειο",
-  Chania: "Χανιά",
-  Rhodes: "Ρόδος",
-  Santorini: "Σαντορίνη",
-  Larnaca: "Λάρνακα",
-  Rome: "Ρώμη",
-  London: "Λονδίνο",
+  ...cities,
 
   // The frame of every page
   Flights: "Πτήσεις",
@@ -28,6 +21,7 @@ export default {
   Messages: "Μηνύματα",
   "Close message": "Κλείσιμο μηνύματος",
   "System status": "Κατάσταση συστήματος",
+  "Photo credits": "Οι φωτογράφοι",
   "Try again": "Δοκιμή ξανά",
   "One moment": "Μια στιγμή",
   "Loading this page...": "Φόρτωση της σελίδας...",
@@ -56,6 +50,7 @@ export default {
   "Where to next?": "Πού πάμε τώρα;",
   "Loading airports...": "Φόρτωση αεροδρομίων...",
   "Explore Greece": "Ανακαλύψτε την Ελλάδα",
+  "Explore the world": "Ανακαλύψτε τον κόσμο",
   "Open the map": "Άνοιγμα χάρτη",
   "Previous destinations": "Προηγούμενοι προορισμοί",
   "More destinations": "Περισσότεροι προορισμοί",
@@ -89,6 +84,8 @@ export default {
   "Return: {{day}}": "Επιστροφή: {{day}}",
   "Edit search": "Αλλαγή αναζήτησης",
   Days: "Ημέρες",
+  Day: "Ημέρα",
+  "Loading flights...": "Φόρτωση πτήσεων...",
   "Previous day": "Προηγούμενη ημέρα",
   "Next day": "Επόμενη ημέρα",
   "no flights": "καμία πτήση",
@@ -97,10 +94,14 @@ export default {
   "Searching...": "Αναζήτηση...",
   "No flights with free seats": "Καμία πτήση με ελεύθερες θέσεις",
   "Try another day, or edit your search.": "Δοκιμάστε άλλη ημέρα ή αλλάξτε την αναζήτηση.",
+  "Our flights start or end in {{city}}, so choose it on one side.":
+    "Οι πτήσεις μας ξεκινούν ή καταλήγουν στην {{city}}, οπότε επιλέξτε τη στη μία πλευρά.",
   "Last seat": "Τελευταία θέση",
   "Only {{number}} seats left": "Μόνο {{number}} θέσεις ακόμα",
   "{{number}} seats free": "{{number}} ελεύθερες θέσεις",
   "next day": "επόμενη ημέρα",
+  "the day before": "προηγούμενη ημέρα",
+  "{{number}} days later": "{{number}} ημέρες μετά",
   ", direct": ", απευθείας",
   "per seat": "ανά θέση",
   "Choose a seat": "Επιλογή θέσης",
@@ -110,8 +111,8 @@ export default {
   "Choose your seat": "Επιλέξτε τη θέση σας",
   "Loading the seats...": "Φόρτωση των θέσεων...",
   "Back to flights": "Πίσω στις πτήσεις",
-  "{{from}} to {{to}}, {{day}}, {{start}} to {{end}}. {{price}} for each seat.":
-    "{{from}} προς {{to, accusative}}, {{day}}, {{start}} - {{end}}. {{price}} η κάθε θέση.",
+  "{{from}} to {{to}}, {{day}}, {{times}}. {{price}} for each seat.":
+    "{{from}} προς {{to, accusative}}, {{day}}, {{times}}. {{price}} η κάθε θέση.",
   "Live: seats change as other passengers choose": "Ζωντανά: οι θέσεις αλλάζουν όσο επιλέγουν άλλοι",
   "Seats refresh every few seconds": "Οι θέσεις ανανεώνονται κάθε λίγα δευτερόλεπτα",
   "Seats, front of the cabin first": "Θέσεις, από το μπροστινό μέρος της καμπίνας",
@@ -229,14 +230,19 @@ export default {
   Route: "Διαδρομή",
 
   // Map
+  World: "Κόσμος",
   Greece: "Ελλάδα",
-  "All cities": "Όλες οι πόλεις",
+  Europe: "Ευρώπη",
+  Africa: "Αφρική",
+  Asia: "Ασία",
+  Americas: "Αμερική",
+  Oceania: "Ωκεανία",
   "Your choice": "Η επιλογή σας",
   "{{distance}} km from {{city}}": "{{distance}} χλμ. από {{city, accusative}}",
   "See flights": "Δείτε πτήσεις",
   "See flights to {{city}}": "Δείτε πτήσεις προς {{city, accusative}}",
   "Drawing the map...": "Σχεδίαση του χάρτη...",
-  "Area of the map": "Περιοχή του χάρτη",
+  "Part of the world": "Μέρος του κόσμου",
   "Where can you go?": "Πού μπορείτε να πάτε;",
   "Choose a city on the map or in the list.": "Επιλέξτε μια πόλη στον χάρτη ή στη λίστα.",
   "Looking for flights...": "Αναζήτηση πτήσεων...",
@@ -350,8 +356,8 @@ export default {
   "Too many attempts. Wait 15 minutes, then try again.":
     "Πάρα πολλές προσπάθειες. Περιμένετε 15 λεπτά και δοκιμάστε ξανά.",
   "Your session has ended. Sign in again.": "Η σύνδεσή σας έληξε. Συνδεθείτε ξανά.",
-  "This route already has a flight in the same hour. Choose another hour.":
-    "Αυτή η διαδρομή έχει ήδη πτήση την ίδια ώρα. Επιλέξτε άλλη ώρα.",
+  "Another flight already has the code of this hour. Choose another hour.":
+    "Άλλη πτήση έχει ήδη τον κωδικό αυτής της ώρας. Επιλέξτε άλλη ώρα.",
   "This flight is not in the timetable any more.": "Αυτή η πτήση δεν υπάρχει πλέον στα δρομολόγια.",
   "A passenger just took a seat, so this flight cannot change.":
     "Ένας επιβάτης μόλις πήρε θέση, οπότε αυτή η πτήση δεν αλλάζει.",
@@ -410,7 +416,8 @@ export default {
   "Flight {{flight}} was archived.": "Η πτήση {{flight}} αρχειοθετήθηκε.",
   "Passengers will not find {{flight}} any more. You cannot bring it back.":
     "Οι επιβάτες δεν θα βρίσκουν πλέον την {{flight}}. Δεν μπορείτε να την επαναφέρετε.",
-  "It starts with 220 free seats.": "Ξεκινά με 220 ελεύθερες θέσεις.",
+  "Flights of up to 6 hours get 220 seats, and longer ones get 300.":
+    "Οι πτήσεις έως 6 ώρες έχουν 220 θέσεις και οι μεγαλύτερες 300.",
   "Local time at the origin.": "Τοπική ώρα στην αφετηρία.",
   "Duration in minutes": "Διάρκεια σε λεπτά",
   "Price in euros": "Τιμή σε ευρώ",
@@ -439,4 +446,12 @@ export default {
   "{{number}} scheduled": "{{number}} προγραμματισμένες",
   "None yet": "Καμία ακόμα",
   "Check again": "Έλεγχος ξανά",
+
+  // Photo credits
+  "Every photo comes from Wikimedia Commons. Thank you to the people who share their work there.":
+    "Όλες οι φωτογραφίες είναι από το Wikimedia Commons. Ευχαριστούμε τους ανθρώπους που μοιράζονται εκεί τη δουλειά τους.",
+  "We made the photos smaller, and a screen often shows only a part of them. The smaller copies keep the licence of the original.":
+    "Μικρύναμε τις φωτογραφίες, και συχνά η οθόνη δείχνει μόνο ένα μέρος τους. Τα μικρότερα αντίγραφα κρατούν την άδεια του πρωτοτύπου.",
+  "Photo: {{author}}": "Φωτογραφία: {{author}}",
+  "Licence:": "Άδεια:",
 } satisfies Record<string, string>;

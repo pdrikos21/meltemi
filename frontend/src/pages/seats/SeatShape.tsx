@@ -40,7 +40,7 @@ export function SeatShape({ status, label }: { status: SeatStatus; label?: strin
   );
 }
 
-/** A ring that spreads once from a seat when its state changes, so the eye finds what is new among 220 seats. */
+/** A ring that spreads once from a seat when its state changes, so the eye finds what is new among so many seats. */
 export function SeatChange({ status }: { status: SeatStatus }) {
   const [last, setLast] = useState(status);
   const [changes, setChanges] = useState(0);

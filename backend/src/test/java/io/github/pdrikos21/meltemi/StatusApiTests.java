@@ -28,9 +28,9 @@ class StatusApiTests {
                     client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
 
             assertThat(response.statusCode()).isEqualTo(200);
-            // Six flights a day for two weeks
+            // 63 cities, out and back, for two weeks
             assertThat(response.body())
-                    .contains("\"api\":\"UP\"", "\"database\":\"UP\"", "\"upcomingFlights\":154");
+                    .contains("\"api\":\"UP\"", "\"database\":\"UP\"", "\"upcomingFlights\":1764");
         }
     }
 }

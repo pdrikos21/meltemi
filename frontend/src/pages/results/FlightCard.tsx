@@ -2,7 +2,7 @@ import { ArrowRight, Plane } from "lucide-react";
 import type { SearchResult } from "../../api";
 import { ButtonLink } from "../../components/Button";
 import { Logo } from "../../components/Logo";
-import { dayOf, formatDuration, formatPrice, timeOf } from "../../format";
+import { formatDuration, formatPrice, landingDay, timeOf } from "../../format";
 import { t } from "../../language";
 
 const CARD = "relative grid rounded-2xl bg-white shadow-lg shadow-aegean/10 lg:grid-cols-[1fr_21rem]";
@@ -12,13 +12,13 @@ function seatsText(seats: number): string {
   return t(seats < 10 ? "Only {{number}} seats left" : "{{number}} seats free", { number: seats });
 }
 
-function Stop({ time, airport, city, nextDay }: { time: string; airport: string; city: string; nextDay?: boolean }) {
+function Stop({ time, airport, city, note }: { time: string; airport: string; city: string; note?: string }) {
   return (
     <div>
       <p className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{timeOf(time)}</p>
       <p className="mt-1 text-lg font-semibold">{airport}</p>
       <p className="text-deep/75">{city}</p>
-      {nextDay && <p className="text-sm font-semibold">{t("next day")}</p>}
+      {note && <p className="text-sm font-semibold">{note}</p>}
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function FlightCard({ flight, back, city }: { flight: SearchResult; back:
             time={arrival}
             airport={destination}
             city={city(destination)}
-            nextDay={dayOf(arrival) !== dayOf(departure)}
+            note={landingDay(departure, arrival)}
           />
         </div>
       </div>
