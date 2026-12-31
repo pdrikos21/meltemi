@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -Dmaven.test.skip=true packa
 RUN java -Djarmode=tools -jar target/*.jar extract --layers --destination layers --application-filename meltemi.jar
 
 # ---------- Run ----------
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN adduser -S -D -H meltemi
 WORKDIR /app
 # The libraries change rarely, so a new version of Meltemi is a small layer on top of them
