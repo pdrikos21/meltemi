@@ -37,8 +37,12 @@ The web app speaks English and Greek.
 | While the bank does not answer, nobody pays twice | `SimulationTests.theBankGoesAwayAndNobodyPaysTwice` |
 | When everybody cancels twice at once, everybody gets the money back once | `SimulationTests.theAirportClosesAndEverybodyGetsTheMoneyBackOnce` |
 | The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |
+| Two passengers and an administrator see the same truth in three browsers, also when an answer gets lost | `e2e/tests/last-seat.spec.ts` |
+| Every important screen passes the automatic accessibility rules of WCAG 2.2 AA | `e2e/tests/accessibility.spec.ts` |
+| Hundreds of people through Nginx and two instances get no double seat and no unexpected answer | `load/booking.js` |
 
 The backend tests use real HTTP and a real MongoDB, RabbitMQ and Redis in containers.
+The last three run against the whole system in Docker.
 
 ## How it works
 
@@ -107,6 +111,12 @@ The travellers are threads inside the API, and 48 of them act at the same moment
 the same services and the same MongoDB as the web app, but not the network. The simulation has a database of its own and
 exists only with `MELTEMI_DEMO=true`.
 
+## How fast it is
+
+`node scripts/load-test.mjs` lets k6 play the passengers over HTTP, through Nginx and two instances. It takes about ten minutes and needs only Docker and Node.js.
+The numbers of the last run, together with the computer and the data behind them, are in [docs/load-test.md](docs/load-test.md).
+One seat with two tickets makes the whole run fail, whatever the speed was.
+
 ## Work on the code
 
 You need Java 21, Node.js and Docker Desktop.
@@ -134,6 +144,8 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 
 - API: `cd backend`, then `.\mvnw.cmd test`. Docker must be running.
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
+- Whole system: `cd e2e`, then `npm install` and `npx playwright install chromium` the first time. Afterwards `node scripts/e2e.mjs` from the main folder
+  starts a Meltemi with an empty database, uses it in a real browser and removes it. After a failure, `npx playwright show-report` in `e2e` shows what the browser saw
 - Texts: write them in English inside `t("...")` and add the Greek to `frontend/src/el.ts`. The cities are in `greekCities.ts`
 - Map: `npm run map` makes `src/assets/map/world.json` again from the data of Natural Earth
 - Globe: `npm run globe` makes the two pictures of the Earth again, from the originals in the npm package `three-globe`
@@ -154,7 +166,9 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../simulation` | The scenarios, their travellers, the measurements and the audit at the end |
 | `backend/.../cache` | Shared answers in Redis, and what happens without it |
 | `frontend/nginx.conf` | The door to the web app and to every instance of the API |
-| `scripts` | The check that restarts everything while passengers book |
+| `e2e` | What passengers and administrators do, in a real browser |
+| `load` | What many passengers do at once, for k6 |
+| `scripts` | Start a whole Meltemi for the browser tests, the load test and the check that restarts everything |
 | `frontend/src/pages` | One folder or file for each screen |
 
 ## Photos
@@ -165,4 +179,4 @@ The pictures of the Earth on the globe are by NASA, which allows everybody to us
 
 ## What it does not do yet
 
-- There are no load measurements over the network yet. k6 will provide them.
+- The load test runs on the same computer as the servers. There are no measurements of a real deployment yet.

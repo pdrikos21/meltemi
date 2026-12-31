@@ -39,14 +39,14 @@ export function AccountMenu({ account, children }: { account: Account; children:
         ref={button}
         type="button"
         aria-expanded={open}
-        aria-label={t("Menu of {{name}}", { name: account.fullName })}
         onClick={() => setOpen(!open)}
         className="flex min-h-12 items-center gap-3 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aegean"
       >
-        <span className="flex size-11 items-center justify-center rounded-full bg-sky-300 font-bold">
+        <span className="sr-only">{t("Menu of {{name}}", { name: account.fullName })}</span>
+        <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-sky-300 font-bold">
           {initials(account.fullName)}
         </span>
-        <span className="hidden max-w-32 truncate font-medium sm:inline">{firstName(account.fullName)}</span>
+        <span aria-hidden="true" className="hidden max-w-32 truncate font-medium sm:inline">{firstName(account.fullName)}</span>
         <ChevronDown className={`size-5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (

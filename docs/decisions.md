@@ -2,6 +2,18 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Speed is reported, correctness is required
+
+The load test writes how fast the answers came, but no number of milliseconds makes it fail: that depends on the computer.
+It fails when one answer was unexpected, when a repeated confirmation gave a second ticket or when a ticket has no seat of its own.
+A 409 means that somebody else was faster. It is a right answer, so it is counted apart from the mistakes.
+
+## The browser tests bring their own Meltemi
+
+They run against the same containers that docker compose starts, with an empty database and a new password for the administrator.
+So they also test Nginx, the cookies, the WebSocket and the queue, and they never touch the bookings of the normal project.
+A test that needs a flight of today adds one as an administrator, because the sample flights start tomorrow.
+
 ## The sun on the globe is calculated
 
 The place that has the sun above it follows from the time alone, so nobody has to ask a service for it. The short formulas of the Astronomical Almanac are right to about a hundredth of a degree, and `sun.test.ts` compares them with known sunrises.

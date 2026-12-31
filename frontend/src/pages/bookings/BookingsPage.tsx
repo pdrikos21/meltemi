@@ -33,27 +33,27 @@ function Choice({ label, ...select }: ComponentProps<"select"> & { label: string
 function Extreme({ label, icon: Icon, booking }: { label: string; icon: LucideIcon; booking: Booking }) {
   const city = useCity();
   return (
-    <div className="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-lg shadow-aegean/10">
-      <span className="rounded-xl bg-foam p-3 text-aegean">
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <div>
-        <dt className="text-deep/75">{label}</dt>
-        <dd>
-          <span className="block text-3xl font-bold tracking-tight tabular-nums">{formatPrice(booking.priceCents)}</span>
-          <Link
-            to={`/bookings/${booking.code}`}
-            className="inline-flex min-h-11 items-center font-medium text-aegean underline underline-offset-4"
-          >
-            {t("{{from}} to {{to}}", { from: city(booking.origin), to: city(booking.destination) })}, {booking.seat}
-          </Link>
-          {booking.status === "CANCELLED" && (
-            <div>
-              <BookingState booking={booking} />
-            </div>
-          )}
-        </dd>
-      </div>
+    <div className="relative rounded-2xl bg-white p-5 pl-21 shadow-lg shadow-aegean/10">
+      <dt className="text-deep/75">
+        <span className="absolute top-5 left-5 rounded-xl bg-foam p-3 text-aegean">
+          <Icon className="size-6" aria-hidden="true" />
+        </span>
+        {label}
+      </dt>
+      <dd>
+        <span className="block text-3xl font-bold tracking-tight tabular-nums">{formatPrice(booking.priceCents)}</span>
+        <Link
+          to={`/bookings/${booking.code}`}
+          className="inline-flex min-h-11 items-center font-medium text-aegean underline underline-offset-4"
+        >
+          {t("{{from}} to {{to}}", { from: city(booking.origin), to: city(booking.destination) })}, {booking.seat}
+        </Link>
+        {booking.status === "CANCELLED" && (
+          <div>
+            <BookingState booking={booking} />
+          </div>
+        )}
+      </dd>
     </div>
   );
 }

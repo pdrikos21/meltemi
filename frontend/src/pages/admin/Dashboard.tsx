@@ -15,14 +15,14 @@ const total = (flights: Flight[], value: (flight: Flight) => number) =>
 
 function Tile({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-lg shadow-aegean/10">
-      <span className="rounded-xl bg-foam p-3 text-aegean">
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <div>
-        <dt className="text-deep/75">{label}</dt>
-        <dd className="text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
-      </div>
+    <div className="relative rounded-2xl bg-white p-5 pl-21 shadow-lg shadow-aegean/10">
+      <dt className="text-deep/75">
+        <span className="absolute top-1/2 left-5 -translate-y-1/2 rounded-xl bg-foam p-3 text-aegean">
+          <Icon className="size-6" aria-hidden="true" />
+        </span>
+        {label}
+      </dt>
+      <dd className="text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
     </div>
   );
 }

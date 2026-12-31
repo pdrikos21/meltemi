@@ -73,7 +73,8 @@ function createMap(container: HTMLElement): MapLibre {
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
-  map.getCanvas().tabIndex = -1;
+  // Screen readers do not hear of the map, so the Tab key must not stop somewhere inside of it either
+  for (const part of container.querySelectorAll<HTMLElement>("canvas, button, summary, a")) part.tabIndex = -1;
   return map;
 }
 
