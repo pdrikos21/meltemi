@@ -1,7 +1,4 @@
-const setting = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-
-/** Whether the person asked their device for less movement. */
-export const calm = () => setting?.matches ?? false;
+import { calm } from "../../../motion";
 
 /**
  * How much of the remaining way to go in this frame, from 0 to 1. The same on a slow and on a fast screen.

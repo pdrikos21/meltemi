@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Where the flights are. Only administrators reach /admin, see SecurityConfig. */
+/** Where the flights are, for everybody. Only administrators reach /admin, see SecurityConfig. */
 @RestController
 class OperationsController {
 
@@ -21,8 +21,13 @@ class OperationsController {
     }
 
     @GetMapping("/api/v1/flights/{code}/status")
-    FlightStatus status(@PathVariable("code") String code) {
-        return operations.status(code);
+    FlightCourse status(@PathVariable("code") String code) {
+        return operations.course(code);
+    }
+
+    @GetMapping("/api/v1/flights/airborne")
+    List<FlightCourse> airborne() {
+        return operations.airborne();
     }
 
     @GetMapping("/api/v1/airports/{airport}/departures")

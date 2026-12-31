@@ -33,6 +33,9 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/v1/status", "/actuator/health/**",
                                 "/api/v1/airports", "/api/v1/world",
+                                // The same that everybody can read on the walls of an airport
+                                "/api/v1/airports/*/departures", "/api/v1/airports/*/arrivals",
+                                "/api/v1/flights/airborne", "/api/v1/flights/*/status",
                                 // Whoever holds the ticket shows its long random token
                                 "/api/v1/boarding/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",

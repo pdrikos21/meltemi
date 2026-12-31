@@ -37,8 +37,19 @@ class Operations {
         this.world = world;
     }
 
-    FlightStatus status(String code) {
-        return FlightStatus.of(find(code), world.now());
+    FlightCourse course(String code) {
+        return FlightCourse.of(find(code), world.now());
+    }
+
+    /** Every flight that is in the air at this moment, for the map. */
+    List<FlightCourse> airborne() {
+        Instant now = world.now();
+        Criteria candidates = Criteria.where("archivedAt").is(null)
+                .and("departureAt").gt(now.minus(LONGEST_FLIGHT).minus(LONGEST_DELAY)).lt(now);
+        return plans(candidates).stream().filter(plan -> plan.stageAt(now).isInTheAir())
+                .sorted(Comparator.comparing((FlightPlan plan) -> plan.expectedArrival(now))
+                        .thenComparing(FlightPlan::code))
+                .map(plan -> FlightCourse.of(plan, now)).toList();
     }
 
     /** The board of departures of one airport, the earliest flight of the timetable first. */
@@ -75,7 +86,7 @@ class Operations {
         }
         mongo.updateFirst(Query.query(Criteria.where("code").is(code)),
                 new Update().set("delayMinutes", request.delayMinutes()).set("gate", request.gate()), Flight.class);
-        return status(code);
+        return FlightStatus.of(find(code), world.now());
     }
 
     private FlightPlan find(String code) {

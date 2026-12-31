@@ -12,8 +12,16 @@ import { Page } from "./Page";
 import { Toasts } from "./Toasts";
 import { WorldBanner } from "./WorldBanner";
 
-/** The links of the header. Each one also lights up for the screens behind it. */
-function linksFor(account: Account): { to: string; text: Words; covers: (path: string) => boolean }[] {
+/** Each link of the header also lights up for the screens behind it. */
+type HeaderLink = { to: string; text: Words; covers: (path: string) => boolean };
+
+const LIVE: HeaderLink = {
+  to: "/live",
+  text: words("Live flights"),
+  covers: (path) => path === "/live" || /^\/flights\/[^/]+$/.test(path),
+};
+
+function linksFor(account: Account): HeaderLink[] {
   if (account.mustChangePassword) return [];
   const own = { to: "/account", text: words("Account"), covers: (path: string) => path.startsWith("/account") };
   if (account.role === "ADMIN") {
@@ -25,8 +33,9 @@ function linksFor(account: Account): { to: string; text: Words; covers: (path: s
     ];
   }
   return [
-    { to: "/", text: "Flights", covers: (path) => path === "/" || path === "/checkout" || path.startsWith("/flights") },
+    { to: "/", text: "Flights", covers: (path) => path === "/" || path === "/checkout" || path.endsWith("/seats") },
     { to: "/map", text: "Map", covers: (path) => path === "/map" },
+    LIVE,
     { to: "/bookings", text: "My bookings", covers: (path) => path.startsWith("/bookings") || path.startsWith("/trips") },
     own,
   ];
@@ -48,7 +57,8 @@ export function Layout() {
   const signOut = useSignOutToStart();
   const { pathname } = useLocation();
   const { data: account } = useAccount();
-  const links = account ? linksFor(account) : [];
+  // Nothing while nobody knows yet who is here
+  const links = account ? linksFor(account) : account === null ? [LIVE] : [];
 
   return (
     <SignOutContext value={signOut}>
@@ -111,7 +121,10 @@ export function Layout() {
           <Outlet />
         </Suspense>
         {account?.role === "PASSENGER" && !account.mustChangePassword && <HeldSeats />}
-        <footer className="mx-auto flex w-full max-w-7xl gap-6 px-4 pb-6 text-sm sm:px-6 print:hidden">
+        <footer className="mx-auto flex w-full max-w-7xl flex-wrap gap-x-6 px-4 pb-6 text-sm sm:px-6 print:hidden">
+          <Link to="/live" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            {t("Live flights")}
+          </Link>
           <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("System status")}
           </Link>

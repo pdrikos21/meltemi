@@ -4,7 +4,7 @@ Flight booking system that never sells the same seat twice, even when 100 passen
 at the same moment through two API instances.
 
 Passengers search flights there and back to 63 cities on six continents, pick exact seats in a flat or a 3D cabin with the view from each window, hold them for ten minutes, pay for
-all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. No real money moves anywhere.
+all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. Everybody sees the aircraft on a live map and the flights on a split-flap board. No real money moves anywhere.
 
 The web app speaks English and Greek.
 
@@ -24,6 +24,7 @@ The web app speaks English and Greek.
 | A late request for an ended hold cannot touch the next passenger | `HoldApiTests.anEndedHoldNeverHurtsTheNextPassenger` |
 | Many cancellations of one booking free one seat and give one refund | `BookingApiTests.onlyOneOfManyCancellationsGivesTheMoneyBack` |
 | A flight leaves in the time of the airline, but a hold still ends after ten real minutes | `WorldApiTests.aFlightLeavesInTheTimeOfTheAirlineButAHoldEndsInRealTime` |
+| The map shows the flights that are in the air, and no other | `WorldApiTests.theMapKnowsEveryFlightInTheAir` |
 | Every flight goes through all thirteen stages, in order and after any delay | `FlightPlanTests.aFlightPassesEveryStageInOrder` |
 | The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
 | The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |

@@ -9,7 +9,7 @@ function Running({ world }: { world: Reading }) {
   const time = useTime();
   return (
     <p className="flex flex-wrap items-center justify-center gap-x-3 bg-deep px-4 py-2 text-center text-sm text-white print:hidden">
-      <FastForward className="size-4" aria-hidden="true" />
+      <FastForward className="size-4 max-sm:hidden" aria-hidden="true" />
       <span>
         {t("Simulated time in Athens:")} <span className="font-semibold tabular-nums">{formatHubClock(worldTime(world, time))}</span>
       </span>

@@ -1,108 +1,17 @@
-import "maplibre-gl/dist/maplibre-gl.css";
-import { type GeoJSONSource, LngLatBounds, Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type GeoJSONSource, LngLatBounds, type Map as MapLibre, Marker } from "maplibre-gl";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Airport, Area, Destination } from "../../api";
-import worldUrl from "../../assets/map/world.json?url";
 import { formatShortPrice } from "../../format";
 import { t } from "../../language";
+import { calm } from "../../motion";
 import { onRoute, pointOf, routeLine } from "./geo";
 import { placeNames, type Side } from "./labels";
+import { Pin, PlaneShape, useMap, WORLD } from "./mapParts";
 
-setWorkerUrl(workerUrl);
-
-const WORLD = new LngLatBounds([-125, -45], [155, 66]);
 /** Farther away than this, sixty dots need less room */
 const FAR = 3.5;
 const FLIGHT_MS = 4_500;
-const DOT = 8;
-
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function createMap(container: HTMLElement): MapLibre {
-  const map = new MapLibre({
-    container,
-    bounds: WORLD,
-    maxZoom: 8.5,
-    dragRotate: false,
-    pitchWithRotate: false,
-    // The list beside the map does the same for the keyboard
-    keyboard: false,
-    // On a phone one finger scrolls the page and two fingers move the map
-    cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
-    locale: {
-      "CooperativeGesturesHandler.MobileHelpText": t("Use two fingers to move the map"),
-      "NavigationControl.ZoomIn": t("Zoom in"),
-      "NavigationControl.ZoomOut": t("Zoom out"),
-    },
-    attributionControl: { compact: false, customAttribution: "Map data: Natural Earth" },
-    style: {
-      version: 8,
-      sources: {
-        world: { type: "geojson", data: new URL(worldUrl, window.location.href).href },
-        routes: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-      },
-      layers: [
-        { id: "sea", type: "background", paint: { "background-color": "#c3dffb" } },
-        {
-          id: "shallow",
-          type: "line",
-          source: "world",
-          paint: { "line-color": "#dceefe", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 3, 8, 16], "line-blur": 3 },
-        },
-        {
-          id: "land",
-          type: "fill",
-          source: "world",
-          paint: { "fill-color": ["case", ["get", "greece"], "#ffffff", "#edf3fa"] },
-        },
-        { id: "coast", type: "line", source: "world", paint: { "line-color": "#9fc0e4", "line-width": 0.8 } },
-        {
-          id: "routes",
-          type: "line",
-          source: "routes",
-          filter: ["!", ["get", "chosen"]],
-          layout: { "line-cap": "round" },
-          paint: { "line-color": "#0a50f0", "line-opacity": 0.35, "line-width": 1.5, "line-dasharray": [1, 3] },
-        },
-        {
-          id: "chosen",
-          type: "line",
-          source: "routes",
-          filter: ["get", "chosen"],
-          layout: { "line-cap": "round" },
-          paint: { "line-color": "#0a50f0", "line-width": 3 },
-        },
-      ],
-    },
-  });
-  map.touchZoomRotate.disableRotation();
-  map.addControl(new NavigationControl({ showCompass: false }), "top-right");
-  map.getCanvas().tabIndex = -1;
-  return map;
-}
-
-type PinProps = { map: MapLibre; airport: Airport; side?: Side; front?: boolean; children: ReactNode };
-
-/** Puts normal React content on a place of the map. */
-function Pin({ map, airport, side = "right", front = false, children }: PinProps) {
-  const [element] = useState(() => document.createElement("div"));
-  const { longitude, latitude } = airport;
-  useEffect(() => {
-    const left = side === "left";
-    const marker = new Marker({ element, anchor: left ? "right" : "left", offset: [left ? DOT : -DOT, 0] })
-      .setLngLat([longitude, latitude])
-      .addTo(map);
-    return () => {
-      marker.remove();
-    };
-  }, [map, element, side, longitude, latitude]);
-  useEffect(() => {
-    element.style.zIndex = front ? "2" : "1";
-  }, [element, front]);
-  return createPortal(children, element);
-}
 
 /** Flies along the chosen route again and again. */
 function FlyingPlane({ map, from, to }: { map: MapLibre; from: Airport; to: Airport }) {
@@ -132,18 +41,7 @@ function FlyingPlane({ map, from, to }: { map: MapLibre; from: Airport; to: Airp
       marker.remove();
     };
   }, [map, element, from, to]);
-  return createPortal(
-    <svg viewBox="-20 -18 40 36" className="w-10 drop-shadow-md">
-      <path
-        d="M15 0c0-2-3-3-6-3H4L-3-13h-4l3 10h-6l-3-4h-3l2 7-2 7h3l3-4h6l-3 10h4L4 3h5c3 0 6-1 6-3z"
-        fill="#0a50f0"
-        stroke="#fff"
-        strokeWidth="2.5"
-        paintOrder="stroke"
-      />
-    </svg>,
-    element,
-  );
+  return createPortal(<PlaneShape className="w-10 text-aegean drop-shadow-md" />, element);
 }
 
 type Props = {
@@ -158,28 +56,19 @@ type Props = {
 
 /** Decoration for screen readers, because the list beside it has the same cities as real buttons. */
 export function WorldMap({ airports, origin, destinations, chosen, area, onChoose }: Props) {
-  const container = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<MapLibre>();
+  const { container, map, failed } = useMap();
   const [far, setFar] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [sides, setSides] = useState<Map<string, Side>>(new Map());
 
   useEffect(() => {
-    let created: MapLibre;
-    try {
-      created = createMap(container.current!);
-    } catch {
-      // The device has no WebGL
-      setFailed(true);
-      return;
-    }
-    created.on("zoom", () => setFar(created.getZoom() < FAR));
-    created.once("load", () => setMap(created));
+    if (!map) return;
+    const update = () => setFar(map.getZoom() < FAR);
+    update();
+    map.on("zoom", update);
     return () => {
-      setMap(undefined);
-      created.remove();
+      map.off("zoom", update);
     };
-  }, []);
+  }, [map]);
 
   useEffect(() => {
     const lines = destinations.flatMap(({ airport: code }) => {

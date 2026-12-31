@@ -7,6 +7,7 @@ import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { t } from "../../language";
+import { FlightNow } from "../live/FlightNow";
 import { BoardingPass } from "./BoardingPass";
 import { Cancellation } from "./Cancellation";
 import { Success } from "./Success";
@@ -49,6 +50,7 @@ export function TicketPage() {
       {fresh && confirmed && (
         <Success text={t("Seat {{seat}} is yours. Have a good flight!", { seat: booking.data.seat })} />
       )}
+      {confirmed && <FlightNow code={flightCode} />}
       <div className={fresh && confirmed ? "print-out" : "appear"}>
         <BoardingPass booking={booking.data} city={city} />
       </div>

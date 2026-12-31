@@ -110,7 +110,14 @@ export const reactivateAccount = (passport: string, code: string) =>
   post<void>("/accounts/reactivate", { passport, code });
 
 export type Area = "GREECE" | "EUROPE" | "AFRICA" | "ASIA" | "AMERICAS" | "OCEANIA";
-export type Airport = { code: string; city: string; area: Area; latitude: number; longitude: number };
+export type Airport = {
+  code: string;
+  city: string;
+  area: Area;
+  latitude: number;
+  longitude: number;
+  timeZone: string;
+};
 
 /** Times are local: the departure at the origin, the arrival at the destination. */
 export type Flight = {
@@ -298,8 +305,20 @@ export type FlightStatus = Pick<Flight, "code" | "origin" | "destination" | "dep
   gate: string | null;
 };
 
-export const fetchDepartures = (airport: string, signal?: AbortSignal) =>
-  get<FlightStatus[]>(`/airports/${airport}/departures`, signal);
+export type Direction = "departures" | "arrivals";
+
+export const fetchBoard = (airport: string, direction: Direction, signal?: AbortSignal) =>
+  get<FlightStatus[]>(`/airports/${airport}/${direction}`, signal);
+
+/**
+ * A flight with everything that a map needs to move it.
+ * @property starts when each stage begins, in the time of the airline. Nobody knows it for the first one
+ */
+export type FlightCourse = { flight: FlightStatus; starts: Record<Exclude<Stage, "SCHEDULED">, string> };
+
+export const fetchCourse = (code: string, signal?: AbortSignal) =>
+  get<FlightCourse>(`/flights/${encodeURIComponent(code)}/status`, signal);
+export const fetchAirborne = (signal?: AbortSignal) => get<FlightCourse[]>("/flights/airborne", signal);
 
 /** Null gives the decision back to the airline. */
 export type Operations = { delayMinutes: number | null; gate: string | null };

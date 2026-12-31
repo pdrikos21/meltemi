@@ -2,6 +2,17 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The map moves the aircraft, not the API
+
+The API sends the moments when a flight takes off, stops climbing, starts to descend and lands. The browser calculates the place, the altitude and the speed from them, sixty times a second when the time is fast.
+So the aircraft move smoothly, and nobody has to send their places all the time. A WebSocket would only repeat what the browser can calculate.
+The way is the sum of the speed, so an aircraft reaches its airport exactly when its flight lands.
+The flights are read again every 15 seconds, or every 2 when the time is fast, because an administrator can delay one of them.
+
+## The live flights need no account
+
+A departures board hangs on the wall of an airport, so everybody may read it. It says nothing about passengers, seats or money.
+
 ## The airline has its own time
 
 The clock of the airline can pass 10 or 60 times as fast, so somebody sees a flight board, leave and land within minutes.

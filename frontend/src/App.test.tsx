@@ -11,6 +11,7 @@ import { closeAllToasts } from "./toasts";
 
 // Drawing needs WebGL, which exists only in real browsers. The list beside the map works without it
 vi.mock("./pages/map/WorldMap", () => ({ WorldMap: () => null }));
+vi.mock("./pages/live/LiveMap", () => ({ LiveMap: () => null }));
 
 // Loads the screens that normally arrive with their first visit, so no test has to wait for them
 beforeAll(async () => {
@@ -342,9 +343,9 @@ const sold = {
 const airports = {
   status: 200,
   body: [
-    { code: "ATH", city: "Athens", area: "GREECE", latitude: 37.9364, longitude: 23.9445 },
-    { code: "SKG", city: "Thessaloniki", area: "GREECE", latitude: 40.5197, longitude: 22.9709 },
-    { code: "LHR", city: "London", area: "EUROPE", latitude: 51.47, longitude: -0.4543 },
+    { code: "ATH", city: "Athens", area: "GREECE", latitude: 37.9364, longitude: 23.9445, timeZone: "Europe/Athens" },
+    { code: "SKG", city: "Thessaloniki", area: "GREECE", latitude: 40.5197, longitude: 22.9709, timeZone: "Europe/Athens" },
+    { code: "LHR", city: "London", area: "EUROPE", latitude: 51.47, longitude: -0.4543, timeZone: "Europe/London" },
   ],
 };
 
@@ -670,7 +671,7 @@ test("the seats change by themselves while the connection is open", async () => 
   expect(socket.address.href).toBe("ws://localhost:3000/api/v1/flights/AT27081310/live");
 
   await act(async () => socket.onopen?.());
-  expect(await screen.findByText(/^Live/)).toBeTruthy();
+  expect(await screen.findByText(/^Live:/)).toBeTruthy();
   answers["GET /flights/AT27081310/seats"] = cabin({}, { "7A": "HELD" });
   await act(async () => socket.onmessage?.());
   // Sooner than any timer would ask
@@ -1152,4 +1153,74 @@ test("a search starts from the day of the airline, not of the device", async () 
   // The first suggestion is the tomorrow of the airline
   expect(date.value).toBe(localDay(1, inThreeDays));
   expect(await screen.findByText("Simulated time in Athens:")).toBeTruthy();
+});
+
+/** The same flight in the air: it took off ten minutes ago and lands in about half an hour. */
+const flying = () => {
+  const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  return {
+    flight: { ...departure, stage: "CLIMBING" },
+    starts: {
+      CHECK_IN_OPEN: from(-1460),
+      BOARDING: from(-60),
+      GATE_CLOSED: from(-35),
+      PUSHBACK: from(-20),
+      TAXIING: from(-16),
+      TAKEOFF: from(-10),
+      CLIMBING: from(-9),
+      CRUISING: from(3),
+      DESCENDING: from(17),
+      LANDED: from(29.5),
+      ARRIVED: from(35),
+      COMPLETED: from(65),
+    },
+  };
+};
+
+test("a visitor without an account sees the live flights and the board", async () => {
+  answers["GET /airports"] = airports;
+  answers["GET /world"] = world(1);
+  answers["GET /flights/airborne"] = { status: 200, body: [flying()] };
+  answers["GET /flights/AT27081310/status"] = { status: 200, body: flying() };
+  answers["GET /airports/ATH/departures"] = {
+    status: 200,
+    body: [{ ...departure, delayMinutes: 45, expectedDeparture: "2027-08-13T10:45:00" }],
+  };
+  answers["GET /airports/ATH/arrivals"] = {
+    status: 200,
+    body: [{ ...departure, code: "TA27081309", origin: "SKG", destination: "ATH", stage: "GATE_CLOSED" }],
+  };
+  const user = open("/live");
+
+  // Screen readers get a sentence instead of sixty letters that turn
+  expect(
+    await screen.findByRole("link", { name: "10:00, Thessaloniki, AT27081310, Gate B1, Delayed, New time 10:45" }),
+  ).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Arrivals" }));
+  // The gate in the other city, and that it is closed, do not help who waits here
+  expect(await screen.findByRole("link", { name: "10:55, Thessaloniki, TA27081309, Scheduled" })).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: /^Athens to Thessaloniki/ }));
+  expect(await screen.findByText("Altitude")).toBeTruthy();
+  expect(screen.getByText("30 min")).toBeTruthy();
+  await user.click(screen.getByRole("link", { name: "Flight status" }));
+  expect(await screen.findByRole("heading", { name: "Step by step" })).toBeTruthy();
+  expect(screen.getByText("Lands in 30 min")).toBeTruthy();
+  const current = screen.getAllByRole("listitem").find((item) => item.getAttribute("aria-current") === "step");
+  expect(current?.textContent).toMatch(/^Take-off/);
+});
+
+test("a ticket shows the gate and the new time of its flight", async () => {
+  signInPassenger();
+  answers["GET /bookings/K7MQ2X"] = { status: 200, body: ticket };
+  answers["GET /flights/AT27081310/status"] = {
+    status: 200,
+    body: { ...flying(), flight: { ...departure, stage: "BOARDING", delayMinutes: 45, expectedDeparture: "2027-08-13T10:45:00" } },
+  };
+  open("/bookings/K7MQ2X");
+
+  const notice = await screen.findByRole("link", { name: /Flight status/ });
+  expect(notice.textContent).toContain("Boarding");
+  expect(notice.textContent).toContain("Gate B1");
+  expect(notice.textContent).toContain("New time 10:45");
 });

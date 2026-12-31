@@ -139,11 +139,11 @@ class WorldApiTests {
         TestBrowser maria = TestBrowser.passenger(port, "maria");
 
         // Two hours before the departure the gate is known
-        assertThat(maria.get(status).body()).isEqualTo("""
-                {"code":"AT40080113","origin":"ATH","destination":"SKG","stage":"CHECK_IN_OPEN",\
+        assertThat(maria.get(status).body()).startsWith("""
+                {"flight":{"code":"AT40080113","origin":"ATH","destination":"SKG","stage":"CHECK_IN_OPEN",\
                 "departure":"2040-08-01T13:00:00","expectedDeparture":"2040-08-01T13:00:00",\
                 "arrival":"2040-08-01T13:55:00","expectedArrival":"2040-08-01T13:55:00","delayMinutes":0,\
-                "gate":"B1"}""");
+                "gate":"B1"},"starts":{"CHECK_IN_OPEN":"2040-07-31T10:00:00Z","BOARDING":"2040-08-01T09:20:00Z",""");
         assertThat(maria.get("/flights/ZZ40080113/status").body()).contains("FLIGHT_NOT_FOUND");
 
         assertThat(maria.put(operations, "{\"delayMinutes\":45}").statusCode()).isEqualTo(403);
@@ -196,7 +196,31 @@ class WorldApiTests {
                 .contains("\"expectedArrival\":\"2040-08-01T12:55:00\"").doesNotContain(SOON);
         assertThat(maria.get("/airports/SKG/arrivals").body()).contains(SOON);
         assertThat(maria.get("/airports/XXX/departures").statusCode()).isEqualTo(400);
-        assertThat(new TestBrowser(port).get("/airports/ATH/departures").statusCode()).isEqualTo(401);
+        // The board of an airport is for everybody
+        assertThat(new TestBrowser(port).get("/airports/ATH/departures").body()).isEqualTo(departures);
+    }
+
+    @Test
+    void theMapKnowsEveryFlightInTheAir() throws Exception {
+        // Took off ten minutes after its departure
+        schedule(Airport.ATH, Airport.SKG, "2040-08-01T10:20", 0);
+        // Still on its way to the runway
+        schedule(Airport.ATH, Airport.HER, "2040-08-01T10:55", 0);
+        // Should be in the air, but waits at its gate
+        schedule(Airport.ATH, Airport.RHO, "2040-08-01T10:20", 60);
+        // Has landed, and lands before the first one
+        schedule(Airport.CHQ, Airport.ATH, "2040-08-01T10:08", 0);
+        TestBrowser visitor = new TestBrowser(port);
+
+        assertThat(visitor.get("/flights/airborne").body())
+                .startsWith("[{\"flight\":{\"code\":\"AT40080110\"")
+                .contains("\"stage\":\"DESCENDING\"", "\"TAKEOFF\":\"2040-08-01T07:30:00Z\"",
+                        "\"LANDED\":\"2040-08-01T08:10:00Z\"")
+                .doesNotContain("AH40080110", "AR40080110", "CA40080110");
+
+        // Ten minutes later one has landed and the next one flies
+        clock.forward(Duration.ofMinutes(10));
+        assertThat(visitor.get("/flights/airborne").body()).contains("AH40080110").doesNotContain("AT40080110");
     }
 
     /** What a passenger reads about the flight of today at this real moment. */

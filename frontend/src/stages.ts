@@ -14,7 +14,7 @@ export const STAGE_WORDS: Record<Stage, Words> = {
   CRUISING: words("Cruising"),
   DESCENDING: words("Descending"),
   LANDED: words("Landed"),
-  ARRIVED: words("Arrived at the gate"),
+  ARRIVED: words("At the gate"),
   COMPLETED: words("Completed"),
 };
 

@@ -144,6 +144,10 @@ class FlightSetup implements ApplicationRunner {
                 .on("destination", Sort.Direction.ASC)
                 .on("departureAt", Sort.Direction.ASC)
                 .named("destination_departure"));
+        // Matches the live map: everything that left in the last hours
+        mongo.indexOps(Flight.class).createIndex(new Index()
+                .on("departureAt", Sort.Direction.ASC)
+                .named("departure"));
         if (demoEnabled) {
             filledOn = today();
             int created = createDemoFlights();

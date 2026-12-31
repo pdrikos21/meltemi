@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, useId, useState } from "react";
-import { useCity } from "../../airports";
+import { HUB, useCity } from "../../airports";
 import {
   ApiFailure,
   backToRealTime,
   changeOperations,
   changeSpeed,
   type FlightStatus,
-  fetchDepartures,
+  fetchBoard,
   type Operations,
 } from "../../api";
 import { Button } from "../../components/Button";
@@ -17,14 +17,13 @@ import { Problem } from "../../components/Problem";
 import { failureMessage } from "../../formErrors";
 import { formatHubClock, TIMES, timeOf } from "../../format";
 import { t, type Words } from "../../language";
-import { STAGE_COLOURS, STAGE_WORDS } from "../../stages";
 import { useTime } from "../../time";
 import { showToast } from "../../toasts";
-import { aheadOf, type Reading, readingOf, useWorld, WORLD_KEY, worldTime } from "../../world";
+import { aheadOf, type Reading, readingOf, useRefresh, useWorld, WORLD_KEY, worldTime } from "../../world";
+import { StagePill } from "../live/StagePill";
 
-const HUB = "ATH";
 const SPEEDS = [1, 10, 60];
-const DEPARTURES_KEY = ["departures", HUB];
+const DEPARTURES_KEY = ["board", "departures", HUB];
 const INPUT =
   "h-12 rounded-xl border border-field bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-aegean aria-invalid:border-red-700";
 
@@ -205,9 +204,7 @@ function DepartureRow({ flight }: { flight: FlightStatus }) {
           <span className="font-bold">{flight.gate ?? "-"}</span>
         </p>
         <p>
-          <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${STAGE_COLOURS[flight.stage]}`}>
-            {t(STAGE_WORDS[flight.stage])}
-          </span>
+          <StagePill stage={flight.stage} />
         </p>
         <div className="sm:min-w-28 sm:text-right">
           {canChange && !open && (
@@ -222,12 +219,11 @@ function DepartureRow({ flight }: { flight: FlightStatus }) {
   );
 }
 
-function Departures({ fast }: { fast: boolean }) {
+function Departures() {
   const departures = useQuery({
     queryKey: DEPARTURES_KEY,
-    queryFn: ({ signal }) => fetchDepartures(HUB, signal),
-    // A flight changes its stage by time alone, and fast time changes it every few seconds
-    refetchInterval: fast ? 2_000 : 15_000,
+    queryFn: ({ signal }) => fetchBoard(HUB, "departures", signal),
+    refetchInterval: useRefresh(),
   });
   return (
     <section aria-labelledby="departures" className="mt-10">
@@ -272,7 +268,7 @@ export function ControlRoom() {
           </div>
         )
       )}
-      <Departures fast={(world.data?.speed ?? 1) > 1} />
+      <Departures />
     </main>
   );
 }

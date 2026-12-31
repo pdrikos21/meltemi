@@ -14,5 +14,10 @@ public enum Stage {
     DESCENDING,
     LANDED,
     ARRIVED,
-    COMPLETED
+    COMPLETED;
+
+    /** True from the moment when the wheels leave the ground until they touch it again. */
+    boolean isInTheAir() {
+        return compareTo(TAKEOFF) >= 0 && compareTo(LANDED) < 0;
+    }
 }

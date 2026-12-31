@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchWorld, type World } from "./api";
 import { localDay } from "./format";
+import { useTime } from "./time";
 
 /** What the API said about the time of the airline, with the moment when it arrived on the clock of this device. */
 export type Reading = World & { receivedAt: number };
@@ -25,6 +26,16 @@ export function useWorld() {
     refetchInterval: (query) => ((query.state.data?.speed ?? 1) > 1 ? 5_000 : 30_000),
   });
 }
+
+/** The time of the airline, once every second. Use it in small components, because they draw themselves again. */
+export function useWorldTime(): number {
+  const time = useTime();
+  const { data } = useWorld();
+  return data ? worldTime(data, time) : time;
+}
+
+/** How often to read flights again. They move on by time alone, and fast time moves them every few seconds. */
+export const useRefresh = () => ((useWorld().data?.speed ?? 1) > 1 ? 2_000 : 15_000);
 
 /**
  * The date of the airline, moved by some days. A passenger searches the days that the airline still has in front of it.

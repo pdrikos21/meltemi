@@ -1,8 +1,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import { BackSide, ShaderMaterial, Vector2 } from "three";
+import { calm } from "../../../motion";
 import type { Daylight } from "./daylight";
-import { calm } from "./easing";
 import { winglet, wing, wingLines } from "./shapes";
 
 const VERTEX = `

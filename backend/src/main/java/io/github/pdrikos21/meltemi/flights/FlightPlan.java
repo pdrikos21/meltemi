@@ -2,7 +2,9 @@ package io.github.pdrikos21.meltemi.flights;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the people who run a flight need from it: its times and its gate, without its seats.
@@ -75,6 +77,16 @@ record FlightPlan(String code, Airport origin, Airport destination, Instant depa
             }
         }
         return Stage.SCHEDULED;
+    }
+
+    /** When each stage begins. The first one has no beginning that anybody knows. */
+    Map<Stage, Instant> startsAt(Instant now) {
+        List<Instant> starts = starts(now);
+        Map<Stage, Instant> byStage = new EnumMap<>(Stage.class);
+        for (int i = 0; i < starts.size(); i++) {
+            byStage.put(Stage.values()[i + 1], starts.get(i));
+        }
+        return byStage;
     }
 
     /** When each stage after the first one begins, in the order of the stages. */

@@ -72,6 +72,17 @@ export function shortDay(day: string): { weekday: string; date: string } {
 /** The day of an exact moment, as the calendar of this device shows it. */
 export const formatMoment = (moment: string) => formats().moment.format(new Date(moment));
 
+/** Shows moments on the clocks of a city. Swedish writes them like the API does: 2027-08-13 14:05. */
+const cityClocks = new Map<string, Intl.DateTimeFormat>();
+
+/** A moment as the clocks of a time zone show it, like 2027-08-13T14:05. */
+export function localTime(moment: number, timeZone: string): string {
+  const clock =
+    cityClocks.get(timeZone) ?? new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short", timeStyle: "short" });
+  cityClocks.set(timeZone, clock);
+  return clock.format(moment).replace(" ", "T");
+}
+
 /** The sign of a speed, as in x60, but with the real multiplication sign. */
 export const TIMES = "\u00d7";
 
