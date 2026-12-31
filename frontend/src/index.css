@@ -49,6 +49,15 @@ body {
   }
 }
 
+/* A quiet night sky behind the globe */
+.starry {
+  background-image:
+    radial-gradient(1.5px 1.5px at 40px 60px, #ffffffb0, transparent), radial-gradient(1px 1px at 130px 190px, #ffffff90, transparent),
+    radial-gradient(1px 1px at 210px 90px, #ffffff80, transparent), radial-gradient(2px 2px at 290px 250px, #bcd8ff90, transparent),
+    radial-gradient(1px 1px at 330px 30px, #ffffff90, transparent), radial-gradient(1.5px 1.5px at 90px 300px, #ffffff70, transparent);
+  background-size: 360px 340px;
+}
+
 @media print {
   body {
     background: white;

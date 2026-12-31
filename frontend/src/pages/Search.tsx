@@ -7,6 +7,7 @@ import { useTitle } from "../components/Page";
 import { Problem } from "../components/Problem";
 import { t } from "../language";
 import { Explore } from "./Explore";
+import { EarthNow } from "./globe/EarthNow";
 import { ResultsPage } from "./results/ResultsPage";
 import { SearchBar } from "./SearchBar";
 import { searchParams, searchSchema } from "./searchRules";
@@ -42,6 +43,7 @@ function StartPage({ account, values, onSearch }: FormProps & { account: Account
           <SearchForm values={values} onSearch={onSearch} />
         </div>
         <Explore signedIn />
+        <EarthNow signedIn />
       </div>
     </main>
   );

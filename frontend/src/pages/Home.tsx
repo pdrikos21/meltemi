@@ -5,6 +5,7 @@ import { Hero } from "../components/Hero";
 import { Page, useTitle } from "../components/Page";
 import { t } from "../language";
 import { Explore } from "./Explore";
+import { EarthNow } from "./globe/EarthNow";
 import { Search } from "./Search";
 
 const Dashboard = lazy(async () => ({ default: (await import("./admin/Dashboard")).Dashboard }));
@@ -29,6 +30,7 @@ function Welcome() {
         </div>
       </Hero>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <EarthNow signedIn={false} />
         <Explore signedIn={false} />
       </div>
     </main>

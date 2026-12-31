@@ -1,20 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router";
 import { useAirports } from "../../airports";
-import { type Airport, fetchAirborne } from "../../api";
+import type { Airport } from "../../api";
 import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { landingDay, timeOf } from "../../format";
 import { t } from "../../language";
-import { type Reading, useRefresh, useWorld } from "../../world";
+import { type Reading, useWorld } from "../../world";
 import { Fragile } from "../seats/Fragile";
 import { Board } from "./Board";
-import type { OnMap } from "./LiveMap";
 import { StagePill } from "./StagePill";
 import { Telemetry } from "./Telemetry";
+import { type OnMap, useAirborne } from "./useAirborne";
 
 // The library of the map is large, so the list appears first
 const LiveMap = lazy(async () => ({ default: (await import("./LiveMap")).LiveMap }));
@@ -53,16 +52,7 @@ function Chosen({ one, onClose }: { one: OnMap; onClose: () => void }) {
 function InTheAir({ airports, world }: { airports: Airport[]; world: Reading }) {
   // The choice lives in the address, so it can be shared
   const [params, setParams] = useSearchParams();
-  const airborne = useQuery({
-    queryKey: ["airborne"],
-    queryFn: ({ signal }) => fetchAirborne(signal),
-    refetchInterval: useRefresh(),
-  });
-  const byCode = new Map(airports.map((airport) => [airport.code, airport]));
-  const flights = (airborne.data ?? []).flatMap((course): OnMap[] => {
-    const [from, to] = [byCode.get(course.flight.origin), byCode.get(course.flight.destination)];
-    return from && to ? [{ ...course, from, to }] : [];
-  });
+  const { airborne, flights } = useAirborne(airports);
   const chosen = flights.find(({ flight }) => flight.code === params.get("flight"));
   const choose = (code?: string) => setParams(code ? { flight: code } : {}, { replace: true });
 

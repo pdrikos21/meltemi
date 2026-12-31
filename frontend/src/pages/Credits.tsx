@@ -20,6 +20,9 @@ export function Credits() {
       <p className="mt-2 max-w-2xl text-deep/75">
         {t("We made the photos smaller, and a screen often shows only a part of them. The smaller copies keep the licence of the original.")}
       </p>
+      <p className="mt-2 max-w-2xl text-deep/75">
+        {t("The pictures of the earth on the globe are by NASA: Blue Marble for the day and Black Marble for the night.")}
+      </p>
       <ul className="appear mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {photos.map(({ name, place, title, author, licence, licenceUrl, source }) => (
           <li key={name} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg shadow-aegean/10">

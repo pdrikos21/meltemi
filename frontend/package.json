@@ -9,7 +9,8 @@
     "lint": "oxlint src",
     "test": "vitest run",
     "photos": "node scripts/photos.mjs",
-    "map": "node scripts/map.mjs"
+    "map": "node scripts/map.mjs",
+    "globe": "node scripts/globe.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/commissioner": "0.4.1",

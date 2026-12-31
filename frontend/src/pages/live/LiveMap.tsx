@@ -1,16 +1,13 @@
 import { type GeoJSONSource, LngLatBounds, type Map as MapLibre, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Airport, FlightCourse } from "../../api";
 import { t } from "../../language";
 import { calm } from "../../motion";
 import { type Reading, worldTime } from "../../world";
 import { onRoute, routeLine } from "../map/geo";
 import { Pin, PlaneShape, useMap, WORLD } from "../map/mapParts";
 import { flyingAt } from "./flying";
-
-/** A flight whose two airports are known */
-export type OnMap = FlightCourse & { from: Airport; to: Airport };
+import type { OnMap } from "./useAirborne";
 
 type PlaneProps = { map: MapLibre; one: OnMap; world: Reading; chosen: boolean; onChoose: () => void };
 

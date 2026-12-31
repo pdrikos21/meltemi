@@ -2,6 +2,17 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The sun on the globe is calculated
+
+The place that has the sun above it follows from the time alone, so nobody has to ask a service for it. The short formulas of the Astronomical Almanac are right to about a hundredth of a degree, and `sun.test.ts` compares them with known sunrises.
+The globe uses the time of the airline. When an administrator lets it pass fast, the shadow of the night moves too.
+
+## The globe is an extra, and the text beside it is complete
+
+The library and the pictures of the globe are about half a megabyte, so they arrive only when somebody comes near them on the page. The globe draws a new picture only when something moved, which keeps the battery of a laptop calm.
+The name, the clock and the light of a city stand beside it as text, with real buttons. Without a graphics card, or when the picture breaks, nothing is missing except the picture.
+It travels by itself, but one button stops it, and it never starts for people who asked their device for less movement.
+
 ## A simulation uses the real code in a database of its own
 
 A copy of the rules only for the demonstration would prove nothing about Meltemi. So the travellers of a simulation call the same services as the web app.

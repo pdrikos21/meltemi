@@ -24,7 +24,7 @@ function angleBetween(from: Place, to: Place): number {
 export const distanceKm = (from: Place, to: Place) => EARTH_RADIUS_KM * angleBetween(from, to);
 
 /** A part of the shortest way, 0 at the origin and 1 at the destination. */
-function onTheWay(from: Place, to: Place, part: number): Point {
+export function onTheWay(from: Place, to: Place, part: number): Point {
   const angle = angleBetween(from, to);
   if (angle === 0) return pointOf(from);
   const start = Math.sin((1 - part) * angle) / Math.sin(angle);

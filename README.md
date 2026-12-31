@@ -4,7 +4,7 @@ Flight booking system that never sells the same seat twice, even when 100 passen
 at the same moment through two API instances.
 
 Passengers search flights there and back to 63 cities on six continents, pick exact seats in a flat or a 3D cabin with the view from each window, hold them for ten minutes, pay for
-all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. Everybody sees the aircraft on a live map and the flights on a split-flap board, and anybody can start a simulation that puts the sales under pressure. No real money moves anywhere.
+all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. Everybody sees the aircraft on a live map and the flights on a split-flap board. A globe with pictures by NASA shows where it is day and night right now, and anybody can start a simulation that puts the sales under pressure. No real money moves anywhere.
 
 The web app speaks English and Greek.
 
@@ -136,6 +136,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
 - Texts: write them in English inside `t("...")` and add the Greek to `frontend/src/el.ts`. The cities are in `greekCities.ts`
 - Map: `npm run map` makes `src/assets/map/world.json` again from the data of Natural Earth
+- Globe: `npm run globe` makes the two pictures of the Earth again, from the originals in the npm package `three-globe`
 - Photos: `npm run photos` brings the photo of every city from Wikimedia Commons. To change one, write the page number of another file in `scripts/photos.mjs`
 
 ## Where things are
@@ -160,6 +161,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 
 The photos come from Wikimedia Commons under free licences, mostly CC BY-SA. They are not covered by a licence of this code.
 The page `/credits` and `frontend/src/assets/photos/credits.json` name every photographer, licence and source.
+The pictures of the Earth on the globe are by NASA, which allows everybody to use them and asks to be named: Blue Marble for the day and Black Marble for the night.
 
 ## What it does not do yet
 
