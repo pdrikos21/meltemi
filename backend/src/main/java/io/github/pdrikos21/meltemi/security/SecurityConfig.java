@@ -46,7 +46,8 @@ class SecurityConfig {
                         .requestMatchers("/api/v1/accounts/me/**").hasRole("PASSENGER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/flights/*/holds").hasRole("PASSENGER")
-                        .requestMatchers("/api/v1/holds/**", "/api/v1/payments/**", "/api/v1/bookings/**")
+                        .requestMatchers("/api/v1/holds/**", "/api/v1/payments/**", "/api/v1/bookings/**",
+                                "/api/v1/notifications/**")
                         .hasRole("PASSENGER")
                         .anyRequest().hasAnyRole("PASSENGER", "ADMIN"))
                 // Answers with a status instead of remembering the request and redirecting to a login page

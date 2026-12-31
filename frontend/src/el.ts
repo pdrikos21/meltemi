@@ -591,4 +591,13 @@ export default {
   "It passed the gate at {{time}}.": "Πέρασε την πύλη στις {{time}}.",
   "The passenger can check in now, on the page of the ticket.": "Ο επιβάτης μπορεί να κάνει check-in τώρα, στη σελίδα του εισιτηρίου.",
   Passengers: "Επιβάτες",
+  "Your ticket to {{city}} is ready": "Το εισιτήριό σας προς {{city}} είναι έτοιμο",
+  "Your ticket to {{city}} was cancelled": "Το εισιτήριό σας προς {{city}} ακυρώθηκε",
+  "{{price}} went back to your card": "{{price}} επέστρεψαν στην κάρτα σας",
+  "Notifications, {{number}} new": "Ειδοποιήσεις, {{number}} νέες",
+  Notifications: "Ειδοποιήσεις",
+  "Your notifications could not be loaded.": "Οι ειδοποιήσεις σας δεν φόρτωσαν.",
+  "Nothing yet. Your tickets will appear here.": "Τίποτα ακόμα. Τα εισιτήριά σας θα εμφανιστούν εδώ.",
+  "Away, MongoDB answers alone": "Λείπει, απαντά μόνη η MongoDB",
+  "Away, notifications wait": "Λείπει, οι ειδοποιήσεις περιμένουν",
 } satisfies Record<string, string>;

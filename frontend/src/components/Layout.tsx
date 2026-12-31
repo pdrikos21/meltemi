@@ -8,6 +8,7 @@ import { AccountMenu } from "./AccountMenu";
 import { ButtonLink } from "./Button";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Logo } from "./Logo";
+import { Notifications } from "./Notifications";
 import { Page } from "./Page";
 import { Toasts } from "./Toasts";
 import { WorldBanner } from "./WorldBanner";
@@ -72,7 +73,8 @@ export function Layout() {
               <span className="text-aegean">
                 <Logo />
               </span>
-              Meltemi
+              {/* The smallest phones have room only for the sign */}
+              <span className="max-[24rem]:sr-only">Meltemi</span>
             </Link>
             {links.length > 0 && (
               <nav aria-label={t("Main")} className="hidden gap-10 lg:flex">
@@ -90,6 +92,7 @@ export function Layout() {
             )}
             <div className="flex items-center gap-2 sm:gap-4">
               <LanguageSwitch />
+              {account?.role === "PASSENGER" && !account.mustChangePassword && <Notifications />}
               {account && (
                 <AccountMenu account={account}>
                   {links.map(({ to, text, covers }) => (

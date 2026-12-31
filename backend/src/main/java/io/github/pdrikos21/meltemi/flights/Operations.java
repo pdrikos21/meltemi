@@ -35,10 +35,12 @@ public class Operations {
 
     private final MongoTemplate mongo;
     private final WorldClock world;
+    private final SharedTimetable timetable;
 
-    Operations(MongoTemplate mongo, WorldClock world) {
+    Operations(MongoTemplate mongo, WorldClock world, SharedTimetable timetable) {
         this.mongo = mongo;
         this.world = world;
+        this.timetable = timetable;
     }
 
     /** What a flight is doing now, for everybody who has to know whether something is still possible. */
@@ -62,9 +64,8 @@ public class Operations {
     /** Every flight that is in the air at this moment, for the map. */
     List<FlightCourse> airborne() {
         Instant now = world.now();
-        Criteria candidates = Criteria.where("archivedAt").is(null)
-                .and("departureAt").gt(now.minus(LONGEST_FLIGHT).minus(LONGEST_DELAY)).lt(now);
-        return plans(candidates).stream().filter(plan -> plan.stageAt(now).isInTheAir())
+        return timetable.departuresBetween(now.minus(LONGEST_FLIGHT).minus(LONGEST_DELAY), now).stream()
+                .filter(plan -> plan.stageAt(now).isInTheAir())
                 .sorted(Comparator.comparing((FlightPlan plan) -> plan.expectedArrival(now))
                         .thenComparing(FlightPlan::code))
                 .map(plan -> FlightCourse.of(plan, now)).toList();
@@ -74,11 +75,9 @@ public class Operations {
     List<FlightStatus> departures(Airport airport) {
         Instant now = world.now();
         Instant since = now.minus(BOARD_BEHIND);
-        // MongoDB knows only the timetable, so it sends every flight that a delay could still keep here
-        Criteria candidates = Criteria.where("origin").is(airport).and("archivedAt").is(null)
-                .and("departureAt").gt(since.minus(LONGEST_DELAY)).lt(now.plus(BOARD_AHEAD));
-        return plans(candidates).stream()
-                .filter(plan -> plan.expectedDeparture(now).isAfter(since))
+        // The timetable knows no delays, so this reads every flight that a delay could still keep here
+        return timetable.departuresBetween(since.minus(LONGEST_DELAY), now.plus(BOARD_AHEAD)).stream()
+                .filter(plan -> plan.origin() == airport && plan.expectedDeparture(now).isAfter(since))
                 .sorted(Comparator.comparing(FlightPlan::departureAt).thenComparing(FlightPlan::code))
                 .map(plan -> FlightStatus.of(plan, now)).toList();
     }
@@ -88,9 +87,8 @@ public class Operations {
         Instant now = world.now();
         Instant since = now.minus(BOARD_BEHIND);
         Instant until = now.plus(BOARD_AHEAD);
-        Criteria candidates = Criteria.where("destination").is(airport).and("archivedAt").is(null)
-                .and("departureAt").gt(since.minus(LONGEST_DELAY).minus(LONGEST_FLIGHT)).lt(until);
-        return plans(candidates).stream()
+        return timetable.departuresBetween(since.minus(LONGEST_DELAY).minus(LONGEST_FLIGHT), until).stream()
+                .filter(plan -> plan.destination() == airport)
                 .filter(plan -> plan.expectedArrival(now).isAfter(since) && plan.expectedArrival(now).isBefore(until))
                 .sorted(Comparator.comparing((FlightPlan plan) -> plan.departureAt().plus(
                         Duration.ofMinutes(plan.durationMinutes()))).thenComparing(FlightPlan::code))
@@ -104,6 +102,7 @@ public class Operations {
         }
         mongo.updateFirst(Query.query(Criteria.where("code").is(code)),
                 new Update().set("delayMinutes", request.delayMinutes()).set("gate", request.gate()), Flight.class);
+        timetable.changed(code);
         return FlightStatus.of(find(code), world.now());
     }
 

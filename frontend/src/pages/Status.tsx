@@ -45,6 +45,16 @@ export function Status() {
               detail={status.transactionsSupported ? t("Ready on replica set {{name}}", { name: status.replicaSet }) : t("Not available")}
             />
             <Row
+              label="Redis"
+              ok={status.cache === "UP"}
+              detail={status.cache === "UP" ? t("Connected") : t("Away, MongoDB answers alone")}
+            />
+            <Row
+              label="RabbitMQ"
+              ok={status.messages === "UP"}
+              detail={status.messages === "UP" ? t("Connected") : t("Away, notifications wait")}
+            />
+            <Row
               label={t("Upcoming flights")}
               ok={status.upcomingFlights > 0}
               detail={status.upcomingFlights > 0 ? t("{{number}} scheduled", { number: status.upcomingFlights }) : t("None yet")}

@@ -2,6 +2,29 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The news about a booking wait in an outbox
+
+A booking and its event are saved in one transaction. A job sends the events to RabbitMQ and marks each one after RabbitMQ has confirmed it. So no booking waits for RabbitMQ, and no event is lost while it is away.
+Sending inside the booking would be simpler, but then a broken RabbitMQ would stop the sales, or a rolled back booking could still send its news.
+An instance claims an event for 30 seconds before it sends it, so two instances do not send the same one. When that instance dies, another one takes the event after the 30 seconds.
+
+## The same news can arrive twice, but nobody is told twice
+
+An instance can stop after it has sent an event and before it has marked it. Then the event is sent again, and no broker can prevent that.
+So the id of a notification is the id of its event, and MongoDB refuses the second one.
+A message that fails four times goes to the queue `meltemi.notifications.failed`, where a person can look at it. The messages behind it go on.
+
+## Redis keeps the timetable, and never a seat
+
+The map, the boards and the start page ask for the same data again and again, so one minute of flights and ten seconds of offers are kept in Redis for all the instances. A change by an administrator removes them at once.
+The search for a day reads MongoDB every time. It needs one or two flights that an index finds at once, and it shows the price and the free seats, which must be right.
+
+## Redis may disappear at any moment
+
+A question to Redis waits half a second at most. After a failure nobody asks it for 30 seconds, because otherwise every request would wait first. MongoDB answers in the meantime.
+This is why the cache is a small class and not only the `@Cacheable` of Spring, which would ask a sleeping Redis every time.
+The health check ignores Redis and RabbitMQ, because an instance without them still sells seats. The status page shows them.
+
 ## A ticket passes the gate with one atomic update
 
 The update marks the ticket as used and checks in the same moment that nobody has used or cancelled it. So of two people with the same QR code only one gets on board, at any gate and through any instance.

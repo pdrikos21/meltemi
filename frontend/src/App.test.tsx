@@ -43,7 +43,15 @@ const newAdmin = {
   mustChangePassword: true,
 };
 const admin = { ...newAdmin, mustChangePassword: false };
-const healthy = { api: "UP", database: "UP", replicaSet: "rs0", transactionsSupported: true, upcomingFlights: 84 };
+const healthy = {
+  api: "UP",
+  database: "UP",
+  cache: "UP",
+  messages: "UP",
+  replicaSet: "rs0",
+  transactionsSupported: true,
+  upcomingFlights: 84,
+};
 
 type Answer = { status: number; body?: object };
 
@@ -1330,4 +1338,38 @@ test("a gate without a camera still has a field for the code", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/^This device has no camera/);
   expect((screen.getByLabelText("Booking code") as HTMLInputElement).value).toBe("K7MQ2X");
   expect(screen.getByText("Nobody has bought a seat on this flight.")).toBeTruthy();
+});
+
+test("the status page says that people can book without Redis and RabbitMQ", async () => {
+  answers["GET /status"] = { status: 200, body: { ...healthy, cache: "DOWN", messages: "DOWN" } };
+  open("/status");
+
+  expect(await screen.findByText("Away, MongoDB answers alone")).toBeTruthy();
+  expect(screen.getByText("Away, notifications wait")).toBeTruthy();
+  expect(screen.getByText("Running")).toBeTruthy();
+});
+
+test("the bell counts what a passenger has not seen", async () => {
+  signInPassenger();
+  const news = { destination: "SKG", seat: "12A", priceCents: 6900, bookingCode: "K7MQ2X" };
+  const ready = { ...news, id: "e1", type: "BOOKING_CONFIRMED", createdAt: "2026-08-01T08:00:00Z", read: true };
+  const back = { ...news, id: "e2", type: "BOOKING_CANCELLED", createdAt: "2026-08-02T08:00:00Z", read: false };
+  answers["GET /notifications"] = [
+    { status: 200, body: [back, ready] },
+    { status: 200, body: [{ ...back, read: true }, ready] },
+  ];
+  answers["POST /notifications/read"] = { status: 204 };
+  answers["GET /bookings/K7MQ2X"] = { status: 200, body: ticket };
+  const user = open("/account");
+
+  await user.click(await screen.findByRole("button", { name: "Notifications, 1 new" }));
+
+  expect(await screen.findByText("Your ticket to Thessaloniki was cancelled")).toBeTruthy();
+  expect(screen.getByText(/^.69\.00 went back to your card$/)).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Notifications" })).toBeTruthy();
+  // Only the one that was new
+  expect(sentTo("POST /notifications/read").map((request) => request.body)).toEqual([{ ids: ["e2"] }]);
+
+  await user.click(screen.getByRole("link", { name: /Your ticket to Thessaloniki is ready/ }));
+  expect(screen.queryByText("Your ticket to Thessaloniki is ready")).toBeNull();
 });

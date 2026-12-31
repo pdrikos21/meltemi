@@ -118,14 +118,17 @@ class FlightSetup implements ApplicationRunner {
 
     private final MongoTemplate mongo;
     private final WorldClock world;
+    private final SharedTimetable timetable;
     private final boolean demoEnabled;
 
     /** The day of the airline that already has its two weeks of flights */
     private volatile LocalDate filledOn;
 
-    FlightSetup(MongoTemplate mongo, WorldClock world, @Value("${meltemi.demo.enabled}") boolean demoEnabled) {
+    FlightSetup(MongoTemplate mongo, WorldClock world, SharedTimetable timetable,
+            @Value("${meltemi.demo.enabled}") boolean demoEnabled) {
         this.mongo = mongo;
         this.world = world;
+        this.timetable = timetable;
         this.demoEnabled = demoEnabled;
     }
 
@@ -184,7 +187,12 @@ class FlightSetup implements ApplicationRunner {
             missing.addAll(twoWeeks(route.city(), HUB, route.back(), route, route.priceCents() - BACK_DISCOUNT_CENTS));
         }
         missing.removeIf(flight -> known.contains(flight.code()));
-        return missing.isEmpty() ? 0 : insert(missing);
+        if (missing.isEmpty()) {
+            return 0;
+        }
+        int created = insert(missing);
+        timetable.changed(missing.stream().map(FlightPlan::of).toList());
+        return created;
     }
 
     private List<Flight> twoWeeks(Airport origin, Airport destination, String time, Route route, long price) {

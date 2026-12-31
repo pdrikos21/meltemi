@@ -348,7 +348,7 @@ class BookingApiTests {
                 .contains("{\"number\":\"12A\",\"status\":\"FREE\"}", "\"availableSeats\":220");
         assertThat(mongo.findAll(Payment.class)).extracting(Payment::status).containsExactly(PaymentStatus.REFUNDED);
         assertThat(mongo.findAll(OutboxEvent.class)).extracting(OutboxEvent::type)
-                .containsExactly("BOOKING_CONFIRMED", "BOOKING_CANCELLED");
+                .containsExactly(BookingNews.Type.BOOKING_CONFIRMED, BookingNews.Type.BOOKING_CANCELLED);
 
         // The seat has a new owner, and a late cancellation of the old booking does not touch it
         ticket(passenger("nikos"), FLIGHT, "12A");

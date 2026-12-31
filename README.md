@@ -8,7 +8,7 @@ all of them at once with a test card and get tickets that they can cancel one by
 
 The web app speaks English and Greek.
 
-**Stack:** Java 21, Spring Boot 4, MongoDB 8, React 19, TypeScript, Tailwind CSS, Three.js.
+**Stack:** Java 21, Spring Boot 4, MongoDB 8, RabbitMQ 4, Redis 8, React 19, TypeScript, Tailwind CSS, Three.js.
 
 ## What it promises, and the test that proves it
 
@@ -24,6 +24,9 @@ The web app speaks English and Greek.
 | A late request for an ended hold cannot touch the next passenger | `HoldApiTests.anEndedHoldNeverHurtsTheNextPassenger` |
 | Many cancellations of one booking free one seat and give one refund | `BookingApiTests.onlyOneOfManyCancellationsGivesTheMoneyBack` |
 | A flight leaves in the time of the airline, but a hold still ends after ten real minutes | `WorldApiTests.aFlightLeavesInTheTimeOfTheAirlineButAHoldEndsInRealTime` |
+| While RabbitMQ is away people still book, and afterwards each of them hears about it once | `RecoveryTests.aBookingDoesNotNeedRabbitAndItsNewsArriveOnce` |
+| News that always fail go to a queue of their own and do not stop the others | `RecoveryTests.newsThatAlwaysFailLeaveTheQueueForTheNextOnes` |
+| Without Redis everything works, and only one question waits for it | `RecoveryTests.everythingWorksWhileRedisDoesNotAnswer` |
 | A ticket passes the gate once, also with eight copies at the same moment | `GateApiTests.aTicketPassesTheGateOnce` |
 | A ticket is used or refunded, but never both | `GateApiTests.aTicketIsUsedOrCancelledButNeverBoth` |
 | The map shows the flights that are in the air, and no other | `WorldApiTests.theMapKnowsEveryFlightInTheAir` |
@@ -31,7 +34,7 @@ The web app speaks English and Greek.
 | The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
 | The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |
 
-The backend tests use real HTTP and a real MongoDB in a container.
+The backend tests use real HTTP and a real MongoDB, RabbitMQ and Redis in containers.
 
 ## How it works
 
@@ -41,6 +44,10 @@ flowchart LR
     web --> two[API instance 2]
     one --> mongo[(MongoDB replica set)]
     two --> mongo
+    one -. cache .-> redis[(Redis)]
+    two -. cache .-> redis
+    one <-. news .-> rabbit[[RabbitMQ]]
+    two <-. news .-> rabbit
 ~~~
 
 - **Hold:** all the seats of a flight live in one document. One atomic update checks the flight, the seat, the time
@@ -52,7 +59,12 @@ flowchart LR
   when an answer gets lost.
 - **Live seats:** every instance listens to the change stream of MongoDB and tells its viewers over a WebSocket, also
   when the seat was taken through another instance. Without a connection, the web app asks every five seconds.
-- **Scale:** instances share nothing but MongoDB. Sessions live there too, so any request can go to any instance.
+- **Notifications:** the event of a booking waits in an outbox until RabbitMQ confirms it. A listener turns it into one
+  notification, also when the same event arrives twice.
+- **Cache:** Redis keeps the timetable for the map, the boards and the start page. Prices and seats always come from
+  MongoDB when somebody buys.
+- **Scale:** everything that decides is in MongoDB. Sessions live there too, so any request can go to any instance.
+  Without Redis or RabbitMQ the sales go on.
 
 The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
 
@@ -61,12 +73,13 @@ The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
 You need Java 21, Node.js and Docker Desktop.
 
 1. Settings: copy `.env.example` to `.env` and choose a password for the first administrator
-2. Database: `docker compose up -d --wait`
+2. MongoDB, Redis and RabbitMQ: `docker compose up -d --wait`
 3. API: `cd backend`, then `.\mvnw.cmd spring-boot:run` (`./mvnw spring-boot:run` on macOS and Linux)
 4. Web app: `cd frontend`, then `npm install` and `npm run dev`
 
 - Web app: http://localhost:5173
 - System status: http://localhost:8090/api/v1/status
+- Queues of RabbitMQ: http://localhost:15672 (user and password `meltemi`, if `.env` has no others)
 
 With `MELTEMI_DEMO=true`, every start adds the sample flights that are missing for the next two weeks.
 
@@ -97,6 +110,8 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../live` | Tells the viewers of a flight when something changed |
 | `backend/.../payments` | The payment simulator |
 | `backend/.../bookings` | Confirmation, cancellation, history, check-in and the gate |
+| `backend/.../notifications` | Hears the news about bookings from RabbitMQ and tells the passengers |
+| `backend/.../cache` | Shared answers in Redis, and what happens without it |
 | `frontend/src/pages` | One folder or file for each screen |
 
 ## Photos

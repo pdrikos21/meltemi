@@ -11,6 +11,8 @@ export type Account = {
 export type SystemStatus = {
   api: string;
   database: string;
+  cache: string;
+  messages: string;
   replicaSet: string | null;
   transactionsSupported: boolean;
   upcomingFlights: number;
@@ -256,6 +258,18 @@ export const cancelBooking = (code: string, key: string) =>
   change<Booking>("POST", `/bookings/${encodeURIComponent(code)}/cancel`, undefined, { "Idempotency-Key": key });
 
 export const checkIn = (code: string) => change<Booking>("POST", `/bookings/${encodeURIComponent(code)}/check-in`);
+
+export type Notification = Pick<Booking, "destination" | "seat" | "priceCents"> & {
+  id: string;
+  type: "BOOKING_CONFIRMED" | "BOOKING_CANCELLED";
+  bookingCode: string;
+  createdAt: string;
+  read: boolean;
+};
+
+/** The latest ones, the newest first. */
+export const fetchNotifications = (signal?: AbortSignal) => get<Notification[]>("/notifications", signal);
+export const readNotifications = (ids: string[]) => change<void>("POST", "/notifications/read", { ids });
 
 /** An empty destination means all of them. */
 export const fetchBookings = ({ destination, sort }: HistoryFilter, signal?: AbortSignal) =>

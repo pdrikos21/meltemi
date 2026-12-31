@@ -25,14 +25,16 @@ class TimetableService {
     private final FlightSummaries summaries;
     private final Clock clock;
     private final WorldClock world;
+    private final SharedTimetable timetable;
 
     TimetableService(MongoTemplate mongo, FlightRepository flights, FlightSummaries summaries, Clock clock,
-            WorldClock world) {
+            WorldClock world, SharedTimetable timetable) {
         this.mongo = mongo;
         this.flights = flights;
         this.summaries = summaries;
         this.clock = clock;
         this.world = world;
+        this.timetable = timetable;
     }
 
     /** Flights that have not departed, the next one first. */
@@ -56,6 +58,7 @@ class TimetableService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "FLIGHT_CODE_TAKEN", "departure");
         }
+        timetable.changed(flight.code());
         return summary(flight.code());
     }
 
@@ -81,6 +84,7 @@ class TimetableService {
         long matched = mongo.execute(Flight.class, collection ->
                 collection.updateOne(empty, new Document("$set", values)).getMatchedCount());
         if (matched == 1) {
+            timetable.changed(code);
             return;
         }
         boolean exists = mongo.exists(

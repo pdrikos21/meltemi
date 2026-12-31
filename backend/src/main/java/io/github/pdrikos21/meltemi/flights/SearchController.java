@@ -26,10 +26,12 @@ class SearchController {
 
     private final FlightSummaries flights;
     private final WorldClock world;
+    private final SharedTimetable timetable;
 
-    SearchController(FlightSummaries flights, WorldClock world) {
+    SearchController(FlightSummaries flights, WorldClock world, SharedTimetable timetable) {
         this.flights = flights;
         this.world = world;
+        this.timetable = timetable;
     }
 
     /** @param date day of departure as the clocks at the origin show it */
@@ -53,11 +55,15 @@ class SearchController {
         return start.datesUntil(start.plusDays(days)).map(day -> new DayPrice(day, lowest.get(day))).toList();
     }
 
-    /** Where a passenger can go from one airport in the coming weeks, the cheapest city first. */
+    /**
+     * Where a passenger can go from one airport in the coming weeks, the cheapest city first.
+     *
+     * <p>An offer can be some seconds old. The search asks MongoDB again before anybody chooses a flight.
+     */
     @GetMapping("/api/v1/destinations")
     List<Destination> destinations(@RequestParam("from") Airport from) {
         Instant now = world.now();
-        return flights.bestOffers(from, Flight.onSaleAfter(now), now.plus(MAX_DAYS, ChronoUnit.DAYS)).stream()
+        return timetable.offersFrom(from, Flight.onSaleAfter(now), now.plus(MAX_DAYS, ChronoUnit.DAYS)).stream()
                 .map(offer -> Destination.of(from, offer)).toList();
     }
 

@@ -1,5 +1,6 @@
 package io.github.pdrikos21.meltemi.bookings;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.bson.Document;
@@ -17,6 +18,8 @@ import org.springframework.data.mongodb.core.query.Update;
 /** Creates the indexes, and with them the collections, before the first transaction needs them. */
 @Configuration
 class BookingSetup implements ApplicationRunner {
+
+    private static final Duration KEEP_SENT_EVENTS = Duration.ofDays(7);
 
     private final MongoTemplate mongo;
 
@@ -44,6 +47,9 @@ class BookingSetup implements ApplicationRunner {
                 .createIndex(new Index().on("deleteAt", Sort.Direction.ASC).expire(0).named("expiry"));
         mongo.indexOps(OutboxEvent.class).createIndex(new Index().on("publishedAt", Sort.Direction.ASC)
                 .on("createdAt", Sort.Direction.ASC).named("waiting"));
+        // An event that waits has no date here, so MongoDB never removes it
+        mongo.indexOps(OutboxEvent.class).createIndex(new Index().on("publishedAt", Sort.Direction.ASC)
+                .expire(KEEP_SENT_EVENTS.toSeconds()).named("expiry"));
     }
 
     /** Tickets from the time when each seat had its own payment are trips of one ticket. */

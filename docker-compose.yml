@@ -27,5 +27,41 @@ services:
       timeout: 10s
       retries: 20
 
+  # Only a cache. It may forget everything at any moment, so it needs no volume
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb",
+              "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    # RabbitMQ saves its queues under this name
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-meltemi}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-meltemi}
+    ports:
+      - "127.0.0.1:5672:5672"
+      # A page where a person can look at the queues
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
 volumes:
   mongo-data:
+  rabbitmq-data:

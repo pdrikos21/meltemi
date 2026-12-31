@@ -1,9 +1,10 @@
 import { ChevronDown, LockKeyhole, LogOut } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { useSignOut } from "../account";
 import type { Account } from "../api";
 import { t } from "../language";
+import { useMenu } from "./useMenu";
 
 const ITEM =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-foam focus-visible:outline-2 focus-visible:outline-aegean disabled:opacity-60";
@@ -30,35 +31,7 @@ function SignOut() {
 
 /** @param children the links of the header, which a phone shows only in here */
 export function AccountMenu({ account, children }: { account: Account; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const { key } = useLocation();
-
-  // Every navigation closes the menu, also the one from its own links
-  const [lastKey, setLastKey] = useState(key);
-  if (key !== lastKey) {
-    setLastKey(key);
-    setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const { open, setOpen, box, button } = useMenu();
 
   return (
     <div ref={box} className="relative">
