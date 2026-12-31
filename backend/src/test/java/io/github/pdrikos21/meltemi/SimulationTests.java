@@ -27,7 +27,9 @@ import io.github.pdrikos21.meltemi.flights.FlightRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "meltemi.demo.enabled=false",
-        "meltemi.simulation.enabled=true" })
+        "meltemi.simulation.enabled=true",
+        // As few as on a small server, see FlightTurns
+        "meltemi.test.places=5" })
 class SimulationTests {
 
     /** What a simulation writes. None of it may appear in the real database. */

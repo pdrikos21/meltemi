@@ -413,3 +413,17 @@ talk to the API. Every screen is the real one, and a new screen appears in the d
 The cost: the most important rules exist twice, in Java and in TypeScript. Tests compare the parts that are lists and
 formulas, and the browser tests of the demo cover the rest. The demo never proves that the real sales are safe. Only the
 tests with MongoDB and many passengers do that, and the page says so.
+
+## The writes of a flight wait before they reach MongoDB
+
+The first run on the small computers of GitHub found this: with a thousand people on one flight, the sales stood still
+for more than a minute.
+MongoDB lets only so many writes work at the same time. It starts with as many as the computer has processors, but at
+least four, and changes the number while it runs. A write that meets an open transaction pauses and tries again. It keeps
+its place during the pause, and afterwards it often gets a place before somebody who has waited longer. With 48 people on
+one flight and only a few places, the transaction that everybody waited for got none itself, until MongoDB gave it up.
+Now an instance sends the changes of one flight one after the other, see `FlightTurns`. They could not happen together
+anyway. This is only a queue: the conditions in MongoDB still decide who gets a seat, also between two instances.
+`SmallDatabaseTests` and the tests of the simulation run with five places, so they find this on every computer.
+The cost: a slow write of a flight holds up the others of the same flight in the same instance. And two instances have two
+queues, so one write of each can still wait in MongoDB for every busy flight.

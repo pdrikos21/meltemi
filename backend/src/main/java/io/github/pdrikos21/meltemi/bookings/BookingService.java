@@ -67,8 +67,9 @@ public class BookingService {
         String requestId = userId + "|confirm|" + key;
         try {
             List<HeldSeat> held = heldSeats.findAll(userId, request.holdIds()).orElseThrow(HoldEnded::new);
-            return transactions.run(() -> earlierTrip(requestId, request), () -> create(held, requestId, request),
-                    trip -> measurements.ticketsSold(trip.size()));
+            List<String> flights = held.stream().map(seat -> seat.flight().code()).toList();
+            return transactions.run(flights, () -> earlierTrip(requestId, request),
+                    () -> create(held, requestId, request), trip -> measurements.ticketsSold(trip.size()));
         } catch (HoldEnded e) {
             // Usually too late, but maybe the same request was faster a moment ago
             return earlierTrip(requestId, request).orElseThrow(() -> tooLate(userId, request));
@@ -80,8 +81,8 @@ public class BookingService {
         String requestId = userId + "|cancel|" + key;
         Booking booking = find(userId, code);
         try {
-            return transactions.run(() -> earlierCancellation(requestId, code), () -> cancelNow(booking, requestId),
-                    cancelled -> measurements.ticketCancelled());
+            return transactions.run(List.of(booking.flightCode()), () -> earlierCancellation(requestId, code),
+                    () -> cancelNow(booking, requestId), cancelled -> measurements.ticketCancelled());
         } catch (SeatNotSold e) {
             // Usually a second cancellation, but maybe the same request was faster a moment ago
             return earlierCancellation(requestId, code)

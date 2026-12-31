@@ -4,7 +4,7 @@ Results of 31 December 2026, on a computer with an Intel Core i9-10900F, 32 GB o
 
 | What | How many | Result |
 | --- | --- | --- |
-| API, with a real MongoDB, RabbitMQ and Redis in containers | 109 tests | All passed |
+| API, with a real MongoDB, RabbitMQ and Redis in containers | 113 tests | All passed |
 | Web app: components, complete screens and the rules of the demo | 135 tests | All passed |
 | Whole system in Docker, in a real browser, for a computer and a phone | 16 runs | All passed |
 | Demo of GitHub Pages in a real browser, without a server | 4 tests | All passed |

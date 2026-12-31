@@ -10,6 +10,7 @@ import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
 
+import io.github.pdrikos21.meltemi.config.FlightTurns;
 import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.SeatConditions;
 import io.github.pdrikos21.meltemi.flights.SeatState;
@@ -24,9 +25,11 @@ import io.github.pdrikos21.meltemi.flights.SeatState;
 class SeatStore {
 
     private final MongoTemplate mongo;
+    private final FlightTurns turns;
 
-    SeatStore(MongoTemplate mongo) {
+    SeatStore(MongoTemplate mongo, FlightTurns turns) {
         this.mongo = mongo;
+        this.turns = turns;
     }
 
     /**
@@ -52,7 +55,7 @@ class SeatStore {
                 .append("seats.$[seat].holdId", request.holdId())
                 .append("seats.$[seat].holderId", request.userId())
                 .append("seats.$[seat].expiresAt", Date.from(request.expiresAt())));
-        return update(filter, update, new Document("seat.number", request.seat()));
+        return update(request.flightCode(), filter, update, request.seat());
     }
 
     /** Sells a seat to the person who holds it. The hold id stays, so a cancellation can find the same seat. */
@@ -66,7 +69,7 @@ class SeatStore {
                         .append("expiresAt", new Document("$gt", Date.from(now)))));
         Document update = new Document("$set", new Document("seats.$[seat].state", "BOOKED"))
                 .append("$unset", new Document("seats.$[seat].expiresAt", ""));
-        return update(filter, update, new Document("seat.number", held.seat()));
+        return update(held.flight().code(), filter, update, held.seat());
     }
 
     /** Frees a seat only while the same hold still keeps it, so a late request cannot hurt the next passenger. */
@@ -82,7 +85,7 @@ class SeatStore {
                 .append("$unset", new Document("seats.$[seat].holdId", "")
                         .append("seats.$[seat].holderId", "")
                         .append("seats.$[seat].expiresAt", ""));
-        return update(filter, update, new Document("seat.number", seat));
+        return update(flightCode, filter, update, seat);
     }
 
     /** Writes the ended holds as available seats. The check and the change of all seats are one step per flight. */
@@ -99,10 +102,10 @@ class SeatStore {
         mongo.execute(Flight.class, collection -> collection.updateMany(filter, update));
     }
 
-    private boolean update(Document filter, Document update, Document whichSeat) {
-        UpdateOptions options = new UpdateOptions().arrayFilters(List.of(whichSeat));
-        long matched = mongo.execute(Flight.class, collection ->
-                collection.updateOne(filter, update, options).getMatchedCount());
+    private boolean update(String flightCode, Document filter, Document update, String seat) {
+        UpdateOptions options = new UpdateOptions().arrayFilters(List.of(new Document("seat.number", seat)));
+        long matched = turns.inTurn(List.of(flightCode), () -> mongo.execute(Flight.class, collection ->
+                collection.updateOne(filter, update, options).getMatchedCount()));
         return matched == 1;
     }
 }
