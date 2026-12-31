@@ -102,7 +102,7 @@ services:
 
   # Reads the measurements of every instance and remembers them for two days
   prometheus:
-    image: prom/prometheus:v3.13.7
+    image: prom/prometheus:v3.17.0
     profiles: [monitoring]
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
               "--storage.tsdb.retention.time=2d"]
