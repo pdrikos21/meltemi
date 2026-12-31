@@ -381,6 +381,83 @@ export const createAdmin = async (fullName: string, email: string) =>
   (await post<{ temporaryPassword: string }>("/admin/users", { fullName, email })).temporaryPassword;
 
 /** Reads the system status. A 503 still has a body, because the API itself is alive. */
+export type Scenario = "ONE_SEAT" | "THOUSAND_BOOKINGS" | "SOLD_OUT" | "PAYMENT_OUTAGE" | "AIRPORT_CLOSED";
+export type SimulationCount =
+  | "TICKETS"
+  | "SEAT_WAS_TAKEN"
+  | "TOLD_SOLD_OUT"
+  | "ASKED_AGAIN"
+  | "CONFIRMED_TWICE"
+  | "UNHEARD_PAYMENTS"
+  | "CANCELLED"
+  | "ALREADY_CANCELLED"
+  | "REFUNDED_CENTS";
+export type SimulationRule =
+  | "NO_SEAT_TWICE"
+  | "SEATS_MATCH_TICKETS"
+  | "EVERYBODY_ANSWERED"
+  | "NOBODY_PAID_TWICE"
+  | "MONEY_MATCHES"
+  | "SAME_ANSWER_TWICE";
+export type Happening =
+  | "ONE_SEAT_LEFT"
+  | "PRESSED_TOGETHER"
+  | "GOT_THE_SEAT"
+  | "SEAT_TAKEN"
+  | "BOUGHT"
+  | "SAME_TICKET"
+  | "SOLD_OUT"
+  | "CANCELLED"
+  | "EVERYBODY_STARTS"
+  | "PAYMENTS_DOWN"
+  | "PAYMENTS_BACK"
+  | "AIRPORT_CLOSES"
+  | "EVERYBODY_ANSWERED";
+/**
+ * One moment of a simulation.
+ * @property who a traveller, or null when it is about all of them
+ * @property detail a seat or a booking code
+ * @property tookMs how long the traveller waited for this answer
+ */
+export type SimulationEvent = {
+  atMs: number;
+  what: Happening;
+  who: string | null;
+  detail: string | null;
+  tookMs: number | null;
+};
+/** @property seats one letter for each seat: F free, H held, B booked */
+export type SimulatedCabin = { flight: string; destination: string; seats: string };
+export type Simulation = {
+  runId: string;
+  scenario: Scenario;
+  state: "PREPARING" | "RUNNING" | "DONE" | "FAILED";
+  elapsedMs: number;
+  travellers: number;
+  cabins: SimulatedCabin[];
+  /** Only the ones that happened */
+  counts: Partial<Record<SimulationCount, number>>;
+  events: SimulationEvent[];
+  speed: {
+    answers: number;
+    perSecond: number;
+    halfMs: number;
+    most95Ms: number;
+    most99Ms: number;
+    longestMs: number;
+  } | null;
+  /** Empty until the end */
+  checks: { rule: SimulationRule; ok: boolean }[];
+};
+
+/** The simulation that runs or the last one, null when nobody has started any. */
+export async function fetchSimulation(signal?: AbortSignal): Promise<Simulation | null> {
+  const response = await send("/simulation", { signal });
+  if (!response.ok) throw await failure(response);
+  return response.status === 204 ? null : ((await response.json()) as Simulation);
+}
+export const startSimulation = (scenario: Scenario) => post<Simulation>("/simulation", { scenario });
+
 export async function fetchStatus(signal?: AbortSignal): Promise<SystemStatus> {
   const response = await send("/status", { signal });
   if (!response.ok && response.status !== 503) throw await failure(response);

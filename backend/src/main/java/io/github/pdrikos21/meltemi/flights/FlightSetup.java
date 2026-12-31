@@ -25,11 +25,12 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import io.github.pdrikos21.meltemi.config.DatabaseSetup;
 import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Prepares the flights collection and, when the demo is on, keeps the next two weeks full of flights. */
 @Component
-class FlightSetup implements ApplicationRunner {
+class FlightSetup implements ApplicationRunner, DatabaseSetup {
 
     private static final Logger log = LoggerFactory.getLogger(FlightSetup.class);
 
@@ -134,6 +135,16 @@ class FlightSetup implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        createIndexes();
+        if (demoEnabled) {
+            filledOn = today();
+            int created = createDemoFlights();
+            log.info("Demo timetable is ready, {} new flights", created);
+        }
+    }
+
+    @Override
+    public void createIndexes() {
         mongo.indexOps(Flight.class)
                 .createIndex(new Index().on("code", Sort.Direction.ASC).unique().named("code_unique"));
         // Matches the search screen: one route, ordered by departure
@@ -151,11 +162,6 @@ class FlightSetup implements ApplicationRunner {
         mongo.indexOps(Flight.class).createIndex(new Index()
                 .on("departureAt", Sort.Direction.ASC)
                 .named("departure"));
-        if (demoEnabled) {
-            filledOn = today();
-            int created = createDemoFlights();
-            log.info("Demo timetable is ready, {} new flights", created);
-        }
     }
 
     /**

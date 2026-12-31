@@ -2,6 +2,23 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A simulation uses the real code in a database of its own
+
+A copy of the rules only for the demonstration would prove nothing about Meltemi. So the travellers of a simulation call the same services as the web app.
+Every thread that works for a simulation carries a mark, and `Databases` gives it the database `meltemi_simulation`. All of Spring Data asks there, also inside a transaction, so no service knows about simulations and none can forget them.
+Spring Boot opens no connection to MongoDB when it finds a `MongoDatabaseFactory` of the application. So `DatabasesConfiguration` is an auto-configuration of its own, which runs after the connection exists and before the rest of Spring Data.
+Before every simulation that database is deleted. The name is written out in the code, so a missing mark cannot delete the real one.
+
+## The audit reads the database, not the counters
+
+The counters of a simulation come from the same code that could be wrong. So at the end the seats, the tickets and the payments are read again and compared with each other.
+A broken promise appears in red on the page, exactly as a kept one appears in green.
+
+## Everybody may start a simulation, but only one runs
+
+It is a demonstration, so a visitor needs no account. In exchange there is nothing to choose except the scenario, the sizes are fixed, and one atomic update makes sure that only one runs on all the instances together.
+It takes at most 48 connections to MongoDB, fewer than the pool has, so real passengers always find a free one. Without the demo it does not exist.
+
 ## Nginx never sends a booking twice by itself
 
 When an instance is gone, Nginx gives the request to the next one. It does this with a POST only if no instance has received it yet.

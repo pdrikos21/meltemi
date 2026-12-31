@@ -9,12 +9,13 @@ import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import io.github.pdrikos21.meltemi.config.DatabaseSetup;
 import io.github.pdrikos21.meltemi.flights.Flight;
 
 /** Prepares the indexes of the holds and turns on the scheduled jobs. */
 @Configuration
 @EnableScheduling
-class InventorySetup implements ApplicationRunner {
+class InventorySetup implements ApplicationRunner, DatabaseSetup {
 
     private final MongoTemplate mongo;
 
@@ -24,6 +25,11 @@ class InventorySetup implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        createIndexes();
+    }
+
+    @Override
+    public void createIndexes() {
         IndexOperations indexes = mongo.indexOps(HoldRequest.class);
         indexes.createIndex(new Index().on("requestKey", Sort.Direction.ASC).unique().named("request_key_unique"));
         indexes.createIndex(new Index().on("deleteAt", Sort.Direction.ASC).expire(0).named("expiry"));

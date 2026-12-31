@@ -22,6 +22,12 @@ const LIVE: HeaderLink = {
   covers: (path) => path === "/live" || /^\/flights\/[^/]+$/.test(path),
 };
 
+const SIMULATION: HeaderLink = {
+  to: "/simulation",
+  text: words("Simulation"),
+  covers: (path) => path === "/simulation",
+};
+
 function linksFor(account: Account): HeaderLink[] {
   if (account.mustChangePassword) return [];
   const own = { to: "/account", text: words("Account"), covers: (path: string) => path.startsWith("/account") };
@@ -59,7 +65,7 @@ export function Layout() {
   const { pathname } = useLocation();
   const { data: account } = useAccount();
   // Nothing while nobody knows yet who is here
-  const links = account ? linksFor(account) : account === null ? [LIVE] : [];
+  const links = account ? linksFor(account) : account === null ? [LIVE, SIMULATION] : [];
 
   return (
     <SignOutContext value={signOut}>
@@ -127,6 +133,9 @@ export function Layout() {
         <footer className="mx-auto flex w-full max-w-7xl flex-wrap gap-x-6 px-4 pb-6 text-sm sm:px-6 print:hidden">
           <Link to="/live" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("Live flights")}
+          </Link>
+          <Link to="/simulation" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            {t("Simulation")}
           </Link>
           <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("System status")}

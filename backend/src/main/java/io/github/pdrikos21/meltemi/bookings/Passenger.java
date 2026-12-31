@@ -8,11 +8,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** The person who flies. It can be somebody else than the owner of the account. */
-record Passenger(
+public record Passenger(
         @NotBlank @Size(max = 100) String fullName,
         @NotNull @Pattern(regexp = "[A-Z]{2}[0-9]{7}") String passport) {
 
-    Passenger {
+    public Passenger {
         fullName = fullName == null ? null : fullName.trim();
         passport = passport == null ? null : passport.trim().toUpperCase(Locale.ROOT);
     }

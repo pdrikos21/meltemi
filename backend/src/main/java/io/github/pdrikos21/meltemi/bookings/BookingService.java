@@ -32,7 +32,7 @@ import io.github.pdrikos21.meltemi.web.ApiException;
 
 /** Turns paid holds into tickets, and a ticket back into a free seat. */
 @Service
-class BookingService {
+public class BookingService {
 
     private static final Duration REMEMBER_REQUESTS = Duration.ofDays(1);
 
@@ -60,7 +60,7 @@ class BookingService {
      *
      * @param key stays the same when the web app repeats a request whose answer was lost
      */
-    List<Booking> confirm(String userId, String key, BookingRequest request) {
+    public List<Booking> confirm(String userId, String key, BookingRequest request) {
         String requestId = userId + "|confirm|" + key;
         try {
             List<HeldSeat> held = heldSeats.findAll(userId, request.holdIds()).orElseThrow(HoldEnded::new);
@@ -72,7 +72,7 @@ class BookingService {
     }
 
     /** Frees the seat and gives the money back, once, however many requests arrive. */
-    Booking cancel(String userId, String key, String code) {
+    public Booking cancel(String userId, String key, String code) {
         String requestId = userId + "|cancel|" + key;
         Booking booking = find(userId, code);
         try {

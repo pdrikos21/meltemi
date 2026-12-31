@@ -15,9 +15,11 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import io.github.pdrikos21.meltemi.config.DatabaseSetup;
+
 /** Creates the indexes, and with them the collections, before the first transaction needs them. */
 @Configuration
-class BookingSetup implements ApplicationRunner {
+class BookingSetup implements ApplicationRunner, DatabaseSetup {
 
     private static final Duration KEEP_SENT_EVENTS = Duration.ofDays(7);
 
@@ -29,10 +31,16 @@ class BookingSetup implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        IndexOperations bookings = mongo.indexOps(Booking.class);
-        bookings.createIndex(new Index().on("code", Sort.Direction.ASC).unique().named("code_unique"));
+        // Before the indexes, because two tickets without a token would break the unique one
         giveTripsToOldBookings();
         giveTokensToOldBookings();
+        createIndexes();
+    }
+
+    @Override
+    public void createIndexes() {
+        IndexOperations bookings = mongo.indexOps(Booking.class);
+        bookings.createIndex(new Index().on("code", Sort.Direction.ASC).unique().named("code_unique"));
         bookings.createIndex(new Index().on("boardingToken", Sort.Direction.ASC).unique()
                 .named("boarding_token_unique"));
         // The last line of defence: one hold can never become two bookings

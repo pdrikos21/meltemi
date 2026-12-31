@@ -4,7 +4,7 @@ Flight booking system that never sells the same seat twice, even when 100 passen
 at the same moment through two API instances.
 
 Passengers search flights there and back to 63 cities on six continents, pick exact seats in a flat or a 3D cabin with the view from each window, hold them for ten minutes, pay for
-all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. Everybody sees the aircraft on a live map and the flights on a split-flap board. No real money moves anywhere.
+all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. Everybody sees the aircraft on a live map and the flights on a split-flap board, and anybody can start a simulation that puts the sales under pressure. No real money moves anywhere.
 
 The web app speaks English and Greek.
 
@@ -33,6 +33,9 @@ The web app speaks English and Greek.
 | Every flight goes through all thirteen stages, in order and after any delay | `FlightPlanTests.aFlightPassesEveryStageInOrder` |
 | Whoever guesses a password locks only the own address, through any instance | `TwoInstancesTests.aGuesserDoesNotLockAPassengerWhoIsSomewhereElse` |
 | The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
+| A thousand people want one flight: it is sold exactly, and the others hear that it is full | `SimulationTests.aThousandPeopleAndOneFlight` |
+| While the bank does not answer, nobody pays twice | `SimulationTests.theBankGoesAwayAndNobodyPaysTwice` |
+| When everybody cancels twice at once, everybody gets the money back once | `SimulationTests.theAirportClosesAndEverybodyGetsTheMoneyBackOnce` |
 | The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |
 
 The backend tests use real HTTP and a real MongoDB, RabbitMQ and Redis in containers.
@@ -94,6 +97,16 @@ Press "Check again" at http://localhost:8088/status and the name of the instance
 MongoDB, Redis and RabbitMQ one after the other, and then compares every ticket. The last results are in
 [docs/restart-check.md](docs/restart-check.md). It uses a database of its own and removes it at the end.
 
+## Put it under pressure
+
+http://localhost:8088/simulation needs no account. It has five scenarios, such as two travellers who press the last seat
+together or a thousand bookings at once, and it shows every seat, answer and measurement while they happen.
+At the end it reads the database and says whether Meltemi kept its promises.
+
+The travellers are threads inside the API, and 48 of them act at the same moment while the others wait in line. They use
+the same services and the same MongoDB as the web app, but not the network. The simulation has a database of its own and
+exists only with `MELTEMI_DEMO=true`.
+
 ## Work on the code
 
 You need Java 21, Node.js and Docker Desktop.
@@ -137,6 +150,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../payments` | The payment simulator |
 | `backend/.../bookings` | Confirmation, cancellation, history, check-in and the gate |
 | `backend/.../notifications` | Hears the news about bookings from RabbitMQ and tells the passengers |
+| `backend/.../simulation` | The scenarios, their travellers, the measurements and the audit at the end |
 | `backend/.../cache` | Shared answers in Redis, and what happens without it |
 | `frontend/nginx.conf` | The door to the web app and to every instance of the API |
 | `scripts` | The check that restarts everything while passengers book |
@@ -149,5 +163,4 @@ The page `/credits` and `frontend/src/assets/photos/credits.json` name every pho
 
 ## What it does not do yet
 
-- Events wait in the `outbox` collection. RabbitMQ will deliver them.
-- There are no load measurements yet. k6 will provide them.
+- There are no load measurements over the network yet. k6 will provide them.

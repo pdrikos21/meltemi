@@ -23,7 +23,7 @@ import io.github.pdrikos21.meltemi.flights.Stage;
  * @param scanId        the scan that let the passenger through
  */
 @Document("bookings")
-record Booking(
+public record Booking(
         @Id String id,
         String code,
         String tripCode,

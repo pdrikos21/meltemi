@@ -1375,3 +1375,55 @@ test("the bell counts what a passenger has not seen", async () => {
   await user.click(screen.getByRole("link", { name: /Your ticket to Thessaloniki is ready/ }));
   expect(screen.queryByText("Your ticket to Thessaloniki is ready")).toBeNull();
 });
+
+const simulation = {
+  runId: "r1",
+  scenario: "SOLD_OUT",
+  state: "DONE",
+  elapsedMs: 4210,
+  travellers: 1000,
+  cabins: [{ flight: "AT27013010", destination: "SKG", seats: "B".repeat(220) }],
+  counts: { TICKETS: 220, TOLD_SOLD_OUT: 780 },
+  events: [{ atMs: 0, what: "EVERYBODY_STARTS", who: null, detail: null, tookMs: null }],
+  speed: { answers: 1500, perSecond: 356, halfMs: 40, most95Ms: 900, most99Ms: 1800, longestMs: 2100 },
+  checks: [{ rule: "NO_SEAT_TWICE", ok: true }],
+};
+
+test("a visitor starts a simulation and watches it until the verdict", async () => {
+  answers["GET /airports"] = airports;
+  const early = { ...simulation, state: "RUNNING", counts: {}, speed: null, checks: [], elapsedMs: 0 };
+  answers["GET /simulation"] = [
+    { status: 204 },
+    { status: 200, body: { ...early, cabins: [{ ...simulation.cabins[0], seats: `BH${"F".repeat(218)}` }] } },
+    { status: 200, body: simulation },
+  ];
+  answers["POST /simulation"] = { status: 202, body: { ...early, state: "PREPARING", cabins: [] } };
+  const user = open("/simulation");
+
+  await user.click(await screen.findByRole("button", { name: "Launch: A thousand people, one flight" }));
+
+  expect(await screen.findByText("1 of 220 seats")).toBeTruthy();
+  // Only one at a time
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Launch: The bank goes away" }).disabled).toBe(true);
+  expect(await screen.findByText("Meltemi kept every promise")).toBeTruthy();
+  expect(screen.getByText("220 of 220 seats")).toBeTruthy();
+  expect(screen.getByText("No seat was sold twice")).toBeTruthy();
+  expect(screen.getByText("1,800 ms")).toBeTruthy();
+  expect(sentTo("POST /simulation")[0]?.body).toEqual({ scenario: "SOLD_OUT" });
+});
+
+test("a broken promise is not hidden, and a server without a demo says so", async () => {
+  answers["GET /airports"] = airports;
+  answers["GET /simulation"] = {
+    status: 200,
+    body: { ...simulation, checks: [{ rule: "NOBODY_PAID_TWICE", ok: false }, ...simulation.checks] },
+  };
+  open("/simulation");
+  expect(await screen.findByText("Meltemi broke a promise")).toBeTruthy();
+  cleanup();
+
+  answers["GET /simulation"] = { status: 404, body: { code: "SIMULATION_OFF", fields: [] } };
+  open("/simulation");
+  expect(await screen.findByText("The simulation is switched off on this server.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Launch/ })).toBeNull();
+});

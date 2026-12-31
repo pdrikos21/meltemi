@@ -25,6 +25,9 @@ const TripPage = lazy(async () => ({ default: (await import("./pages/bookings/Tr
 const LivePage = lazy(async () => ({ default: (await import("./pages/live/LivePage")).LivePage }));
 const FlightPage = lazy(async () => ({ default: (await import("./pages/live/FlightPage")).FlightPage }));
 const ControlRoom = lazy(async () => ({ default: (await import("./pages/admin/ControlRoom")).ControlRoom }));
+const SimulationPage = lazy(async () => ({
+  default: (await import("./pages/simulation/SimulationPage")).SimulationPage,
+}));
 const GatePage = lazy(async () => ({ default: (await import("./pages/gate/GatePage")).GatePage }));
 const Timetable = lazy(async () => ({ default: (await import("./pages/admin/Timetable")).Timetable }));
 const Credits = lazy(async () => ({ default: (await import("./pages/Credits")).Credits }));
@@ -73,6 +76,8 @@ export default function App() {
         {/* What everybody can read on the walls of an airport */}
         <Route path="live" element={<LivePage />} />
         <Route path="flights/:code" element={<FlightPage />} />
+        {/* Whoever wants to see how Meltemi works needs no account */}
+        <Route path="simulation" element={<SimulationPage />} />
         {/* Whoever scans a ticket usually has no account */}
         <Route path="check/:token" element={<CheckPage />} />
         {/* Works without an account, and also when the rest does not */}

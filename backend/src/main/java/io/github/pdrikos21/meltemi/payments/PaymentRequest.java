@@ -9,10 +9,10 @@ import jakarta.validation.constraints.Size;
 import io.github.pdrikos21.meltemi.inventory.HeldSeats;
 
 /** Input of the payment form. The service checks the number by itself, because it must not reach an error report. */
-record PaymentRequest(@NotEmpty @Size(max = HeldSeats.MOST_AT_ONCE) List<@NotNull String> holdIds,
+public record PaymentRequest(@NotEmpty @Size(max = HeldSeats.MOST_AT_ONCE) List<@NotNull String> holdIds,
         @NotNull String cardNumber) {
 
-    PaymentRequest {
+    public PaymentRequest {
         cardNumber = cardNumber == null ? null : cardNumber.replace(" ", "");
     }
 

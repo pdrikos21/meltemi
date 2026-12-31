@@ -29,6 +29,8 @@ const MESSAGES: Record<string, Words> = {
   TICKET_UNKNOWN: "This is not a ticket of Meltemi.",
   ALREADY_CANCELLED: "This booking is already cancelled.",
   FLIGHT_DEPARTED: "This flight has departed, so the booking cannot be cancelled.",
+  SIMULATION_RUNNING: "Somebody else has just started a simulation. You can watch it here.",
+  SIMULATION_OFF: "The simulation is switched off on this server.",
   GATE_CLOSED: "The gate has closed, so this is not possible any more.",
   ALREADY_BOARDED: "This ticket has passed the gate, so it cannot be cancelled.",
   CHECK_IN_NOT_OPEN: "The check-in opens one day before the departure.",

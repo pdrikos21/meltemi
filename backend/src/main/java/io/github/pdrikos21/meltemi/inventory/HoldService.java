@@ -25,7 +25,7 @@ import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Keeps a seat for ten minutes while its passenger pays. */
 @Service
-class HoldService {
+public class HoldService {
 
     static final Duration HOLD_TIME = Duration.ofMinutes(10);
     static final int MAX_HOLDS = 4;
@@ -50,7 +50,7 @@ class HoldService {
     }
 
     /** @param key stays the same when the web app repeats a request whose answer was lost */
-    Hold hold(String userId, String key, String flightCode, String seat) {
+    public Hold hold(String userId, String key, String flightCode, String seat) {
         // MongoDB keeps milliseconds, and the first answer must be equal to the repeated one
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         HoldRequest request = remember(new HoldRequest("h_" + UUID.randomUUID(), userId + "|" + key, userId,

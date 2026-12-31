@@ -35,7 +35,7 @@ public class PaymentService {
     }
 
     /** The amount comes from the flights and never from the browser. */
-    Payment authorize(String userId, PaymentRequest request) {
+    public Payment authorize(String userId, PaymentRequest request) {
         TestCard card = TestCard.withNumber(request.cardNumber())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "TEST_CARD_REQUIRED", "cardNumber"));
         List<HeldSeat> held = heldSeats.findAll(userId, request.holdIds())

@@ -38,6 +38,8 @@ class SecurityConfig {
                                 "/api/v1/flights/airborne", "/api/v1/flights/*/status",
                                 // Whoever holds the ticket shows its long random token
                                 "/api/v1/boarding/*").permitAll()
+                        // A demonstration for everybody, see SimulationController
+                        .requestMatchers("/api/v1/simulation").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/accounts/reactivate").permitAll()
                         .requestMatchers("/error").permitAll()
