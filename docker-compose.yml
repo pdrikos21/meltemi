@@ -49,7 +49,7 @@ services:
       MELTEMI_REGISTRATIONS: ${MELTEMI_REGISTRATIONS:-40}
 
   mongo:
-    image: mongo:8.0
+    image: mongo:9.0
     hostname: mongo
     restart: unless-stopped
     # Transactions only work on a replica set, so we run one with a single member
