@@ -20,6 +20,7 @@ import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
 import io.github.pdrikos21.meltemi.flights.Seat;
 import io.github.pdrikos21.meltemi.flights.SeatState;
+import io.github.pdrikos21.meltemi.monitoring.Measurements;
 import io.github.pdrikos21.meltemi.web.ApiException;
 import io.github.pdrikos21.meltemi.world.WorldClock;
 
@@ -38,15 +39,17 @@ public class HoldService {
     private final MongoTemplate mongo;
     private final Clock clock;
     private final WorldClock world;
+    private final Measurements measurements;
 
     HoldService(SeatStore seats, HoldRequestRepository requests, FlightRepository flights, MongoTemplate mongo,
-            Clock clock, WorldClock world) {
+            Clock clock, WorldClock world, Measurements measurements) {
         this.seats = seats;
         this.requests = requests;
         this.flights = flights;
         this.mongo = mongo;
         this.clock = clock;
         this.world = world;
+        this.measurements = measurements;
     }
 
     /** @param key stays the same when the web app repeats a request whose answer was lost */
@@ -103,12 +106,18 @@ public class HoldService {
     }
 
     private void takeSeat(HoldRequest request, Instant now) {
-        if (!seats.hold(request, now, Flight.onSaleAfter(world.now()), MAX_HOLDS)) {
+        if (seats.hold(request, now, Flight.onSaleAfter(world.now()), MAX_HOLDS)) {
+            measurements.seatHeld();
+        } else {
             Flight flight = flights.findByCode(request.flightCode()).orElse(null);
             if (!isKeptBy(request, flight)) {
                 // Forget the request, so the same key can succeed later
                 requests.deleteById(request.holdId());
-                throw reason(request, flight, now, Flight.onSaleAfter(world.now()));
+                ApiException reason = reason(request, flight, now, Flight.onSaleAfter(world.now()));
+                if (reason.getMessage().equals("SEAT_UNAVAILABLE")) {
+                    measurements.seatWasTaken();
+                }
+                throw reason;
             }
         }
         mongo.updateFirst(Query.query(Criteria.where("holdId").is(request.holdId())),

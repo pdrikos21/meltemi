@@ -210,6 +210,24 @@ class GateApiTests {
         assertThat(scan(token, "scan")).contains("\"result\":\"BOARDED\"");
     }
 
+    @Test
+    void theReportCountsSalesAndRefunds() throws Exception {
+        assertThat(gate.get("/admin/reports").body()).isEqualTo("""
+                {"sold":{"count":0,"cents":0},"refunded":{"count":0,"cents":0},\
+                "upcoming":{"flights":1,"seats":220,"booked":0,"held":0}}""");
+
+        cancel(ticket("1A"));
+        ticket("1B");
+        // Behind an exit, so it costs 18 euros more
+        cancel(ticket("14A"));
+        hold("2A");
+
+        assertThat(gate.get("/admin/reports").body()).isEqualTo("""
+                {"sold":{"count":3,"cents":22500},"refunded":{"count":2,"cents":15600},\
+                "upcoming":{"flights":1,"seats":220,"booked":1,"held":1}}""");
+        assertThat(maria.get("/admin/reports").statusCode()).isEqualTo(403);
+    }
+
     private void schedule(Airport destination, String departure) {
         Flight flight = Flight.schedule(Airport.ATH, destination, LocalDateTime.parse(departure), 55, 6_900);
         // Decided by an administrator, so the test does not depend on which flights are late

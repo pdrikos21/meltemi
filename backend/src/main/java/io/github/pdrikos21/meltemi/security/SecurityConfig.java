@@ -32,6 +32,8 @@ class SecurityConfig {
                 .csrf(csrf -> csrf.spa())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/v1/status", "/actuator/health/**",
+                                // Only numbers. Nginx does not forward it, so Prometheus reads it inside of Docker
+                                "/actuator/prometheus",
                                 "/api/v1/airports", "/api/v1/world",
                                 // The same that everybody can read on the walls of an airport
                                 "/api/v1/airports/*/departures", "/api/v1/airports/*/arrivals",

@@ -1,0 +1,13 @@
+# Asks every instance of the API for its measurements
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: meltemi
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      # Docker answers with the address of every instance that runs, so a new one appears by itself
+      - names: [api]
+        type: A
+        port: 8090
+        refresh_interval: 5s

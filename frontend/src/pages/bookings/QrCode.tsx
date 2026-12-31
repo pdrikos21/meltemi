@@ -1,7 +1,8 @@
 import { encode } from "uqr";
 
 /** The page that opens when somebody scans the ticket. */
-export const checkAddress = (boardingToken: string) => `${window.location.origin}/check/${boardingToken}`;
+export const checkAddress = (boardingToken: string) =>
+  `${window.location.origin}${import.meta.env.BASE_URL}check/${boardingToken}`;
 
 /** Rows of dark and light squares. Level M still reads with a fold or a fingerprint on it. */
 export const qrSquares = (text: string): boolean[][] => encode(text, { ecc: "M", border: 0 }).data;

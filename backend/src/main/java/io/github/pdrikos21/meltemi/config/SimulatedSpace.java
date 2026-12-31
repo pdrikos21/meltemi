@@ -14,7 +14,7 @@ public final class SimulatedSpace {
     private SimulatedSpace() {
     }
 
-    static boolean isEntered() {
+    public static boolean isEntered() {
         return INSIDE.get();
     }
 

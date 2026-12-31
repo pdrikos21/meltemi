@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { type LiveSocket, network } from "../../network";
 
 const LONGEST_WAIT = 30_000;
 
@@ -18,16 +19,14 @@ export function useLiveSeats(flightCode: string): boolean {
   const [live, setLive] = useState(false);
 
   useEffect(() => {
-    let socket: WebSocket | undefined;
+    let socket: LiveSocket | undefined;
     let failures = 0;
     let left = false;
     // The message says only that something changed, and the usual request brings what this person may see
     const refresh = () => queryClient.invalidateQueries({ queryKey: ["seats", flightCode] });
 
     function connect() {
-      const address = new URL(`/api/v1/flights/${encodeURIComponent(flightCode)}/live`, window.location.href);
-      address.protocol = address.protocol.replace("http", "ws");
-      socket = new WebSocket(address);
+      socket = network.socket(`/flights/${encodeURIComponent(flightCode)}/live`);
       socket.onopen = () => {
         failures = 0;
         setLive(true);

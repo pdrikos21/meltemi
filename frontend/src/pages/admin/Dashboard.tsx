@@ -1,19 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, CalendarPlus, Euro, type LucideIcon, RadioTower, Ticket, Timer, UserPlus } from "lucide-react";
+import {
+  Armchair,
+  CalendarClock,
+  CalendarPlus,
+  Euro,
+  type LucideIcon,
+  RadioTower,
+  ReceiptEuro,
+  Ticket,
+  Timer,
+  Undo2,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
 import { Link } from "react-router";
 import { useCity } from "../../airports";
-import { type Account, fetchTimetable, type Flight } from "../../api";
+import { type Account, fetchReport, fetchTimetable, type Flight, type Report } from "../../api";
 import { firstName } from "../../components/AccountMenu";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
-import { dayOf, formatNumber, formatPrice, shortDay, timeOf } from "../../format";
+import { dayOf, formatNumber, formatPercent, formatPrice, shortDay, timeOf } from "../../format";
 import { t } from "../../language";
 import { Occupancy } from "./Occupancy";
 
 const total = (flights: Flight[], value: (flight: Flight) => number) =>
   flights.reduce((sum, flight) => sum + value(flight), 0);
 
-function Tile({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
+function Tile({ label, value, note, icon: Icon }: { label: string; value: string; note?: string; icon: LucideIcon }) {
   return (
     <div className="relative rounded-2xl bg-white p-5 pl-21 shadow-lg shadow-aegean/10">
       <dt className="text-deep/75">
@@ -23,6 +36,7 @@ function Tile({ label, value, icon: Icon }: { label: string; value: string; icon
         {label}
       </dt>
       <dd className="text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
+      {note && <dd className="text-sm text-deep/75 tabular-nums">{note}</dd>}
     </div>
   );
 }
@@ -72,6 +86,44 @@ function Numbers({ flights }: { flights: Flight[] }) {
   );
 }
 
+/** Every sale since the first day. The numbers above are only about the flights that have not departed. */
+function Money({ report: { sold, refunded, upcoming } }: { report: Report }) {
+  const full = upcoming.seats === 0 ? 0 : upcoming.booked / upcoming.seats;
+  return (
+    <section className="mt-10" aria-labelledby="money">
+      <h2 id="money" className="text-2xl font-bold tracking-tight">
+        {t("Sales and refunds since the first day")}
+      </h2>
+      <dl className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Tile
+          label={t("Sales")}
+          value={formatPrice(sold.cents)}
+          note={t("Tickets: {{number}}", { number: formatNumber(sold.count) })}
+          icon={ReceiptEuro}
+        />
+        <Tile
+          label={t("Refunds")}
+          value={formatPrice(refunded.cents)}
+          note={t("Tickets: {{number}}", { number: formatNumber(refunded.count) })}
+          icon={Undo2}
+        />
+        <Tile
+          label={t("What remains")}
+          value={formatPrice(sold.cents - refunded.cents)}
+          note={t("Tickets: {{number}}", { number: formatNumber(sold.count - refunded.count) })}
+          icon={Wallet}
+        />
+        <Tile
+          label={t("Occupancy")}
+          value={formatPercent(full)}
+          note={t("{{number}} of {{all}} seats", { number: formatNumber(upcoming.booked), all: formatNumber(upcoming.seats) })}
+          icon={Armchair}
+        />
+      </dl>
+    </section>
+  );
+}
+
 const SHORTCUTS = [
   { to: "/admin/flights", text: "Timetable", icon: CalendarClock },
   { to: "/admin/control", text: "Control room", icon: RadioTower },
@@ -82,6 +134,7 @@ const SHORTCUTS = [
 /** What an administrator sees first. The numbers come from the same list as the timetable. */
 export function Dashboard({ account }: { account: Account }) {
   const timetable = useQuery({ queryKey: ["timetable"], queryFn: ({ signal }) => fetchTimetable(signal) });
+  const report = useQuery({ queryKey: ["report"], queryFn: ({ signal }) => fetchReport(signal) });
   useTitle(t("Overview"));
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-10 pb-16 sm:px-6">
@@ -107,6 +160,12 @@ export function Dashboard({ account }: { account: Account }) {
           ) : (
             <p>{t("Loading the flights...")}</p>
           )}
+        </div>
+      )}
+      {report.data && <Money report={report.data} />}
+      {report.isError && (
+        <div className="mt-8">
+          <Problem error={report.error} retry={() => report.refetch()} busy={report.isFetching} />
         </div>
       )}
     </main>

@@ -1,8 +1,10 @@
 package io.github.pdrikos21.meltemi.accounts;
 
+import static io.github.pdrikos21.meltemi.Together.allAtOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -123,6 +125,24 @@ class AuthApiTests {
         assertThat(wrongPassword.statusCode()).isEqualTo(401);
         assertThat(unknown.statusCode()).isEqualTo(401);
         assertThat(unknown.body()).isEqualTo(wrongPassword.body());
+    }
+
+    @Test
+    void oneAddressCannotTryACommonPasswordOnEverybody() throws Exception {
+        TestBrowser guesser = new TestBrowser(port);
+        guesser.get("/status");
+        List<Callable<Integer>> attempts = new ArrayList<>();
+        for (int i = 0; i < AttemptLimiter.MAX_FROM_ONE_ADDRESS; i++) {
+            String somebody = "somebody" + i;
+            attempts.add(() -> guesser.postFrom("203.0.113.9", "/auth/login", login(somebody, "password1"))
+                    .statusCode());
+        }
+        assertThat(allAtOnce(attempts)).containsOnly(401);
+
+        assertThat(guesser.postFrom("203.0.113.9", "/auth/login", login("one-more", "password1")).statusCode())
+                .isEqualTo(429);
+        assertThat(guesser.postFrom("203.0.113.10", "/auth/login", login("one-more", "password1")).statusCode())
+                .isEqualTo(401);
     }
 
     @Test

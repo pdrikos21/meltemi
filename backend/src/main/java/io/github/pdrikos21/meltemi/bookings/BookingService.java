@@ -26,6 +26,7 @@ import io.github.pdrikos21.meltemi.flights.Operations;
 import io.github.pdrikos21.meltemi.flights.Stage;
 import io.github.pdrikos21.meltemi.inventory.HeldSeat;
 import io.github.pdrikos21.meltemi.inventory.HeldSeats;
+import io.github.pdrikos21.meltemi.monitoring.Measurements;
 import io.github.pdrikos21.meltemi.payments.Payment;
 import io.github.pdrikos21.meltemi.payments.PaymentService;
 import io.github.pdrikos21.meltemi.web.ApiException;
@@ -43,9 +44,10 @@ public class BookingService {
     private final Transactions transactions;
     private final Clock clock;
     private final Operations operations;
+    private final Measurements measurements;
 
     BookingService(HeldSeats heldSeats, PaymentService payments, BookingRepository bookings, MongoTemplate mongo,
-            Transactions transactions, Clock clock, Operations operations) {
+            Transactions transactions, Clock clock, Operations operations, Measurements measurements) {
         this.heldSeats = heldSeats;
         this.payments = payments;
         this.bookings = bookings;
@@ -53,6 +55,7 @@ public class BookingService {
         this.transactions = transactions;
         this.clock = clock;
         this.operations = operations;
+        this.measurements = measurements;
     }
 
     /**
@@ -64,7 +67,8 @@ public class BookingService {
         String requestId = userId + "|confirm|" + key;
         try {
             List<HeldSeat> held = heldSeats.findAll(userId, request.holdIds()).orElseThrow(HoldEnded::new);
-            return transactions.run(() -> earlierTrip(requestId, request), () -> create(held, requestId, request));
+            return transactions.run(() -> earlierTrip(requestId, request), () -> create(held, requestId, request),
+                    trip -> measurements.ticketsSold(trip.size()));
         } catch (HoldEnded e) {
             // Usually too late, but maybe the same request was faster a moment ago
             return earlierTrip(requestId, request).orElseThrow(() -> tooLate(userId, request));
@@ -76,7 +80,8 @@ public class BookingService {
         String requestId = userId + "|cancel|" + key;
         Booking booking = find(userId, code);
         try {
-            return transactions.run(() -> earlierCancellation(requestId, code), () -> cancelNow(booking, requestId));
+            return transactions.run(() -> earlierCancellation(requestId, code), () -> cancelNow(booking, requestId),
+                    cancelled -> measurements.ticketCancelled());
         } catch (SeatNotSold e) {
             // Usually a second cancellation, but maybe the same request was faster a moment ago
             return earlierCancellation(requestId, code)

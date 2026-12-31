@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "demo": "playwright test --config demo.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

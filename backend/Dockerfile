@@ -21,6 +21,6 @@ COPY --from=build /app/layers/application/ ./
 USER meltemi
 EXPOSE 8090
 HEALTHCHECK --interval=5s --timeout=5s --start-period=90s --retries=3 \
-    CMD wget -q -O /dev/null http://localhost:8090/actuator/health || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:8090/actuator/health || exit 1
 # Java takes the first place, so it hears when Docker wants to stop and lets the open requests finish
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "meltemi.jar"]

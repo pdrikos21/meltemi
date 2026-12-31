@@ -5,6 +5,7 @@
  * load/booking.js and compares every ticket with the seats afterwards. k6 comes as a Docker image too. Run it with:
  *
  *   node scripts/load-test.mjs
+ *   node scripts/load-test.mjs --grafana    shows the graphs meanwhile, at http://localhost:3301
  *
  * It writes docs/load-test.md and ends with an error when one answer was unexpected or one seat has two tickets.
  */
@@ -12,6 +13,7 @@ import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline/promises";
 import { root, say, stackOf } from "./stack.mjs";
 
 const PORT = 8089;
@@ -19,7 +21,11 @@ const API = `http://127.0.0.1:${PORT}/api/v1`;
 const K6 = "grafana/k6:2.4.0";
 const PEOPLE = 200;
 const SECONDS = { look: 40, buy: 60 };
-const stack = stackOf("meltemi-load", PORT);
+const GRAFANA = process.argv.includes("--grafana") ? "http://localhost:3301" : undefined;
+const stack = stackOf("meltemi-load", PORT, {
+  // Ports of its own, because the normal project may show its graphs at the same time
+  ...(GRAFANA && { COMPOSE_PROFILES: "monitoring", GRAFANA_PORT: "3301", PROMETHEUS_PORT: "9091" }),
+});
 
 /** Runs k6 in the network of the containers, so the numbers do not contain the way from Windows into Docker. */
 function k6() {
@@ -140,6 +146,7 @@ ${[...problems, ...result.wrong].slice(0, 50).map((problem) => `\n- ${problem}`)
 let code = 1;
 try {
   await stack.start(2);
+  if (GRAFANA) say(`The graphs are at ${GRAFANA}`);
   say("k6 plays the passengers, for about four minutes");
   const result = await k6();
   say("Comparing every ticket with its seat");
@@ -152,6 +159,11 @@ try {
   console.log(`\n${text}`);
   code = checked.problems.length === 0 && result.code === 0 ? 0 : 1;
   if (code !== 0) console.error(await stack.logs());
+  if (GRAFANA) {
+    const keyboard = createInterface({ input: process.stdin, output: process.stdout });
+    await keyboard.question(`Look at ${GRAFANA} as long as you want, and then press Enter to remove everything. `);
+    keyboard.close();
+  }
 } catch (error) {
   console.error(error.stderr || error.message);
   console.error(await stack.logs());

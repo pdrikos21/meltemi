@@ -25,7 +25,8 @@ export function show(program, args, options = {}) {
  * @param env more settings for docker-compose.yml
  */
 export function stackOf(project, port, env = {}) {
-  const settings = { ...process.env, MELTEMI_PORT: String(port), MELTEMI_DEMO: "true", ...env };
+  // The passengers of a test all come from one address, and they are more than a real address may register
+  const settings = { ...process.env, MELTEMI_PORT: String(port), MELTEMI_DEMO: "true", MELTEMI_REGISTRATIONS: "100000", ...env };
   const docker = async (...args) =>
     (await run("docker", args, { cwd: root, env: settings, maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
   // Only the first file, so the services open no port that the normal project already uses

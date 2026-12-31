@@ -7,7 +7,9 @@ import { type Airport, type Direction, type FlightStatus, fetchBoard, STAGES, ty
 import { AirportOptions } from "../../components/AirportOptions";
 import { Button } from "../../components/Button";
 import { Problem } from "../../components/Problem";
-import { localTime, timeOf } from "../../format";
+import { SearchField } from "../../components/SearchField";
+import { matches, useAirportNames } from "../../flightSearch";
+import { formatNumber, localTime, timeOf } from "../../format";
 import { t, type Words, words } from "../../language";
 import { STAGE_WORDS } from "../../stages";
 import { useRefresh, useWorldTime } from "../../world";
@@ -90,6 +92,8 @@ export function Board({ airports }: { airports: Airport[] }) {
   const [code, setCode] = useState(HUB);
   const [direction, setDirection] = useState<Direction>("departures");
   const [rows, setRows] = useState(ROWS);
+  const [question, setQuestion] = useState("");
+  const namesOf = useAirportNames();
   const board = useQuery({
     queryKey: ["board", direction, code],
     queryFn: ({ signal }) => fetchBoard(code, direction, signal),
@@ -97,6 +101,16 @@ export function Board({ airports }: { airports: Airport[] }) {
   });
   const airport = airports.find((one) => one.code === code);
   const leaving = direction === "departures";
+  // Everybody on this board is at the same airport, so only the other city says something about a flight
+  const found = board.data?.filter((flight) =>
+    matches(question, [flight.code, namesOf(leaving ? flight.destination : flight.origin)]),
+  );
+  const searching = question.trim() !== "";
+
+  function search(next: string) {
+    setQuestion(next);
+    setRows(ROWS);
+  }
 
   return (
     <section aria-labelledby="board" className="rounded-2xl bg-deep p-3 text-white shadow-xl shadow-deep/30 sm:p-6">
@@ -142,7 +156,21 @@ export function Board({ airports }: { airports: Airport[] }) {
         </div>
       </div>
 
-      <div className="mt-5 font-semibold [--flap:clamp(0.5rem,2.75vw,1.1rem)] text-(length:--flap) lg:[--flap:1rem] xl:[--flap:1.12rem]">
+      <div className="mt-4 max-w-md px-2">
+        <SearchField
+          dark
+          label={t("City, airport or flight")}
+          value={question}
+          onChange={search}
+          result={
+            searching && found && board.data
+              ? t("{{found}} of {{all}} flights", { found: formatNumber(found.length), all: formatNumber(board.data.length) })
+              : undefined
+          }
+        />
+      </div>
+
+      <div className="mt-3 font-semibold [--flap:clamp(0.5rem,2.75vw,1.1rem)] text-(length:--flap) lg:[--flap:1rem] xl:[--flap:1.12rem]">
         <div aria-hidden="true" className={`${LINE[direction]} px-2 pb-2 max-lg:hidden`}>
           <span className={`${HEAD} w-[calc(var(--flap)*5+4px)]`}>{t("Time")}</span>
           <span className={`${HEAD} w-[calc(var(--flap)*16+15px)]`}>{leaving ? t("To") : t("From")}</span>
@@ -151,10 +179,10 @@ export function Board({ airports }: { airports: Airport[] }) {
           <span className={`${HEAD} w-[calc(var(--flap)*5+4px)]`}>{t("New time")}</span>
           <span className={`${HEAD} w-[calc(var(--flap)*16+15px)]`}>{t("Status")}</span>
         </div>
-        {board.data ? (
+        {found ? (
           // Another airport or direction is another board, so all of its letters turn
           <ul key={`${direction}${code}`} className="divide-y divide-white/10">
-            {board.data.slice(0, rows).map((flight) => (
+            {found.slice(0, rows).map((flight) => (
               <Line key={flight.code} flight={flight} direction={direction} />
             ))}
           </ul>
@@ -171,7 +199,10 @@ export function Board({ airports }: { airports: Airport[] }) {
         )}
       </div>
       {board.data?.length === 0 && <p className="px-2 py-4">{t("No flights in the next twelve hours.")}</p>}
-      {board.data && board.data.length > rows && (
+      {searching && found?.length === 0 && board.data && board.data.length > 0 && (
+        <p className="px-2 py-4">{t("No flight of the next twelve hours matches. Try the other direction or another airport.")}</p>
+      )}
+      {found && found.length > rows && (
         <div className="mt-4 flex justify-center">
           <Button secondary onClick={() => setRows(rows + ROWS)}>
             {t("Show more flights")}

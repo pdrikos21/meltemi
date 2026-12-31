@@ -5,6 +5,7 @@ import java.time.Instant;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -42,7 +43,8 @@ class InventoryController {
         this.world = world;
     }
 
-    record HoldBody(@NotNull String seat) {
+    /** The limit matters, because the request is written down before anybody looks for the seat. */
+    record HoldBody(@NotNull @Size(max = 4) String seat) {
     }
 
     @GetMapping("/flights/{code}/seats")

@@ -38,7 +38,7 @@ const compose = (...args) => docker("compose", "-p", PROJECT, "-f", "docker-comp
 async function docker(...args) {
   const { stdout } = await run("docker", args, {
     cwd: root,
-    env: { ...process.env, MELTEMI_PORT: String(PORT), MELTEMI_DEMO: "true" },
+    env: { ...process.env, MELTEMI_PORT: String(PORT), MELTEMI_DEMO: "true", MELTEMI_REGISTRATIONS: "100000" },
     maxBuffer: 64 * 1024 * 1024,
   });
   return stdout.trim();

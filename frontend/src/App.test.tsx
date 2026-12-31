@@ -396,9 +396,31 @@ test("an administrator changes a price, and sees which flights are fixed", async
   expect(requests.find((request) => request.route.startsWith("PATCH"))?.body).toEqual({ priceCents: 7950 });
 });
 
+test("an administrator finds a flight of any day by its city", async () => {
+  signInAdmin();
+  answers["GET /admin/flights"] = { status: 200, body: [flight, sold] };
+  const user = open("/admin/flights");
+
+  const search = await screen.findByRole("searchbox", { name: "City, airport or flight" });
+  await user.type(search, "lhr");
+  expect(await screen.findByRole("heading", { name: "Athens to London" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Athens to Thessaloniki" })).toBeNull();
+  expect(screen.getByText("1 of 2 flights")).toBeTruthy();
+  await user.type(search, " tokyo");
+  expect(screen.getByText("No flight of the timetable matches.")).toBeTruthy();
+});
+
 test("an administrator starts with the numbers of the coming flights", async () => {
   signInAdmin();
   answers["GET /admin/flights"] = { status: 200, body: [flight, sold] };
+  answers["GET /admin/reports"] = {
+    status: 200,
+    body: {
+      sold: { count: 5, cents: 45_000 },
+      refunded: { count: 2, cents: 14_700 },
+      upcoming: { flights: 2, seats: 440, booked: 11, held: 1 },
+    },
+  };
   open("/");
 
   expect(await screen.findByRole("heading", { name: "Welcome, Meltemi" })).toBeTruthy();
@@ -406,6 +428,10 @@ test("an administrator starts with the numbers of the coming flights", async () 
   expect(await screen.findByText("\u20ac156.00")).toBeTruthy();
   expect(await screen.findByText("Athens to London")).toBeTruthy();
   expect(screen.getByText("2 sold, 217 free")).toBeTruthy();
+  // Five tickets were sold, and two of them came back
+  expect(await screen.findByText("\u20ac303.00")).toBeTruthy();
+  expect(screen.getByText("Tickets: 3")).toBeTruthy();
+  expect(screen.getByText("2.5%")).toBeTruthy();
 });
 
 test("explains why a flight could not be archived", async () => {
@@ -1209,6 +1235,16 @@ test("a visitor without an account sees the live flights and the board", async (
   expect(
     await screen.findByRole("link", { name: "10:00, Thessaloniki, AT27081310, Gate B1, Delayed, New time 10:45" }),
   ).toBeTruthy();
+  // In Greek and without the accent, on a page in English
+  const search = screen.getByRole("searchbox", { name: "City, airport or flight" });
+  await user.type(search, "\u03b8\u03b5\u03c3\u03c3\u03b1\u03bb\u03bf\u03bd\u03b9\u03ba\u03b7");
+  expect(await screen.findByText("1 of 1 flights")).toBeTruthy();
+  await user.clear(search);
+  await user.type(search, "Rome");
+  expect(screen.queryByRole("link", { name: /AT27081310/ })).toBeNull();
+  expect(screen.getByText("0 of 1 flights")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Clear the search" }));
+  expect(screen.getByRole("link", { name: /AT27081310/ })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Arrivals" }));
   // The gate in the other city, and that it is closed, do not help who waits here
   expect(await screen.findByRole("link", { name: "10:55, Thessaloniki, TA27081309, Scheduled" })).toBeTruthy();

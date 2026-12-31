@@ -3,6 +3,7 @@ package io.github.pdrikos21.meltemi.simulation;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.github.pdrikos21.meltemi.accounts.AttemptLimiter;
 import io.github.pdrikos21.meltemi.simulation.SimulationRun.Cabin;
 import io.github.pdrikos21.meltemi.simulation.SimulationRun.Check;
 import io.github.pdrikos21.meltemi.simulation.SimulationRun.Event;
@@ -32,11 +34,17 @@ import io.github.pdrikos21.meltemi.web.ApiException;
 @RequestMapping("/api/v1/simulation")
 class SimulationController {
 
+    /** In a quarter of an hour. A simulation needs no account and keeps every processor busy for some seconds */
+    static final int STARTS_PER_ADDRESS = 20;
+
     private final SimulationService simulations;
+    private final AttemptLimiter limiter;
     private final boolean enabled;
 
-    SimulationController(SimulationService simulations, @Value("${meltemi.simulation.enabled}") boolean enabled) {
+    SimulationController(SimulationService simulations, AttemptLimiter limiter,
+            @Value("${meltemi.simulation.enabled}") boolean enabled) {
         this.simulations = simulations;
+        this.limiter = limiter;
         this.enabled = enabled;
     }
 
@@ -62,8 +70,9 @@ class SimulationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
-    SimulationView start(@Valid @RequestBody StartRequest body) {
+    SimulationView start(@Valid @RequestBody StartRequest body, HttpServletRequest request) {
         checkEnabled();
+        limiter.countFromAddress("simulation", STARTS_PER_ADDRESS, request);
         return SimulationView.of(simulations.start(body.scenario()));
     }
 

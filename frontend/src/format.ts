@@ -9,6 +9,7 @@ function formatsOf(locale: string, moneyLocale = locale) {
     price: new Intl.NumberFormat(moneyLocale, money),
     shortPrice: new Intl.NumberFormat(moneyLocale, { ...money, trailingZeroDisplay: "stripIfInteger" }),
     number: new Intl.NumberFormat(locale),
+    percent: new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }),
     list: new Intl.ListFormat(locale),
     day: day({ weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     weekday: day({ weekday: "short" }),
@@ -34,6 +35,7 @@ const formats = () => FORMATS[language()];
 
 export const formatPrice = (cents: number) => formats().price.format(cents / 100);
 export const formatNumber = (number: number) => formats().number.format(number);
+export const formatPercent = (part: number) => formats().percent.format(part);
 /** 5A, 5B and 5C */
 export const formatList = (items: string[]) => formats().list.format(items);
 

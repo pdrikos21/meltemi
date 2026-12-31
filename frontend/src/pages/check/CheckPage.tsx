@@ -3,10 +3,11 @@ import { CircleCheck, CircleX, Clock, type LucideIcon, PlaneTakeoff } from "luci
 import { useParams } from "react-router";
 import { useAccount } from "../../account";
 import { useCity } from "../../airports";
-import { type CheckResult, checkTicket } from "../../api";
+import { ApiFailure, type CheckResult, checkTicket } from "../../api";
 import { ButtonLink } from "../../components/Button";
 import { Page } from "../../components/Page";
 import { Problem } from "../../components/Problem";
+import { DEMO } from "../../demoMode";
 import { dayOf, formatDay, timeOf } from "../../format";
 import { t, type Words } from "../../language";
 
@@ -60,7 +61,14 @@ export function CheckPage() {
     return (
       <Page title={t("Ticket check")}>
         {check.isError ? (
-          <Problem error={check.error} retry={() => check.refetch()} busy={check.isFetching} />
+          <>
+            {DEMO && check.error instanceof ApiFailure && check.error.status === 404 && (
+              <p className="mb-3">
+                {t("The demo keeps a ticket only in the browser that bought it, so another device does not know it.")}
+              </p>
+            )}
+            <Problem error={check.error} retry={() => check.refetch()} busy={check.isFetching} />
+          </>
         ) : (
           <p>{t("Checking the ticket...")}</p>
         )}

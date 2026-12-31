@@ -409,6 +409,12 @@ export default {
   "Seats held now": "Κρατημένες τώρα",
   "Value of sold seats": "Αξία πωλήσεων",
   "Next departures": "Επόμενες αναχωρήσεις",
+  "Sales and refunds since the first day": "Πωλήσεις και επιστροφές από την πρώτη μέρα",
+  Sales: "Πωλήσεις",
+  Refunds: "Επιστροφές",
+  "What remains": "Υπόλοιπο",
+  Occupancy: "Πληρότητα",
+  "Tickets: {{number}}": "Εισιτήρια: {{number}}",
   "There are no upcoming flights.": "Δεν υπάρχουν επόμενες πτήσεις.",
   "{{sold}} sold, {{free}} free": "{{sold}} πουλημένες, {{free}} ελεύθερες",
   "Every flight that has not departed. Times are local to each airport.":
@@ -534,6 +540,54 @@ export default {
   Time: "Ώρα",
   Status: "Κατάσταση",
   "No flights in the next twelve hours.": "Καμία πτήση στις επόμενες δώδεκα ώρες.",
+  "Demo, it runs in your browser.": "Demo, τρέχει στον browser σας.",
+  "No real flights and no real money.": "Χωρίς αληθινές πτήσεις και χωρίς αληθινά χρήματα.",
+  "What is real here?": "Τι είναι αληθινό εδώ;",
+  "The code on GitHub": "Ο κώδικας στο GitHub",
+  "Start again": "Από την αρχή",
+  "Look around without an account": "Δείτε το χωρίς λογαριασμό",
+  "Enter as a passenger": "Είσοδος ως επιβάτης",
+  "Enter as an administrator": "Είσοδος ως διαχειριστής",
+  "Both have the password {{password}}. If you create an account, invent the name, the passport and the password.":
+    "Και οι δύο έχουν τον κωδικό {{password}}. Αν φτιάξετε λογαριασμό, βάλτε φανταστικό όνομα, διαβατήριο και κωδικό.",
+  "About this demo": "Σχετικά με το demo",
+  "Meltemi is a complete booking system. This page shows it without its servers.":
+    "Το Meltemi είναι ένα ολόκληρο σύστημα κρατήσεων. Αυτή η σελίδα το δείχνει χωρίς τους server του.",
+  "The same as in the real Meltemi": "Ίδια με το αληθινό Meltemi",
+  "Every screen: search, 3D cabin, payment, boarding pass, map, globe, gate and control room.":
+    "Όλες οι οθόνες: αναζήτηση, τρισδιάστατη καμπίνα, πληρωμή, κάρτα επιβίβασης, χάρτης, υδρόγειος, πύλη και κέντρο ελέγχου.",
+  "The rules: one passenger for each seat, ten minutes for a hold, all the tickets of a trip or none.":
+    "Οι κανόνες: ένας επιβάτης για κάθε θέση, δέκα λεπτά για κάθε δέσμευση, όλα τα εισιτήρια ενός ταξιδιού ή κανένα.",
+  "The timetable, the prices, the delays and the gates.": "Το πρόγραμμα, οι τιμές, οι καθυστερήσεις και οι πύλες.",
+  "Different in the demo": "Διαφορετικά στο demo",
+  "The Java API, MongoDB, RabbitMQ and Redis do not run here. A small copy of the rules in TypeScript answers instead.":
+    "Το API σε Java, η MongoDB, το RabbitMQ και το Redis δεν τρέχουν εδώ. Απαντά ένα μικρό αντίγραφο των κανόνων σε TypeScript.",
+  "What you do stays in this browser. Another computer sees other seats, and the QR code of a ticket works only here.":
+    "Ό,τι κάνετε μένει σε αυτόν τον browser. Άλλος υπολογιστής βλέπει άλλες θέσεις, και το QR ενός εισιτηρίου λειτουργεί μόνο εδώ.",
+  "The other passengers are invented. They take a seat from time to time, so you can see the cabin change.":
+    "Οι άλλοι επιβάτες είναι φανταστικοί. Παίρνουν κάπου κάπου μια θέση, για να βλέπετε την καμπίνα να αλλάζει.",
+  "The simulation plays its scenarios with the same rules, but it measures no speed.":
+    "Η προσομοίωση παίζει τα σενάριά της με τους ίδιους κανόνες, αλλά δεν μετρά ταχύτητα.",
+  "Try to take the same seat twice": "Δοκιμάστε να πάρετε την ίδια θέση δύο φορές",
+  "Open Meltemi in a second tab, sign out there and create another account. Choose the same flight in both tabs and press the same seat. Only one of them gets it, and the other tab sees it at once.":
+    "Ανοίξτε το Meltemi σε δεύτερη καρτέλα, αποσυνδεθείτε εκεί και φτιάξτε άλλον λογαριασμό. Διαλέξτε την ίδια πτήση και στις δύο και πατήστε την ίδια θέση. Μόνο μία την παίρνει, και η άλλη το βλέπει αμέσως.",
+  "The real one": "Το αληθινό",
+  "It starts with one command in Docker, with two instances of the API behind Nginx.":
+    "Ξεκινά με μία εντολή στο Docker, με δύο αντίγραφα του API πίσω από το Nginx.",
+  "What was tested, and the results": "Τι δοκιμάστηκε και τα αποτελέσματα",
+  "What happens when two people want the last seat": "Τι γίνεται όταν δύο θέλουν την τελευταία θέση",
+  "The demo keeps a ticket only in the browser that bought it, so another device does not know it.":
+    "Το demo κρατά ένα εισιτήριο μόνο στον browser που το αγόρασε, άρα μια άλλη συσκευή δεν το γνωρίζει.",
+  "Counted again after the end, from all the seats, tickets and payments.":
+    "Μετρήθηκαν ξανά μετά το τέλος, από όλες τις θέσεις, τα εισιτήρια και τις πληρωμές.",
+  "In this demo the travellers run inside of your browser, with the same rules but without a database. In the real Meltemi they press on MongoDB at the same moment.":
+    "Σε αυτό το demo οι ταξιδιώτες τρέχουν μέσα στον browser σας, με τους ίδιους κανόνες αλλά χωρίς βάση δεδομένων. Στο αληθινό Meltemi πιέζουν τη MongoDB την ίδια στιγμή.",
+  "City, airport or flight": "Πόλη, αεροδρόμιο ή πτήση",
+  "No flight of the timetable matches.": "Καμία πτήση του προγράμματος δεν ταιριάζει.",
+  "Clear the search": "Καθαρισμός αναζήτησης",
+  "{{found}} of {{all}} flights": "{{found}} από {{all}} πτήσεις",
+  "No flight of the next twelve hours matches. Try the other direction or another airport.":
+    "Καμία πτήση των επόμενων δώδεκα ωρών δεν ταιριάζει. Δοκιμάστε την άλλη κατεύθυνση ή άλλο αεροδρόμιο.",
   "Show more flights": "Περισσότερες πτήσεις",
   "The gate is announced two hours before the departure.": "Η πύλη ανακοινώνεται δύο ώρες πριν από την αναχώρηση.",
   "All live flights": "Όλες οι πτήσεις τώρα",

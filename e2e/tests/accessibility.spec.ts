@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { signInAdmin } from "./admin";
-import { cancel, day, freeSeat, hold, newBrowser, newPassenger, openPayment, openSeats, pay } from "./people";
+import { cancel, day, freeSeat, hold, newBrowser, newPassenger, openPayment, openSeats, pay, refusalsOf } from "./people";
 
 /** Looks for the mistakes that a program can find: names, contrast, keyboard. The rest needs a person. */
 async function expectNoMistakes(page: Page) {
@@ -18,15 +18,18 @@ async function expectNoMistakes(page: Page) {
 
 test("the screens of a visitor", async ({ page }) => {
   test.slow();
+  const refusals = refusalsOf(page);
   for (const path of ["/", "/login", "/register", "/live", "/simulation", "/status", "/credits"]) {
     await page.goto(path);
     await expectNoMistakes(page);
   }
+  expect(refusals).toEqual([]);
 });
 
 test("the screens of a passenger", async ({ browser }) => {
   test.slow();
   const { page, passport } = await newPassenger(browser, "Anna Georgiou");
+  const refusals = refusalsOf(page);
   await expectNoMistakes(page);
   await page.goto("/map");
   await expectNoMistakes(page);
@@ -40,14 +43,17 @@ test("the screens of a passenger", async ({ browser }) => {
   await page.goto("/bookings");
   await expectNoMistakes(page);
   await cancel(page, code);
+  expect(refusals).toEqual([]);
 });
 
 test("the screens of an administrator", async ({ browser }) => {
   test.slow();
   const page = await newBrowser(browser);
+  const refusals = refusalsOf(page);
   await signInAdmin(page);
   for (const path of ["/", "/admin/flights", "/admin/control", "/admin/flights/new", "/admin/users/new"]) {
     await page.goto(path);
     await expectNoMistakes(page);
   }
+  expect(refusals).toEqual([]);
 });

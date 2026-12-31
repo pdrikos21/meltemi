@@ -3,15 +3,20 @@ import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
 import { useAirports } from "../../airports";
 import { type Flight, fetchTimetable } from "../../api";
-import { ButtonLink } from "../../components/Button";
+import { Button, ButtonLink } from "../../components/Button";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
-import { dayOf, formatDay } from "../../format";
+import { SearchField } from "../../components/SearchField";
+import { matches, useAirportNames } from "../../flightSearch";
+import { dayOf, formatDay, formatNumber } from "../../format";
 import { t } from "../../language";
 import { FlightRow } from "./FlightRow";
 
 const SELECT =
   "mt-1.5 block h-12 w-full rounded-xl border border-field bg-white px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-aegean";
+
+/** A search can find the whole network, and nobody reads two thousand flights */
+const ROWS = 40;
 
 const routeOf = (flight: Flight) => `${flight.origin}-${flight.destination}`;
 
@@ -20,6 +25,9 @@ export function Timetable() {
   const airports = useAirports();
   const [route, setRoute] = useState("");
   const [day, setDay] = useState("");
+  const [question, setQuestion] = useState("");
+  const [rows, setRows] = useState(ROWS);
+  const namesOf = useAirportNames();
   useTitle(t("Timetable"));
 
   const cities = new Map(airports.data?.map((airport) => [airport.code, airport.city]));
@@ -34,10 +42,16 @@ export function Timetable() {
   // The chosen route can disappear, when its last flight is archived
   const chosen = routes.includes(route) ? route : "";
   const onRoute = flights.filter((flight) => !chosen || routeOf(flight) === chosen);
-  const allDays = [...new Set(onRoute.map((flight) => dayOf(flight.departure)))].sort();
-  // One route fits on the page with all of its days. The whole network fits only day by day
-  const days = chosen ? allDays : [allDays.includes(day) ? day : allDays[0]].filter((one) => one !== undefined);
-  const shown = onRoute.filter((flight) => days.includes(dayOf(flight.departure)));
+  const searching = question.trim() !== "";
+  const found = searching
+    ? onRoute.filter((flight) => matches(question, [flight.code, namesOf(flight.origin), namesOf(flight.destination)]))
+    : onRoute;
+  const listed = searching ? found.slice(0, rows) : found;
+  const allDays = [...new Set(listed.map((flight) => dayOf(flight.departure)))].sort();
+  // One route and a search fit on the page with all of their days. The whole network fits only day by day
+  const everyDay = chosen !== "" || searching;
+  const days = everyDay ? allDays : [allDays.includes(day) ? day : allDays[0]].filter((one) => one !== undefined);
+  const shown = listed.filter((flight) => days.includes(dayOf(flight.departure)));
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-16 sm:px-6">
@@ -51,8 +65,25 @@ export function Timetable() {
           {t("New flight")}
         </ButtonLink>
       </div>
+      {flights.length > 1 && (
+        <div className="mt-6 max-w-3xl">
+          <SearchField
+            label={t("City, airport or flight")}
+            value={question}
+            onChange={(next) => {
+              setQuestion(next);
+              setRows(ROWS);
+            }}
+            result={
+              searching
+                ? t("{{found}} of {{all}} flights", { found: formatNumber(found.length), all: formatNumber(onRoute.length) })
+                : undefined
+            }
+          />
+        </div>
+      )}
       {routes.length > 1 && (
-        <div className="mt-6 grid max-w-3xl gap-5 sm:grid-cols-2">
+        <div className="mt-2 grid max-w-3xl gap-5 sm:grid-cols-2">
           <label className="block font-medium">
             {t("Route")}
             <select value={chosen} onChange={(event) => setRoute(event.target.value)} className={SELECT}>
@@ -64,7 +95,7 @@ export function Timetable() {
               ))}
             </select>
           </label>
-          {!chosen && allDays.length > 1 && (
+          {!everyDay && allDays.length > 1 && (
             <label className="block font-medium">
               {t("Day")}
               <select value={days[0]} onChange={(event) => setDay(event.target.value)} className={SELECT}>
@@ -87,6 +118,10 @@ export function Timetable() {
       )}
       {timetable.isSuccess && flights.length === 0 && <p className="mt-6">{t("There are no upcoming flights.")}</p>}
 
+      {searching && timetable.isSuccess && found.length === 0 && (
+        <p className="mt-6">{t("No flight of the timetable matches.")}</p>
+      )}
+
       {days.map((day) => (
         <section key={day} className="mt-10">
           <h2 className="text-2xl font-bold tracking-tight">{formatDay(day)}</h2>
@@ -103,6 +138,13 @@ export function Timetable() {
           </ul>
         </section>
       ))}
+      {searching && found.length > rows && (
+        <div className="mt-8 flex justify-center">
+          <Button secondary onClick={() => setRows(rows + ROWS)}>
+            {t("Show more flights")}
+          </Button>
+        </div>
+      )}
     </main>
   );
 }

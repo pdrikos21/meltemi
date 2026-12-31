@@ -120,6 +120,23 @@ class DeactivationApiTests {
         }
     }
 
+    @Test
+    void anOpenScreenIsNoPlaceToTryPasswords() throws Exception {
+        TestBrowser browser = signedIn("anna", "AN1234567");
+        String wrong = "{\"currentPassword\":\"wrong-one-1\",\"newPassword\":\"stolen-account-1\"}";
+        for (int i = 0; i < AttemptLimiter.MAX_ATTEMPTS; i++) {
+            // Both ask for the same password, so they count together
+            HttpResponse<String> answer = i % 2 == 0 ? browser.post("/auth/change-password", wrong)
+                    : browser.post("/accounts/me/deactivate", "{\"password\":\"wrong-one-1\"}");
+            assertThat(answer.statusCode()).isEqualTo(400);
+        }
+
+        assertThat(browser.post("/accounts/me/deactivate", "{\"password\":\"password1\"}").statusCode())
+                .isEqualTo(429);
+        // A sign-in counts apart, so the owner is not locked out
+        assertThat(login(new TestBrowser(port), "anna", "password1").statusCode()).isEqualTo(200);
+    }
+
     private TestBrowser signedIn(String username, String passport) throws Exception {
         TestBrowser browser = new TestBrowser(port);
         HttpResponse<String> registered = browser.post("/auth/register", """

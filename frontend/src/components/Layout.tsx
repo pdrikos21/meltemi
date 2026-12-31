@@ -2,6 +2,7 @@ import { Suspense, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigationType } from "react-router";
 import { SignOutContext, useAccount, useSignOutToStart } from "../account";
 import type { Account } from "../api";
+import { DEMO, DemoStrip } from "../demoMode";
 import { t, type Words, words } from "../language";
 import { HeldSeats } from "../pages/bookings/HeldSeats";
 import { AccountMenu } from "./AccountMenu";
@@ -70,6 +71,9 @@ export function Layout() {
   return (
     <SignOutContext value={signOut}>
       <div className="flex min-h-dvh flex-col">
+        <Suspense>
+          <DemoStrip />
+        </Suspense>
         <header className="relative z-20 bg-white print:hidden">
           <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
             <Link
@@ -138,7 +142,7 @@ export function Layout() {
             {t("Simulation")}
           </Link>
           <Link to="/status" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            {t("System status")}
+            {DEMO ? t("About this demo") : t("System status")}
           </Link>
           <Link to="/credits" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t("Photo credits")}

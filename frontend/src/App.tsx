@@ -4,6 +4,7 @@ import { ButtonLink } from "./components/Button";
 import { Guard } from "./components/Guard";
 import { Layout } from "./components/Layout";
 import { Page } from "./components/Page";
+import { AboutDemo, DEMO } from "./demoMode";
 import { t, useLanguage } from "./language";
 import { AccountPage } from "./pages/AccountPage";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
@@ -81,7 +82,7 @@ export default function App() {
         {/* Whoever scans a ticket usually has no account */}
         <Route path="check/:token" element={<CheckPage />} />
         {/* Works without an account, and also when the rest does not */}
-        <Route path="status" element={<Status />} />
+        <Route path="status" element={DEMO ? <AboutDemo /> : <Status />} />
         <Route path="credits" element={<Credits />} />
         <Route
           path="*"

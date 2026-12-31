@@ -1,3 +1,5 @@
+import { network } from "./network";
+
 /** Calls to the API. Cookies travel by themselves; this file adds the CSRF token and reads the errors. */
 
 export type Account = {
@@ -40,7 +42,7 @@ export const answerWasLost = (error: unknown) =>
 
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(`/api/v1${path}`, init);
+    return await network.request(path, init);
   } catch (error) {
     // A cancelled request is not a failure of the API
     if (init.signal?.aborted) throw error;
@@ -147,6 +149,14 @@ export type Flight = {
 export type SearchResult = Omit<Flight, "heldSeats" | "bookedSeats" | "soldCents"> & { lowestPriceCents: number };
 /** @property back the day of the return flight, or empty. The API does not need it, because a return is its own search */
 export type FlightSearch = { from: string; to: string; date: string; back: string };
+
+/** @property sold every ticket since the first day, also the ones that were refunded later */
+export type Report = {
+  sold: { count: number; cents: number };
+  refunded: { count: number; cents: number };
+  upcoming: { flights: number; seats: number; booked: number; held: number };
+};
+export const fetchReport = (signal?: AbortSignal) => get<Report>("/admin/reports", signal);
 
 export type NewFlight = Pick<Flight, "origin" | "destination" | "departure" | "durationMinutes" | "priceCents">;
 

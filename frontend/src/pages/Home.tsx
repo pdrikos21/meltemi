@@ -3,6 +3,7 @@ import type { Account } from "../api";
 import { ButtonLink } from "../components/Button";
 import { Hero } from "../components/Hero";
 import { Page, useTitle } from "../components/Page";
+import { DEMO } from "../demoMode";
 import { t } from "../language";
 import { Explore } from "./Explore";
 import { EarthNow } from "./globe/EarthNow";
@@ -23,10 +24,15 @@ function Welcome() {
           {t("Pick your exact seat and it is yours. Meltemi never sells the same one twice.")}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink to="/register">{t("Create account")}</ButtonLink>
-          <ButtonLink to="/login" secondary>
-            {t("I have an account")}
+          {DEMO && <ButtonLink to="/login">{t("Look around without an account")}</ButtonLink>}
+          <ButtonLink to="/register" secondary={DEMO}>
+            {t("Create account")}
           </ButtonLink>
+          {!DEMO && (
+            <ButtonLink to="/login" secondary>
+              {t("I have an account")}
+            </ButtonLink>
+          )}
         </div>
       </Hero>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">

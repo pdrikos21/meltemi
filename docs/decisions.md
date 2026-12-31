@@ -2,6 +2,31 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Limits count per address, and a success takes its attempt back
+
+A limit for each account alone stops somebody who tries many passwords on one account, but not somebody who tries one password on
+many accounts. So every sign-in also counts for its address. A success takes its own attempt back, otherwise an office behind one
+address would lock itself out by working. New accounts and simulations have limits per address too, because they cost
+nothing and need no password.
+
+## An API outside of Docker listens only on its own computer
+
+The limits believe the address in `X-Forwarded-For` when the request comes from a private network, because that is where Nginx is.
+An API that everybody in the same network could reach directly would believe an invented address too. In Docker the API has no port
+of its own, so there it may listen on every interface.
+
+## The graphs show how busy it is, and never what was sold
+
+Every instance counts in its own memory and starts again from zero, so Grafana can say "about 40 tickets a second" and not "3,281 tickets".
+The exact number is in the database. A confirmation that is repeated with the same key counts once, and the passengers of a simulation do not count.
+Prometheus gets how many answers were faster than certain limits. These can be added up for two instances, but two medians cannot.
+
+## Nobody outside can read the measurements
+
+The API gives them without a password at `/actuator/prometheus`, and they contain no names and no codes of tickets. Nginx forwards only `/api`,
+so the address exists only inside of Docker, where Prometheus is. Grafana and Prometheus open their ports only for the own computer.
+They start only when somebody asks for them, because Meltemi does not need them.
+
 ## Speed is reported, correctness is required
 
 The load test writes how fast the answers came, but no number of milliseconds makes it fail: that depends on the computer.
@@ -379,3 +404,12 @@ Every new admin endpoint is therefore closed to that account by default, without
 
 MongoDB changes one document atomically, so a single update can check and change both the price and the seats.
 The cost: all bookings of one flight write to the same document, so simultaneous transactions can conflict and need a retry.
+
+## The demo is a part of the web app and not a second one
+
+GitHub Pages is free and always awake, but it cannot run Java or a database. Free servers for them fall asleep, and the
+first visitor would wait for a minute. So the demo answers inside of the page, behind the same two functions that usually
+talk to the API. Every screen is the real one, and a new screen appears in the demo without extra work.
+The cost: the most important rules exist twice, in Java and in TypeScript. Tests compare the parts that are lists and
+formulas, and the browser tests of the demo cover the rest. The demo never proves that the real sales are safe. Only the
+tests with MongoDB and many passengers do that, and the page says so.

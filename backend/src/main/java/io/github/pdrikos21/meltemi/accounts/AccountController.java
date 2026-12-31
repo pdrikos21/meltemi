@@ -29,7 +29,10 @@ class AccountController {
     @PostMapping("/me/deactivate")
     ReactivationCode deactivate(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody DeactivateRequest body,
             HttpServletRequest request) {
+        // The same count as for a change of the password, because both ask for the current one
+        AttemptLimiter.Attempt attempt = limiter.count("password", user.id(), request);
         String code = deactivation.deactivate(user.id(), body.password());
+        limiter.succeeded(attempt);
         sessions.endAll(user.id(), request);
         return new ReactivationCode(code);
     }
@@ -37,8 +40,8 @@ class AccountController {
     @PostMapping("/reactivate")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reactivate(@Valid @RequestBody ReactivateRequest body, HttpServletRequest request) {
-        String attempts = limiter.count("reactivate", body.passport(), request);
+        AttemptLimiter.Attempt attempt = limiter.count("reactivate", body.passport(), request);
         deactivation.reactivate(body.passport(), body.code());
-        limiter.clear(attempts);
+        limiter.succeeded(attempt);
     }
 }

@@ -14,6 +14,11 @@ test("an administrator delays a flight, and a visitor without an account sees it
   const visitor = await newBrowser(browser);
   await visitor.goto(`/flights/${code}`);
   await expect(visitor.getByText(/45 min/).first()).toBeVisible();
+
+  // Zakynthos in Greek and without its accent, although the page is in English
+  await visitor.goto("/live");
+  await visitor.getByRole("searchbox", { name: "City, airport or flight" }).fill("\u03b6\u03b1\u03ba\u03c5\u03bd\u03b8\u03bf\u03c2");
+  await expect(visitor.getByRole("link", { name: new RegExp(`Zakynthos, ${code}`) })).toBeVisible();
 });
 
 test("the screens and the API of an administrator are closed to a passenger", async ({ browser }) => {

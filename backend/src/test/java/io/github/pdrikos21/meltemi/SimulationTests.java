@@ -88,6 +88,22 @@ class SimulationTests {
     }
 
     /** Starts a scenario, tries to start another one in the meantime, and waits for the end. */
+    @Test
+    void oneAddressStartsOnlySoManySimulations() throws Exception {
+        TestBrowser eager = new TestBrowser(port);
+        String start = "{\"scenario\":\"ONE_SEAT\"}";
+        // SimulationController.STARTS_PER_ADDRESS. The first one runs, and the next ones hear that it does
+        for (int i = 0; i < 20; i++) {
+            assertThat(eager.postFrom("203.0.113.40", "/simulation", start).statusCode()).isIn(202, 409);
+        }
+
+        assertThat(eager.postFrom("203.0.113.40", "/simulation", start).statusCode()).isEqualTo(429);
+        assertThat(eager.postFrom("203.0.113.41", "/simulation", start).statusCode()).isIn(202, 409);
+        // The next test needs a simulation that has ended
+        await().atMost(Duration.ofSeconds(90)).untilAsserted(() -> assertThat(visitor.get("/simulation").body())
+                .containsAnyOf("\"DONE\"", "\"FAILED\""));
+    }
+
     private String run(String scenario) throws Exception {
         Set<String> collections = mongo.getCollectionNames();
         assertThat(visitor.post("/simulation", "{\"scenario\":\"" + scenario + "\"}").statusCode()).isEqualTo(202);

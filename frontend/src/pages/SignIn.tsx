@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import { Field } from "../components/Field";
 import { FormMessage } from "../components/FormMessage";
 import { FormPage } from "../components/FormPage";
 import { Notice } from "../components/Notice";
+import { DemoEntrance } from "../demoMode";
 import { showFailure } from "../formErrors";
 import { t, words } from "../language";
 
@@ -37,6 +39,9 @@ export function SignIn() {
   return (
     <FormPage title={t("Sign in")}>
       <Notice />
+      <Suspense>
+        <DemoEntrance />
+      </Suspense>
       <form onSubmit={submit} noValidate className="grid gap-5">
         <Field
           label={t("Email or username")}

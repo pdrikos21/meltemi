@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -35,6 +38,11 @@ class LiveSeats extends TextWebSocketHandler {
 
     private final Map<String, Viewer> viewers = new ConcurrentHashMap<>();
     private final Set<String> changedFlights = ConcurrentHashMap.newKeySet();
+
+    LiveSeats(MeterRegistry registry) {
+        Gauge.builder("meltemi.viewers", viewers, Map::size)
+                .description("People who look at a cabin through this instance").register(registry);
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {

@@ -18,7 +18,7 @@ export const AREAS: { area: Area; text: Words }[] = [
 /** The API writes the cities in English, and a city that nobody has translated stays so. */
 const inOurLanguage = (airports: Airport[]) =>
   airports
-    .map((airport) => ({ ...airport, city: t(airport.city as Words) }))
+    .map((airport) => ({ ...airport, english: airport.city, city: t(airport.city as Words) }))
     .toSorted((a, b) => a.city.localeCompare(b.city, language()));
 
 export function useAirports() {

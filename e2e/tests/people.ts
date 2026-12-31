@@ -81,3 +81,12 @@ export async function cancel(page: Page, code: string) {
   await page.getByRole("button", { name: "Yes, cancel it" }).click();
   await expect(page.getByText(`Your booking ${code} was cancelled.`)).toBeVisible();
 }
+
+/** Listens to what the browser refuses because of security-headers.conf. One wrong rule, and a part of a page is missing. */
+export function refusalsOf(page: Page): string[] {
+  const refusals: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) refusals.push(message.text().slice(0, 300));
+  });
+  return refusals;
+}

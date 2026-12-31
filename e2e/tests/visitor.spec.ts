@@ -7,6 +7,16 @@ test("a visitor starts a simulation and sees that Meltemi keeps its promises", a
   await expect(page.getByText("220 of 220 seats")).toBeVisible();
 });
 
+test("every page tells the browser to trust nothing from other addresses", async ({ page, request }) => {
+  await page.goto("/");
+  const script = await page.locator("script[src]").first().getAttribute("src");
+  for (const address of ["/", "/login", script ?? ""]) {
+    const headers = (await request.get(address)).headers();
+    expect(headers["content-security-policy"], address).toContain("default-src 'self'");
+    expect(headers["x-content-type-options"], address).toBe("nosniff");
+  }
+});
+
 test("Meltemi speaks Greek and remembers it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /ελληνικά/ }).click();

@@ -2,6 +2,8 @@
 # docker compose up --build --scale api=2    the same with two
 # docker compose up -d --wait mongo redis rabbitmq
 #                                            only what the API needs, for working on the code
+# docker compose --profile monitoring up --build
+#                                            together with Prometheus and Grafana
 name: meltemi
 
 services:
@@ -34,6 +36,8 @@ services:
       rabbitmq:
         condition: service_started
     environment:
+      # Nginx and Prometheus reach it inside the network of Docker. It has no port on the computer itself
+      SERVER_ADDRESS: 0.0.0.0
       MONGODB_URI: mongodb://mongo:27017/meltemi?replicaSet=rs0&serverSelectionTimeoutMS=3000
       REDIS_HOST: redis
       RABBITMQ_HOST: rabbitmq
@@ -42,6 +46,7 @@ services:
       MELTEMI_ADMIN_EMAIL: ${MELTEMI_ADMIN_EMAIL:-admin@meltemi.example}
       MELTEMI_ADMIN_PASSWORD: ${MELTEMI_ADMIN_PASSWORD:-}
       MELTEMI_DEMO: ${MELTEMI_DEMO:-true}
+      MELTEMI_REGISTRATIONS: ${MELTEMI_REGISTRATIONS:-40}
 
   mongo:
     image: mongo:8.0
@@ -95,6 +100,39 @@ services:
       retries: 20
       start_period: 20s
 
+  # Reads the measurements of every instance and remembers them for two days
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    profiles: [monitoring]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
+              "--storage.tsdb.retention.time=2d"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  # Draws them: http://localhost:3300
+  grafana:
+    image: grafana/grafana:13.4.1
+    profiles: [monitoring]
+    depends_on: [prometheus]
+    environment:
+      # Only this computer reaches it, and everybody there may look but not change anything. So it needs no password
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/meltemi/dashboards/meltemi.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/meltemi/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"
+
 volumes:
+  prometheus-data:
   mongo-data:
   rabbitmq-data:

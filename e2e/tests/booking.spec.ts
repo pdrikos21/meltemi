@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { newFlight } from "./admin";
-import { cancel, day, freeSeat, hold, newBrowser, newPassenger, openPayment, openSeats, pay } from "./people";
+import { cancel, day, freeSeat, hold, newBrowser, newPassenger, openPayment, openSeats, pay, refusalsOf } from "./people";
 
 test("a passenger books, gets a boarding pass and a notification, and cancels", async ({ browser }) => {
   const { page, passport } = await newPassenger(browser, "Maria Papadaki");
+  const refusals = refusalsOf(page);
   await openSeats(page, "HER", day(6));
   await hold(page, "20C");
   await hold(page, "20D");
@@ -20,6 +21,12 @@ test("a passenger books, gets a boarding pass and a notification, and cancels", 
   const code = await pay(page);
   await expect(page.getByRole("img", { name: /^QR code/ })).toBeVisible();
   await expect(page.getByText(code)).toBeVisible();
+
+  // The browser draws the boarding pass as a PDF by itself, which the rules of security-headers.conf must allow
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  expect(refusals).toEqual([]);
 
   // The news travels through the outbox and RabbitMQ
   await page.getByRole("button", { name: /^Notifications/ }).click();

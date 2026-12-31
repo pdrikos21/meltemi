@@ -3,6 +3,9 @@ package io.github.pdrikos21.meltemi;
 import static io.github.pdrikos21.meltemi.Together.allAtOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.WebSocketHandshakeException;
 import java.time.LocalDateTime;
@@ -44,7 +47,9 @@ import io.github.pdrikos21.meltemi.flights.SeatState;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "meltemi.admin.email=two-instances@meltemi.example",
         "meltemi.admin.password=temporary-1",
-        "meltemi.demo.enabled=false" })
+        "meltemi.demo.enabled=false",
+        // Tests usually run without the measurements for Prometheus
+        "spring.test.metrics.export=true" })
 class TwoInstancesTests {
 
     private static final int PASSENGERS = 100;
@@ -191,6 +196,50 @@ class TwoInstancesTests {
         // The browser of a passenger sends the cookie also for the page of somebody else
         assertThat(refusal(() -> passenger.watch(path, "https://evil.example"))).isEqualTo(403);
         assertThat(passenger.watch(path, ourSite)).isEmpty();
+    }
+
+    @Test
+    void prometheusHearsAboutEverythingOnce() throws Exception {
+        String flight = flights.insert(Flight.schedule(Airport.ATH, Airport.SKG,
+                LocalDateTime.of(2040, 10, 2, 10, 0), 55, 6_900)).code();
+        TestBrowser fast = TestBrowser.passenger(first, "fast");
+        TestBrowser slow = TestBrowser.passenger(first, "slow");
+        String before = measurements();
+
+        String holdId = value(hold(fast, flight, "7A", key()), "holdId");
+        assertThat(hold(slow, flight, "7A", key()).statusCode()).isEqualTo(409);
+        String booking = """
+                {"paymentId":"%s","tickets":[{"holdId":"%s",\
+                "passenger":{"fullName":"Fast One","passport":"AB1234567"}}]}"""
+                .formatted(value(pay(fast, holdId), "paymentId"), holdId);
+        String key = key();
+        String code = value(fast.post("/bookings", booking, key), "code");
+        // The answer got lost, and the second request sells nothing
+        assertThat(fast.post("/bookings", booking, key).statusCode()).isEqualTo(201);
+        assertThat(fast.post("/bookings/" + code + "/cancel", "", key()).statusCode()).isEqualTo(200);
+
+        String after = measurements();
+        for (String one : List.of("meltemi_holds_total{result=\"held\"}", "meltemi_holds_total{result=\"taken\"}",
+                "meltemi_tickets_total{result=\"sold\"}", "meltemi_tickets_total{result=\"cancelled\"}")) {
+            assertThat(measured(after, one) - measured(before, one)).as(one).isEqualTo(1);
+        }
+        assertThat(after).contains("meltemi_transactions_repeated_total", "meltemi_outbox_waiting", "meltemi_viewers",
+                "http_server_requests_seconds_bucket{", "uri=\"/api/v1/flights/{code}/holds\"")
+                .doesNotContain("Fast One", "AB1234567", holdId);
+    }
+
+    /** What Prometheus reads from the first instance. */
+    private String measurements() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(
+                URI.create("http://localhost:" + first + "/actuator/prometheus")).build();
+        HttpResponse<String> answer = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(answer.statusCode()).isEqualTo(200);
+        return answer.body();
+    }
+
+    private static double measured(String measurements, String name) {
+        return measurements.lines().filter(line -> line.startsWith(name + " "))
+                .mapToDouble(line -> Double.parseDouble(line.substring(name.length() + 1))).findFirst().orElseThrow();
     }
 
     /** Reads the seats after every message, like the web app, until one of them shows the seat as expected. */

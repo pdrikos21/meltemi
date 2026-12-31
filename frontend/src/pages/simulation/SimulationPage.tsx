@@ -11,6 +11,7 @@ import { Button } from "../../components/Button";
 import { FormMessage } from "../../components/FormMessage";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
+import { DEMO } from "../../demoMode";
 import { failureMessage } from "../../formErrors";
 import { formatNumber, formatPrice } from "../../format";
 import { t } from "../../language";
@@ -62,7 +63,11 @@ function Verdict({ run }: { run: Simulation }) {
         )}
         {kept ? t("Meltemi kept every promise") : t("Meltemi broke a promise")}
       </p>
-      <p className="mt-1 text-deep/75">{t("Read from the database after the end, not from the counters.")}</p>
+      <p className="mt-1 text-deep/75">
+        {DEMO
+          ? t("Counted again after the end, from all the seats, tickets and payments.")
+          : t("Read from the database after the end, not from the counters.")}
+      </p>
       <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
         {run.checks.map(({ rule, ok }) => (
           <li key={rule} className="flex items-center gap-3 font-medium">
@@ -199,9 +204,13 @@ export function SimulationPage() {
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14">
       <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">{t("Put Meltemi under pressure")}</h1>
       <p className="mt-3 max-w-3xl text-lg text-deep/75">
-        {t(
-          "The travellers are invented, but the code and the database are the real ones. A simulation has flights of its own, so it never touches a real booking.",
-        )}
+        {DEMO
+          ? t(
+              "In this demo the travellers run inside of your browser, with the same rules but without a database. In the real Meltemi they press on MongoDB at the same moment.",
+            )
+          : t(
+              "The travellers are invented, but the code and the database are the real ones. A simulation has flights of its own, so it never touches a real booking.",
+            )}
       </p>
       {latest.isError && !latest.data ? (
         <div className={`mt-8 max-w-3xl ${CARD}`}>

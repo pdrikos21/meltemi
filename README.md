@@ -8,7 +8,17 @@ all of them at once with a test card and get tickets that they can cancel one by
 
 The web app speaks English and Greek.
 
+**Try it in your browser: https://pdrikos21.github.io/meltemi/** This is a demo without a server: every screen works, but a
+small copy of the rules inside of the page answers instead of the Java API. [More about it](#the-demo-without-a-server)
+
 **Stack:** Java 21, Spring Boot 4, MongoDB 8, RabbitMQ 4, Redis 8, React 19, TypeScript, Tailwind CSS, Three.js.
+
+| | |
+| --- | --- |
+| ![The start page](docs/images/home.jpg) | ![Choosing a seat in the 3D cabin](docs/images/cabin.jpg) |
+| ![A boarding pass with its QR code](docs/images/boarding-pass.jpg) | ![The aircraft on the live map](docs/images/live.jpg) |
+| ![The globe with day and night](docs/images/globe.jpg) | ![A simulation and its verdict](docs/images/simulation.jpg) |
+| ![The control room of an administrator](docs/images/control-room.jpg) | ![Sales, refunds and occupancy](docs/images/overview.jpg) |
 
 ## What it promises, and the test that proves it
 
@@ -76,7 +86,34 @@ flowchart LR
   Without Redis or RabbitMQ the sales go on.
 - **Two instances:** Nginx asks Docker which instances run. When one of them dies, the next request goes to the other.
 
-The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
+More about it:
+
+- [How the data flows](docs/data-flow.md), and [what happens when two people want the last seat](docs/last-seat.md)
+- [The reasons behind these choices](docs/decisions.md), and [the risks and the answers to them](docs/risks.md)
+- [What was tested, and the results](docs/test-report.md), with [the load test](docs/load-test.md) and [the restart check](docs/restart-check.md)
+- [What protects it, and what a review found](docs/security.md)
+- [The order of the work](docs/plan.md)
+
+## The API in short
+
+Every address, with what it needs and how it answers, is in [docs/api.md](docs/api.md). This is how a seat is taken:
+
+~~~
+POST /api/v1/flights/AT27081310/holds
+Idempotency-Key: 6f1c2a9e-0b7d-4c55-9a43-2d1e8f7b6c50
+
+{"seat":"12A"}
+~~~
+
+| Answer | Meaning |
+| --- | --- |
+| `201` `{"holdId":"h_81...","seat":"12A","expiresAt":"2027-08-10T09:10:00Z"}` | The seat waits ten minutes for its payment |
+| `409` `{"code":"SEAT_UNAVAILABLE","fields":["seat"]}` | Somebody else was faster |
+| `409` `{"code":"TOO_MANY_HOLDS","fields":[]}` | This passenger already holds four seats of the flight |
+| `404` `{"code":"FLIGHT_NOT_FOUND","fields":[]}` | The flight does not exist, or its sale has ended |
+| `401` `{"code":"NOT_SIGNED_IN","fields":[]}` | Nobody is signed in |
+
+Every refusal has this shape, so the web app can show the right sentence in the right place.
 
 ## Run everything with Docker
 
@@ -87,6 +124,20 @@ docker compose up --build
 ~~~
 
 Meltemi opens at http://localhost:8088. The first time takes some minutes, because Docker downloads the libraries.
+
+### Settings
+
+They live in `.env`, and all of them except the password have a value without it.
+
+| Name | What it does | Without it |
+| --- | --- | --- |
+| `MELTEMI_ADMIN_EMAIL` | The first administrator, created only when the database has none | `admin@meltemi.example` |
+| `MELTEMI_ADMIN_PASSWORD` | Works until the first sign-in, and then has to be replaced | No administrator is created |
+| `MELTEMI_DEMO` | `true` keeps two weeks of sample flights and allows the simulation | `true` |
+| `MELTEMI_REGISTRATIONS` | How many accounts one address may create in a quarter of an hour | `40` |
+| `MELTEMI_PORT` | Where Meltemi opens on this computer | `8088` |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | RabbitMQ takes them on its first start | `meltemi` |
+| `GRAFANA_PORT`, `PROMETHEUS_PORT` | Where the graphs open | `3300`, `9090` |
 
 ### With two instances of the API
 
@@ -100,6 +151,16 @@ Press "Check again" at http://localhost:8088/status and the name of the instance
 `node scripts/restart-check.mjs` does this and more by itself: it books with 60 passengers while it stops the instances,
 MongoDB, Redis and RabbitMQ one after the other, and then compares every ticket. The last results are in
 [docs/restart-check.md](docs/restart-check.md). It uses a database of its own and removes it at the end.
+
+### With Grafana
+
+~~~
+docker compose --profile monitoring up --build --scale api=2
+~~~
+
+http://localhost:3300 shows how busy every instance is, how fast the answers are, how many people wanted a seat that was already taken,
+and whether news wait for RabbitMQ. It needs no password, because only your own computer reaches it. Prometheus collects the numbers
+every five seconds and finds a new instance by itself. To see the graphs under load, run `node scripts/load-test.mjs --grafana`.
 
 ## Put it under pressure
 
@@ -116,6 +177,24 @@ exists only with `MELTEMI_DEMO=true`.
 `node scripts/load-test.mjs` lets k6 play the passengers over HTTP, through Nginx and two instances. It takes about ten minutes and needs only Docker and Node.js.
 The numbers of the last run, together with the computer and the data behind them, are in [docs/load-test.md](docs/load-test.md).
 One seat with two tickets makes the whole run fail, whatever the speed was.
+
+## The demo without a server
+
+GitHub Pages can only hand out files, so there is no Java, no MongoDB and no RabbitMQ behind the demo. `npm run demo` in
+`frontend` builds it and opens it at http://localhost:4173/meltemi/.
+
+- `frontend/src/network.ts` is the only way from the web app to the API. The demo puts its own answers there, and no
+  screen knows the difference.
+- `frontend/src/demo` has a copy of the most important rules in TypeScript. It keeps its data in the database of the
+  browser (IndexedDB). A change is one transaction there, so also two tabs cannot take the same seat.
+- Every visitor has a Meltemi of their own, and nothing leaves the browser. The rules of `security-headers.conf` are part of
+  the page, so it could not send anything to another address.
+- Tests compare its airports, timetable, delays and gates with the Java code. The usual build contains nothing of the demo.
+- The seats of the other passengers are invented, and the simulation measures no speed. Real numbers come only from the
+  whole system, see [the test report](docs/test-report.md).
+
+A push to `main` that changes the web app tests the demo in a real browser and then publishes it, see
+`.github/workflows/demo.yml`.
 
 ## Work on the code
 
@@ -146,6 +225,8 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 - Web app: `cd frontend`, then `npm run lint`, `npm test` and `npm run build`
 - Whole system: `cd e2e`, then `npm install` and `npx playwright install chromium` the first time. Afterwards `node scripts/e2e.mjs` from the main folder
   starts a Meltemi with an empty database, uses it in a real browser and removes it. After a failure, `npx playwright show-report` in `e2e` shows what the browser saw
+- Demo: `npm run demo` in `e2e` builds it and tries it in a real browser. It needs no Docker
+- Pictures: `node scripts/e2e.mjs --config screenshots.config.ts` takes the pictures of this page again, in browser windows outside of the screen
 - Texts: write them in English inside `t("...")` and add the Greek to `frontend/src/el.ts`. The cities are in `greekCities.ts`
 - Map: `npm run map` makes `src/assets/map/world.json` again from the data of Natural Earth
 - Globe: `npm run globe` makes the two pictures of the Earth again, from the originals in the npm package `three-globe`
@@ -164,12 +245,15 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../bookings` | Confirmation, cancellation, history, check-in and the gate |
 | `backend/.../notifications` | Hears the news about bookings from RabbitMQ and tells the passengers |
 | `backend/.../simulation` | The scenarios, their travellers, the measurements and the audit at the end |
+| `backend/.../monitoring` | Counts holds, tickets and repeated transactions for Grafana |
 | `backend/.../cache` | Shared answers in Redis, and what happens without it |
 | `frontend/nginx.conf` | The door to the web app and to every instance of the API |
 | `e2e` | What passengers and administrators do, in a real browser |
+| `monitoring` | The settings of Prometheus, and the graphs of Grafana |
 | `load` | What many passengers do at once, for k6 |
 | `scripts` | Start a whole Meltemi for the browser tests, the load test and the check that restarts everything |
 | `frontend/src/pages` | One folder or file for each screen |
+| `frontend/src/demo` | The demo of GitHub Pages: the rules once more, for a page without a server |
 
 ## Photos
 
