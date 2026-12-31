@@ -3,12 +3,12 @@
 Flight booking system that never sells the same seat twice, even when 100 passengers press the last seat
 at the same moment through two API instances.
 
-Passengers search flights there and back to 63 cities on six continents, pick exact seats on a map of the cabin, hold them for ten minutes, pay for
-all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable. No real money moves anywhere.
+Passengers search flights there and back to 63 cities on six continents, pick exact seats in a flat or a 3D cabin with the view from each window, hold them for ten minutes, pay for
+all of them at once with a test card and get tickets that they can cancel one by one. Administrators run the timetable, and they can let the time of the airline pass 60 times as fast and watch every flight go through its stages. No real money moves anywhere.
 
 The web app speaks English and Greek.
 
-**Stack:** Java 21, Spring Boot 4, MongoDB 8, React 19, TypeScript, Tailwind CSS.
+**Stack:** Java 21, Spring Boot 4, MongoDB 8, React 19, TypeScript, Tailwind CSS, Three.js.
 
 ## What it promises, and the test that proves it
 
@@ -17,11 +17,14 @@ The web app speaks English and Greek.
 | 100 passengers, two instances, one last seat: one gets it and 99 hear that it is taken | `TwoInstancesTests.oneHundredPassengersAndOneSeat` |
 | 220 simultaneous confirmations sell 220 different seats | `BookingApiTests.theWholeFlightIsSoldAtOnce` |
 | The seats of a trip are all sold, or none of them is | `BookingApiTests.aTripIsSoldCompletelyOrNotAtAll` |
+| A seat with more legroom costs the same in the cabin, the payment, the ticket and the refund | `BookingApiTests.aSeatWithMoreLegroomCostsTheSameEverywhere` |
 | Every cancelled ticket gives back its own price, to the cent | `BookingApiTests.everyCancelledTicketGivesBackItsOwnPrice` |
 | A repeated request returns the same ticket and never a second one | `BookingApiTests.aRepeatedConfirmationReturnsTheSameTicket` |
 | When a confirmation fails halfway, nothing of it remains | `BookingApiTests.aFailedConfirmationLeavesNothingBehind` |
 | A late request for an ended hold cannot touch the next passenger | `HoldApiTests.anEndedHoldNeverHurtsTheNextPassenger` |
 | Many cancellations of one booking free one seat and give one refund | `BookingApiTests.onlyOneOfManyCancellationsGivesTheMoneyBack` |
+| A flight leaves in the time of the airline, but a hold still ends after ten real minutes | `WorldApiTests.aFlightLeavesInTheTimeOfTheAirlineButAHoldEndsInRealTime` |
+| Every flight goes through all thirteen stages, in order and after any delay | `FlightPlanTests.aFlightPassesEveryStageInOrder` |
 | The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
 | The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |
 
@@ -85,7 +88,8 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | Folder | What it does |
 | --- | --- |
 | `backend/.../accounts`, `security` | Registration, sign-in, roles, closing and reopening an account |
-| `backend/.../flights` | Timetable, search, prices |
+| `backend/.../flights` | Timetable, search, prices, and where each flight is right now |
+| `backend/.../world` | The time of the airline, which can pass faster than the real one |
 | `backend/.../inventory` | Holds. The only code that changes the state of a seat |
 | `backend/.../live` | Tells the viewers of a flight when something changed |
 | `backend/.../payments` | The payment simulator |

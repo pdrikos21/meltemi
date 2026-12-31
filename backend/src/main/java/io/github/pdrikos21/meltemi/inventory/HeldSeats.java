@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
 import io.github.pdrikos21.meltemi.flights.SeatState;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** What payments and bookings may do with a hold. */
 @Service
@@ -22,12 +23,15 @@ public class HeldSeats {
     private final FlightRepository flights;
     private final SeatStore seats;
     private final Clock clock;
+    private final WorldClock world;
 
-    HeldSeats(HoldRequestRepository requests, FlightRepository flights, SeatStore seats, Clock clock) {
+    HeldSeats(HoldRequestRepository requests, FlightRepository flights, SeatStore seats, Clock clock,
+            WorldClock world) {
         this.requests = requests;
         this.flights = flights;
         this.seats = seats;
         this.clock = clock;
+        this.world = world;
     }
 
     /**
@@ -58,7 +62,7 @@ public class HeldSeats {
      * @return false when the hold has ended or the seat is already sold
      */
     public boolean book(HeldSeat held) {
-        return seats.book(held, clock.instant());
+        return seats.book(held, clock.instant(), world.now());
     }
 
     /**

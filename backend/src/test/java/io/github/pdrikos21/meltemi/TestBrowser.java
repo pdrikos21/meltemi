@@ -88,6 +88,10 @@ public class TestBrowser {
         return change("PATCH", path, json);
     }
 
+    public HttpResponse<String> put(String path, String json) throws IOException, InterruptedException {
+        return change("PUT", path, json);
+    }
+
     public HttpResponse<String> delete(String path) throws IOException, InterruptedException {
         return change("DELETE", path, "");
     }

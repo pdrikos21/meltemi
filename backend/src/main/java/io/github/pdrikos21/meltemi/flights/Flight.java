@@ -13,8 +13,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * <p>The seats live inside the flight, so one update can check and change both at once.
  *
  * @param departureAt exact moment of departure; the origin airport gives the time zone for the local time
- * @param priceCents  price in euro cents, because whole numbers never lose a cent to rounding
+ * @param priceCents  price of a usual seat in euro cents, because whole numbers never lose a cent to rounding
  * @param archivedAt  when an administrator removed it from the timetable, otherwise null
+ * @param gate        set when an administrator moved the flight to another gate, otherwise null
+ * @param delayMinutes set when an administrator decided the delay, otherwise null
  */
 @Document("flights")
 public record Flight(
@@ -26,7 +28,9 @@ public record Flight(
         int durationMinutes,
         long priceCents,
         List<Seat> seats,
-        Instant archivedAt) {
+        Instant archivedAt,
+        String gate,
+        Integer delayMinutes) {
 
     /** Creates a new flight with every seat available. The duration decides which aircraft flies it. */
     public static Flight schedule(Airport origin, Airport destination, LocalDateTime localDeparture,
@@ -45,6 +49,22 @@ public record Flight(
         }
         return new Flight(null, FlightCode.of(origin, destination, localDeparture), origin, destination,
                 localDeparture.atZone(origin.zone()).toInstant(), durationMinutes, priceCents,
-                Aircraft.forFlightOf(durationMinutes).seats(), null);
+                Aircraft.forFlightOf(durationMinutes).seats(), null, null, null);
+    }
+
+    /** What this seat costs in total. Everybody who needs the price of a seat asks here. */
+    public long priceCentsOf(String seat) {
+        return priceCents + extraCents(seat);
+    }
+
+    /** What this seat costs on top of the usual price, because it has more legroom. */
+    public long extraCents(String seat) {
+        return Aircraft.forFlightOf(durationMinutes).extraCents(seat);
+    }
+
+    /** The price of the cheapest free seat, or the usual price when there is none. */
+    long lowestPriceCents(Instant now) {
+        return seats.stream().filter(seat -> seat.isFree(now)).mapToLong(seat -> priceCentsOf(seat.number())).min()
+                .orElse(priceCents);
     }
 }

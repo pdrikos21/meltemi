@@ -15,6 +15,17 @@ function formatsOf(locale: string, moneyLocale = locale) {
     date: day({ day: "numeric", month: "short" }),
     // In the time zone of the device
     moment: new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }),
+    // The airline counts its days at its hub
+    hubClock: new Intl.DateTimeFormat(locale, {
+      timeZone: "Europe/Athens",
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }),
   };
 }
 
@@ -60,6 +71,12 @@ export function shortDay(day: string): { weekday: string; date: string } {
 
 /** The day of an exact moment, as the calendar of this device shows it. */
 export const formatMoment = (moment: string) => formats().moment.format(new Date(moment));
+
+/** The sign of a speed, as in x60, but with the real multiplication sign. */
+export const TIMES = "\u00d7";
+
+/** A moment as the clocks in Athens show it, like Thu 31 Dec, 14:05:09. */
+export const formatHubClock = (milliseconds: number) => formats().hubClock.format(milliseconds);
 
 /** The date that the calendar of this device shows, moved by some days. */
 export function localDay(offset: number, now = new Date()): string {

@@ -3,6 +3,8 @@ package io.github.pdrikos21.meltemi.inventory;
 import java.time.Instant;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.SearchResult;
 import io.github.pdrikos21.meltemi.flights.Seat;
@@ -14,23 +16,28 @@ import io.github.pdrikos21.meltemi.flights.SeatState;
  * @param now     time of the server, so a wrong clock on the device cannot break the countdown
  * @param myHolds seats that this passenger holds right now
  */
-record SeatMap(SearchResult flight, Instant now, List<SeatView> seats, List<Hold> myHolds) {
+record SeatMap(SearchResult flight, Instant now, List<SeatView> seats, List<MyHold> myHolds) {
 
     enum Status {
         FREE, MINE, HELD, BOOKED
     }
 
-    record SeatView(String number, Status status) {
+    /** @param extraCents what the seat costs on top of the usual price. The answer leaves it out when it is nothing */
+    record SeatView(String number, Status status, @JsonInclude(JsonInclude.Include.NON_DEFAULT) long extraCents) {
+    }
+
+    /** @param priceCents what this seat costs in total */
+    record MyHold(String holdId, String seat, Instant expiresAt, long priceCents) {
     }
 
     static SeatMap of(Flight flight, String userId, Instant now) {
-        List<SeatView> seats = flight.seats().stream()
-                .map(seat -> new SeatView(seat.number(), status(seat, userId, now))).toList();
-        int available = (int) seats.stream().filter(seat -> seat.status() == Status.FREE).count();
-        List<Hold> myHolds = flight.seats().stream()
+        List<SeatView> seats = flight.seats().stream().map(seat -> new SeatView(seat.number(),
+                status(seat, userId, now), flight.extraCents(seat.number()))).toList();
+        List<MyHold> myHolds = flight.seats().stream()
                 .filter(seat -> status(seat, userId, now) == Status.MINE)
-                .map(seat -> new Hold(seat.holdId(), seat.number(), seat.expiresAt())).toList();
-        return new SeatMap(SearchResult.of(flight, available), now, seats, myHolds);
+                .map(seat -> new MyHold(seat.holdId(), seat.number(), seat.expiresAt(),
+                        flight.priceCentsOf(seat.number()))).toList();
+        return new SeatMap(SearchResult.of(flight, now), now, seats, myHolds);
     }
 
     /** Says that somebody else holds a seat, but never who. */

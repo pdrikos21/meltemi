@@ -22,6 +22,7 @@ import io.github.pdrikos21.meltemi.accounts.SignedInUser;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
 import io.github.pdrikos21.meltemi.web.ApiException;
 import io.github.pdrikos21.meltemi.web.IdempotencyKey;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** The seat map and the holds of a passenger. */
 @RestController
@@ -31,11 +32,13 @@ class InventoryController {
     private final HoldService holds;
     private final FlightRepository flights;
     private final Clock clock;
+    private final WorldClock world;
 
-    InventoryController(HoldService holds, FlightRepository flights, Clock clock) {
+    InventoryController(HoldService holds, FlightRepository flights, Clock clock, WorldClock world) {
         this.holds = holds;
         this.flights = flights;
         this.clock = clock;
+        this.world = world;
     }
 
     record HoldBody(@NotNull String seat) {
@@ -44,8 +47,9 @@ class InventoryController {
     @GetMapping("/flights/{code}/seats")
     SeatMap seats(@PathVariable("code") String code, @AuthenticationPrincipal SignedInUser user) {
         Instant now = clock.instant();
+        Instant worldNow = world.now();
         return flights.findByCode(code)
-                .filter(flight -> flight.archivedAt() == null && flight.departureAt().isAfter(now))
+                .filter(flight -> flight.archivedAt() == null && flight.departureAt().isAfter(worldNow))
                 .map(flight -> SeatMap.of(flight, user.id(), now))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "FLIGHT_NOT_FOUND"));
     }

@@ -19,12 +19,10 @@ const LETTERS = Object.keys(PLACES);
 export type Layout = {
   /** the letters between two aisles */
   blocks: string[][];
-  /** the rows that have an emergency exit in front of them */
-  exits: string[];
 };
 
-export const SINGLE_AISLE: Layout = { blocks: [["A", "B", "C"], ["D", "E", "F"]], exits: ["14", "26"] };
-export const TWIN_AISLE: Layout = { blocks: [["A", "C"], ["D", "E", "G", "H"], ["J", "K"]], exits: ["13", "27"] };
+export const SINGLE_AISLE: Layout = { blocks: [["A", "B", "C"], ["D", "E", "F"]] };
+export const TWIN_AISLE: Layout = { blocks: [["A", "C"], ["D", "E", "G", "H"], ["J", "K"]] };
 
 export type Row = { number: string; seats: Record<string, Seat> };
 
@@ -51,6 +49,10 @@ export function toRows(seats: Seat[]): Row[] {
   }
   return [...rows.values()];
 }
+
+/** What the seats of a row cost on top of the usual price. Only a row behind an emergency exit has more legroom. */
+export const legroomOf = (row: Row): number =>
+  Math.max(0, ...Object.values(row.seats).map((seat) => seat.extraCents ?? 0));
 
 /** The seat that a key of the keyboard leads to, or null when the key does nothing. */
 export function seatAfterKey(rows: Row[], from: string, key: string): string | null {

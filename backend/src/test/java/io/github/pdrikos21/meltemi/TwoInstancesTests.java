@@ -203,7 +203,7 @@ class TwoInstancesTests {
                         : new Seat(seat.number(), SeatState.BOOKED, "h_sold", "somebody", null))
                 .toList();
         return new Flight(null, empty.code(), empty.origin(), empty.destination(), empty.departureAt(),
-                empty.durationMinutes(), empty.priceCents(), seats, null);
+                empty.durationMinutes(), empty.priceCents(), seats, null, null, null);
     }
 
     private TestBrowser admin() throws Exception {

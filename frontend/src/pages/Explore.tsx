@@ -3,8 +3,8 @@ import { type ReactNode, useId, useRef } from "react";
 import { Link } from "react-router";
 import { HUB } from "../airports";
 import { Photo } from "../art/Photo";
-import { localDay } from "../format";
 import { t, type Words } from "../language";
+import { useDay } from "../world";
 
 type Postcard = { code: string; city: Words };
 
@@ -45,6 +45,7 @@ type RowProps = {
 function Row({ title, postcards, signedIn, children }: RowProps) {
   const id = useId();
   const row = useRef<HTMLUListElement>(null);
+  const day = useDay();
   const move = (direction: 1 | -1) =>
     row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.8, behavior: "smooth" });
 
@@ -72,7 +73,7 @@ function Row({ title, postcards, signedIn, children }: RowProps) {
       >
         {postcards.map(({ code, city }) => {
           const from = code === HUB ? "SKG" : HUB;
-          const search = `/?${new URLSearchParams({ from, to: code, date: localDay(1) })}`;
+          const search = `/?${new URLSearchParams({ from, to: code, date: day(1) })}`;
           return (
             <li key={code} className="shrink-0 basis-[82%] snap-start sm:basis-[46%] lg:basis-[calc((100%-3rem)/3)]">
               <Link

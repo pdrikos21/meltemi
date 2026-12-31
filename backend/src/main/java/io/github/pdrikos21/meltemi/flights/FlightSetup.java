@@ -1,6 +1,5 @@
 package io.github.pdrikos21.meltemi.flights;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -23,7 +22,10 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Prepares the flights collection and, when the demo is on, keeps the next two weeks full of flights. */
 @Component
@@ -45,7 +47,7 @@ class FlightSetup implements ApplicationRunner {
     private record Route(Airport city, String out, String back, int durationMinutes, long priceCents) {
     }
 
-    private static final Airport HUB = Airport.ATH;
+    static final Airport HUB = Airport.ATH;
     /** The way back is a little cheaper. */
     private static final long BACK_DISCOUNT_CENTS = 400;
 
@@ -115,12 +117,15 @@ class FlightSetup implements ApplicationRunner {
             new Route(Airport.MEL, "18:50", "22:15", 1065, 69_900));
 
     private final MongoTemplate mongo;
-    private final Clock clock;
+    private final WorldClock world;
     private final boolean demoEnabled;
 
-    FlightSetup(MongoTemplate mongo, Clock clock, @Value("${meltemi.demo.enabled}") boolean demoEnabled) {
+    /** The day of the airline that already has its two weeks of flights */
+    private volatile LocalDate filledOn;
+
+    FlightSetup(MongoTemplate mongo, WorldClock world, @Value("${meltemi.demo.enabled}") boolean demoEnabled) {
         this.mongo = mongo;
-        this.clock = clock;
+        this.world = world;
         this.demoEnabled = demoEnabled;
     }
 
@@ -134,16 +139,41 @@ class FlightSetup implements ApplicationRunner {
                 .on("destination", Sort.Direction.ASC)
                 .on("departureAt", Sort.Direction.ASC)
                 .named("route_departure"));
+        // Matches the board of arrivals: everything that flies to one airport, ordered by departure
+        mongo.indexOps(Flight.class).createIndex(new Index()
+                .on("destination", Sort.Direction.ASC)
+                .on("departureAt", Sort.Direction.ASC)
+                .named("destination_departure"));
         if (demoEnabled) {
+            filledOn = today();
             int created = createDemoFlights();
             log.info("Demo timetable is ready, {} new flights", created);
         }
     }
 
+    /**
+     * Every new day of the airline needs its flights, and fast time brings a day in 24 minutes.
+     *
+     * <p>Each instance does this by itself. They ask for the same flights, and the unique code keeps one of each.
+     */
+    @Scheduled(initialDelayString = "PT20S", fixedDelayString = "PT20S")
+    void keepTimetableFull() {
+        LocalDate today = today();
+        if (demoEnabled && !today.equals(filledOn)) {
+            int created = createDemoFlights();
+            filledOn = today;
+            log.info("A new day of the airline, {} new flights", created);
+        }
+    }
+
+    private LocalDate today() {
+        return LocalDate.ofInstant(world.now(), HUB.zone());
+    }
+
     /** Adds only the flights that are missing, so it is safe to run on every start. */
     int createDemoFlights() {
         Set<String> known = new HashSet<>(mongo.findDistinct(
-                Query.query(Criteria.where("departureAt").gt(clock.instant())), "code", Flight.class, String.class));
+                Query.query(Criteria.where("departureAt").gt(world.now())), "code", Flight.class, String.class));
         List<Flight> missing = new ArrayList<>();
         for (Route route : NETWORK) {
             missing.addAll(twoWeeks(HUB, route.city(), route.out(), route, route.priceCents()));
@@ -154,7 +184,7 @@ class FlightSetup implements ApplicationRunner {
     }
 
     private List<Flight> twoWeeks(Airport origin, Airport destination, String time, Route route, long price) {
-        LocalDate tomorrow = LocalDate.ofInstant(clock.instant(), origin.zone()).plusDays(1);
+        LocalDate tomorrow = LocalDate.ofInstant(world.now(), origin.zone()).plusDays(1);
         return tomorrow.datesUntil(tomorrow.plusDays(DEMO_DAYS))
                 .map(day -> Flight.schedule(origin, destination, day.atTime(LocalTime.parse(time)),
                         route.durationMinutes(), priceOn(day, price)))

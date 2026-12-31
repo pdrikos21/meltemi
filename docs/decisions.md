@@ -2,6 +2,21 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## The airline has its own time
+
+The clock of the airline can pass 10 or 60 times as fast, so somebody sees a flight board, leave and land within minutes.
+Only the questions about a departure use it. A hold still ends after ten real minutes, because a person does not pay faster when the time is fast.
+The database keeps one real moment, the time of the airline at that moment and the speed. Every instance calculates the same time from these three values. Nothing ticks, so a restart loses nothing.
+An instance learns of a new speed within a second. The airline can be seven days ahead at most, so fast time cannot fill the database with flights.
+
+## The stage of a flight is calculated, never saved
+
+Check-in, boarding, in the air, landed: all thirteen stages follow from the timetable, the delay and the time of the airline.
+No job moves the flights from stage to stage. So no job can stop, run twice or disagree with the job of another instance.
+About one flight in six is late. A hash of its code decides it, so every instance gives the same answer without saving it, and it is known three hours before the departure.
+Only what an administrator decides is saved on the flight: a delay or another gate.
+At the hub every city has a gate of its own, so the timetable cannot put two flights at one gate.
+
 ## Athens is the hub
 
 Every flight of the sample timetable starts or ends in Athens, so 63 cities need 126 routes and not thousands.
@@ -141,6 +156,27 @@ The library and its font arrive only with the first download. The font is our ow
 The body, the wings and the exits are SVG and CSS that screen readers skip. Every seat is an HTML button with a small SVG inside.
 So the keyboard, the focus and the names of the seats work like everywhere else, and the arrow keys walk through the cabin.
 Each state has its own sign as well as its own colour: a tick, a cross or a dashed edge.
+
+## The 3D cabin is a second view, not a second cabin
+
+Both views get the same seats and call the same function when somebody chooses one, so a rule of the holds exists only once.
+A canvas means nothing to a keyboard or a screen reader. The flat map stays in the page behind it, invisible, and the camera follows its focus.
+All seats are drawn in a few calls (`InstancedMesh`), all labels share one picture, and a frame is drawn only when something moves.
+The library arrives only when somebody opens the 3D view. A device without a graphics card never sees the switch.
+When the picture is lost, the flat map takes its place and the held seats stay held.
+A phone starts with the flat map, because a seat there is easier to hit with a finger.
+
+## A seat has a price, and only the flight knows it
+
+A seat behind an emergency exit costs 18 euros more, or 45 on a long flight. `Flight.priceCentsOf` is the only place that adds it up.
+The cabin, the payment, the ticket and the refund all ask there, and the browser only shows what the API answered.
+Which rows those are belongs to the aircraft and not to each saved seat, so the flights of the database needed no change.
+The lowest price of a flight looks at its free seats. When only seats with more legroom are left, the search shows their price.
+
+## The view from a seat is calculated, not a photo
+
+The window, the wing and the seats around stand where they are on the plan of the cabin, so row 17 sees the wing from above and row 30 from behind.
+The light follows the local hour of the departure. The sky and the clouds are two small programs of the graphics card, and nothing is downloaded.
 
 ## A day never shows a price that nobody can buy
 

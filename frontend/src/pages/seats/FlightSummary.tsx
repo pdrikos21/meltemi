@@ -1,15 +1,24 @@
 import { ArrowRight, CalendarDays, Clock } from "lucide-react";
+import type { ReactNode } from "react";
 import type { SearchResult } from "../../api";
 import { Photo } from "../../art/Photo";
 import { dayOf, formatDay, formatTimes } from "../../format";
 
+type Props = {
+  flight: SearchResult;
+  city: (code: string) => string;
+  /** a picture over the photo of the destination, or nothing */
+  children?: ReactNode;
+};
+
 /** The flight as the top of a paper ticket. Its holes stand on the line where the ticket could be torn. */
-export function FlightSummary({ flight, city }: { flight: SearchResult; city: (code: string) => string }) {
+export function FlightSummary({ flight, city, children }: Props) {
   const { origin, destination, departure } = flight;
   return (
     <div className="relative border-b-2 border-dashed border-line pb-6">
-      <div className="relative h-44 overflow-hidden rounded-t-2xl">
+      <div className={`relative overflow-hidden rounded-t-2xl transition-[height] duration-500 ${children ? "h-60" : "h-44"}`}>
         <Photo name={destination} />
+        {children}
       </div>
       <div className="flex items-center justify-between px-6 pt-5">
         <div>

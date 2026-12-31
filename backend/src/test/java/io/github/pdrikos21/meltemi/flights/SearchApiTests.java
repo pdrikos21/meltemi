@@ -91,7 +91,8 @@ class SearchApiTests {
 
         assertThat(search("ATH", "SKG", "2040-08-13").body()).isEqualTo("""
                 [{"code":"AT40081312","origin":"ATH","destination":"SKG","departure":"2040-08-13T12:00:00",\
-                "arrival":"2040-08-13T12:55:00","durationMinutes":55,"priceCents":6900,"availableSeats":219}]""");
+                "arrival":"2040-08-13T12:55:00","durationMinutes":55,"priceCents":6900,"lowestPriceCents":6900,\
+                "availableSeats":219}]""");
     }
 
     @Test
@@ -121,6 +122,25 @@ class SearchApiTests {
         assertThat(passenger.get("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=3").body()).isEqualTo("""
                 [{"date":"2040-08-13","lowestPriceCents":6900},{"date":"2040-08-14","lowestPriceCents":null},\
                 {"date":"2040-08-15","lowestPriceCents":5900}]""");
+    }
+
+    @Test
+    void neverShowsAPriceThatNoFreeSeatHas() throws Exception {
+        schedule(Airport.ATH, Airport.SKG, "2040-08-13T12:00");
+        flights.insert(Flight.schedule(Airport.ATH, Airport.SYD, LocalDateTime.parse("2040-08-13T12:00"), 1_090,
+                70_900));
+        // Only 14C and 13A are left, and both have more legroom
+        setSeats("AT40081312", "seats.$[].state", SeatState.BOOKED);
+        setSeats("AT40081312", "seats.80.state", SeatState.AVAILABLE);
+        setSeats("AS40081312", "seats.$[].state", SeatState.BOOKED);
+        setSeats("AS40081312", "seats.96.state", SeatState.AVAILABLE);
+
+        assertThat(search("ATH", "SKG", "2040-08-13").body())
+                .contains("\"priceCents\":6900,\"lowestPriceCents\":8700,\"availableSeats\":1");
+        assertThat(passenger.get("/flights/days?from=ATH&to=SKG&start=2040-08-13&days=1").body())
+                .contains("\"lowestPriceCents\":8700");
+        assertThat(passenger.get("/destinations?from=ATH").body()).contains(
+                "{\"airport\":\"SKG\",\"lowestPriceCents\":8700", "{\"airport\":\"SYD\",\"lowestPriceCents\":75400");
     }
 
     @Test

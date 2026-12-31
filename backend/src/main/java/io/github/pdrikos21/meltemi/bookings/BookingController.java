@@ -1,6 +1,5 @@
 package io.github.pdrikos21.meltemi.bookings;
 
-import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +21,7 @@ import io.github.pdrikos21.meltemi.accounts.SignedInUser;
 import io.github.pdrikos21.meltemi.flights.Airport;
 import io.github.pdrikos21.meltemi.web.ApiException;
 import io.github.pdrikos21.meltemi.web.IdempotencyKey;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** The bookings of the signed-in passenger. */
 @RestController
@@ -30,12 +30,12 @@ class BookingController {
 
     private final BookingService bookings;
     private final BookingHistory history;
-    private final Clock clock;
+    private final WorldClock world;
 
-    BookingController(BookingService bookings, BookingHistory history, Clock clock) {
+    BookingController(BookingService bookings, BookingHistory history, WorldClock world) {
         this.bookings = bookings;
         this.history = history;
-        this.clock = clock;
+        this.world = world;
     }
 
     @PostMapping
@@ -82,7 +82,7 @@ class BookingController {
     }
 
     private BookingView view(Booking booking) {
-        return BookingView.of(booking, clock.instant());
+        return BookingView.of(booking, world.now());
     }
 
     private BookingView viewOrNull(Optional<Booking> booking) {

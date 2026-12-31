@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useCity } from "../../airports";
 import { answerWasLost, holdSeat, releaseHold } from "../../api";
@@ -12,13 +13,15 @@ import { dayOf, formatDay, formatList, formatPrice, formatTimes } from "../../fo
 import { t } from "../../language";
 import { useEndedSeats } from "../bookings/useCheckout";
 import { searchParams } from "../searchRules";
-import { Aircraft } from "./Aircraft";
-import { Cabin, Legend, LiveSign } from "./Cabin";
+import { CabinView } from "./CabinView";
 import { FlightSummary } from "./FlightSummary";
+import { Fragile } from "./Fragile";
 import { MySeats } from "./MySeats";
-import { layoutOf, TWIN_AISLE } from "./seatPlan";
 import { useLiveSeats } from "./useLiveSeats";
 import { useSeats } from "./useSeats";
+
+// It shares the library of the 3D cabin, which is already here when somebody looks from a seat
+const WindowView = lazy(async () => ({ default: (await import("./cabin3d/WindowView")).WindowView }));
 
 type Change = { seat: string; key: string } | { seat: string; holdId: string };
 
@@ -30,6 +33,8 @@ export function SeatsPage() {
   const city = useCity();
   const live = useLiveSeats(code);
   const map = useSeats(code, live);
+  // The seat whose window takes the place of the photo
+  const [lookFrom, setLookFrom] = useState<string>();
   useTitle(t("Choose your seat"));
 
   const change = useMutation({
@@ -92,45 +97,50 @@ export function SeatsPage() {
         <Steps current="Seats" />
       </div>
       <p className="mt-2 text-lg text-deep/75">
-        {t("{{from}} to {{to}}, {{day}}, {{times}}. {{price}} for each seat.", {
+        {t("{{from}} to {{to}}, {{day}}, {{times}}. Seats from {{price}}.", {
           from: city(flight.origin),
           to: city(flight.destination),
           day: formatDay(dayOf(flight.departure)),
           times: formatTimes(flight),
-          price: formatPrice(flight.priceCents),
+          price: formatPrice(flight.lowestPriceCents),
         })}
       </p>
       <div className="mt-6 grid gap-x-8 lg:grid-cols-[1fr_23rem]">
-        <div>
-          <Legend />
-          <div className="mt-4 flex justify-center">
-            <LiveSign live={live} />
-          </div>
-          <div className="-mx-4 mt-4 sm:mx-0">
-            <Aircraft wide={layoutOf(seats) === TWIN_AISLE}>
-              <Cabin
-                seats={seats}
-                priceCents={flight.priceCents}
-                busySeat={busySeat}
-                onChoose={(seat) => {
-                  const mine = myHolds.find((hold) => hold.seat === seat.number);
-                  apply(
-                    mine
-                      ? { seat: seat.number, holdId: mine.holdId }
-                      : { seat: seat.number, key: crypto.randomUUID() },
-                  );
-                }}
-              />
-            </Aircraft>
-          </div>
-        </div>
+        <CabinView
+          key={code}
+          live={live}
+          departure={flight.departure}
+          onLook={setLookFrom}
+          seats={seats}
+          priceCents={flight.priceCents}
+          busySeat={busySeat}
+          onChoose={(seat) => {
+            const mine = myHolds.find((hold) => hold.seat === seat.number);
+            apply(mine ? { seat: seat.number, holdId: mine.holdId } : { seat: seat.number, key: crypto.randomUUID() });
+          }}
+        />
         {/* Always in sight: at the bottom of a phone, beside the plane on a wide screen */}
         <section
           aria-label={t("Your seats")}
           className="sticky bottom-0 z-20 -mx-4 rounded-t-2xl bg-white shadow-[0_-8px_24px] shadow-deep/15 sm:mx-0 lg:top-6 lg:bottom-auto lg:self-start lg:rounded-2xl lg:shadow-xl lg:shadow-aegean/15"
         >
           <div className="max-lg:hidden">
-            <FlightSummary flight={flight} city={city} />
+            <FlightSummary flight={flight} city={city}>
+              {lookFrom && (
+                <Fragile onFailure={() => setLookFrom(undefined)}>
+                  <Suspense>
+                    <WindowView
+                      key={code}
+                      seats={seats}
+                      from={lookFrom}
+                      departure={flight.departure}
+                      onLost={() => setLookFrom(undefined)}
+                      className="appear absolute inset-0"
+                    />
+                  </Suspense>
+                </Fragile>
+              )}
+            </FlightSummary>
           </div>
           <div className="grid gap-3 px-4 py-4 lg:p-6">
             <div>

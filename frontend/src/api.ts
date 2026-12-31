@@ -61,7 +61,7 @@ function csrfToken(): string | null {
 }
 
 async function change<T>(
-  method: "POST" | "PATCH" | "DELETE",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: object,
   headers?: Record<string, string>,
@@ -124,10 +124,16 @@ export type Flight = {
   availableSeats: number;
   heldSeats: number;
   bookedSeats: number;
+  /** what the booked seats brought in */
+  soldCents: number;
 };
 
-/** What a passenger sees of a flight. */
-export type SearchResult = Omit<Flight, "heldSeats" | "bookedSeats">;
+/**
+ * What a passenger sees of a flight.
+ * @property priceCents the price of a usual seat
+ * @property lowestPriceCents the price of the cheapest free seat. It is higher when only seats with more legroom are left
+ */
+export type SearchResult = Omit<Flight, "heldSeats" | "bookedSeats" | "soldCents"> & { lowestPriceCents: number };
 /** @property back the day of the return flight, or empty. The API does not need it, because a return is its own search */
 export type FlightSearch = { from: string; to: string; date: string; back: string };
 
@@ -155,8 +161,10 @@ export const fetchDays = (from: string, to: string, start: string, days: number,
   get<DayPrice[]>(`/flights/days?${new URLSearchParams({ from, to, start, days: String(days) })}`, signal);
 
 export type SeatStatus = "FREE" | "MINE" | "HELD" | "BOOKED";
-export type Seat = { number: string; status: SeatStatus };
-export type Hold = { holdId: string; seat: string; expiresAt: string };
+/** @property extraCents what a seat with more legroom costs on top of the usual price */
+export type Seat = { number: string; status: SeatStatus; extraCents?: number };
+/** @property priceCents what this seat costs in total */
+export type Hold = { holdId: string; seat: string; expiresAt: string; priceCents: number };
 
 /**
  * When an answer was made.
@@ -186,14 +194,14 @@ export function timeLeft(hold: Hold, answer: Moment, time: number): number {
 
 /** Keep the same key when you repeat a request, so a lost answer cannot turn into a second hold. */
 export const holdSeat = (code: string, seat: string, key: string) =>
-  change<Hold>("POST", `/flights/${encodeURIComponent(code)}/holds`, { seat }, { "Idempotency-Key": key });
+  change<unknown>("POST", `/flights/${encodeURIComponent(code)}/holds`, { seat }, { "Idempotency-Key": key });
 export const releaseHold = (holdId: string) => change<void>("DELETE", `/holds/${holdId}`);
 
 /** Who flies on a held seat. */
 export type TicketRequest = { holdId: string; passenger: { fullName: string; passport: string } };
 
 /** A ticket. Times are local, like the times of a flight. */
-export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bookedSeats"> & {
+export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bookedSeats" | "soldCents"> & {
   code: string;
   /** the same for all the tickets that were bought together */
   tripCode: string;
@@ -246,6 +254,58 @@ export const createFlight = (flight: NewFlight) => post<Flight>("/admin/flights"
 export const changePrice = (code: string, priceCents: number) =>
   change<Flight>("PATCH", `/admin/flights/${code}/price`, { priceCents });
 export const archiveFlight = (code: string) => change<void>("DELETE", `/admin/flights/${code}`);
+
+/**
+ * The time of the airline, which can pass faster than the real one.
+ * @property now what the clocks of the airline show
+ * @property realNow the real time of the same moment
+ * @property speed 1 means that both pass equally fast
+ */
+export type World = { now: string; realNow: string; speed: number };
+
+export const fetchWorld = (signal?: AbortSignal) => get<World>("/world", signal);
+export const changeSpeed = (speed: number) => change<World>("PUT", "/admin/world", { speed });
+export const backToRealTime = () => change<World>("DELETE", "/admin/world");
+
+/** In the order that every flight goes through */
+export const STAGES = [
+  "SCHEDULED",
+  "CHECK_IN_OPEN",
+  "BOARDING",
+  "GATE_CLOSED",
+  "PUSHBACK",
+  "TAXIING",
+  "TAKEOFF",
+  "CLIMBING",
+  "CRUISING",
+  "DESCENDING",
+  "LANDED",
+  "ARRIVED",
+  "COMPLETED",
+] as const;
+export type Stage = (typeof STAGES)[number];
+
+/**
+ * Where a flight is right now.
+ * @property expectedDeparture the departure with the delay that is known by now
+ * @property gate null until the airport announces it
+ */
+export type FlightStatus = Pick<Flight, "code" | "origin" | "destination" | "departure" | "arrival"> & {
+  stage: Stage;
+  expectedDeparture: string;
+  expectedArrival: string;
+  delayMinutes: number;
+  gate: string | null;
+};
+
+export const fetchDepartures = (airport: string, signal?: AbortSignal) =>
+  get<FlightStatus[]>(`/airports/${airport}/departures`, signal);
+
+/** Null gives the decision back to the airline. */
+export type Operations = { delayMinutes: number | null; gate: string | null };
+
+export const changeOperations = (code: string, operations: Operations) =>
+  change<FlightStatus>("PUT", `/admin/flights/${code}/operations`, operations);
 
 /** Returns the temporary password. The API never shows it a second time. */
 export const createAdmin = async (fullName: string, email: string) =>

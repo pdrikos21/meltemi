@@ -11,7 +11,7 @@ export default defineConfig({
     // ws: true forwards the WebSocket too. The API sees the address of the page and accepts only sockets of its own site
     proxy: { "/api": { target: "http://localhost:8090", ws: true } },
   },
-  // The library of the map is this large, and it arrives only when somebody opens the map
+  // The libraries of the map and of the 3D cabin are this large, and each arrives only when somebody opens it
   build: { chunkSizeWarningLimit: 1100 },
   test: { environment: "jsdom" },
 });

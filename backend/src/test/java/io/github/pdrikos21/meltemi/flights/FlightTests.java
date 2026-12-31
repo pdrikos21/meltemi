@@ -51,6 +51,21 @@ class FlightTests {
     }
 
     @Test
+    void aSeatBehindAnExitCostsMoreForItsLegroom() {
+        Flight small = Flight.schedule(Airport.ATH, Airport.SKG, AUGUST_MORNING, 55, 6_900);
+        Flight large = Flight.schedule(Airport.ATH, Airport.SYD, AUGUST_MORNING, 1_090, 70_900);
+
+        assertThat(small.priceCentsOf("14A")).isEqualTo(8_700);
+        assertThat(small.priceCentsOf("26F")).isEqualTo(8_700);
+        assertThat(small.priceCentsOf("13F")).isEqualTo(6_900);
+        assertThat(large.priceCentsOf("13K")).isEqualTo(75_400);
+        assertThat(large.priceCentsOf("14K")).isEqualTo(70_900);
+        // The seats of the rule and the seats of the cabin are the same
+        assertThat(small.seats()).filteredOn(seat -> small.extraCents(seat.number()) > 0).hasSize(12);
+        assertThat(large.seats()).filteredOn(seat -> large.extraCents(seat.number()) > 0).hasSize(16);
+    }
+
+    @Test
     void refusesATimeThatTheClocksSkip() {
         // On 26 March 2028 the clocks in Athens jump from 03:00 to 04:00
         assertThatIllegalArgumentException().isThrownBy(() -> Flight.schedule(Airport.ATH, Airport.SKG,

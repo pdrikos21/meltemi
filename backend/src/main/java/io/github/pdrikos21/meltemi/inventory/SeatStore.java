@@ -32,10 +32,11 @@ class SeatStore {
     /**
      * Takes a free seat of a flight that has not departed.
      *
+     * @param worldNow the time of the airline, which says whether the flight has departed
      * @param maxHolds how many seats one person may hold on one flight at the same time
      * @return false when the seat is not free, the flight is gone or the person holds too many seats
      */
-    boolean hold(HoldRequest request, Instant now, int maxHolds) {
+    boolean hold(HoldRequest request, Instant now, Instant worldNow, int maxHolds) {
         Document activeHolds = new Document("$size", new Document("$filter", new Document("input", "$seats")
                 .append("cond", new Document("$and", List.of(
                         new Document("$eq", List.of("$$this.state", "HELD")),
@@ -43,7 +44,7 @@ class SeatStore {
                         new Document("$gt", List.of("$$this.expiresAt", Date.from(now))))))));
         Document filter = new Document("code", request.flightCode())
                 .append("archivedAt", null)
-                .append("departureAt", new Document("$gt", Date.from(now)))
+                .append("departureAt", new Document("$gt", Date.from(worldNow)))
                 .append("seats", new Document("$elemMatch",
                         new Document("number", request.seat()).append("$or", SeatConditions.free(now).get("$or"))))
                 .append("$expr", new Document("$lt", List.of(activeHolds, maxHolds)));
@@ -55,9 +56,9 @@ class SeatStore {
     }
 
     /** Sells a seat to the person who holds it. The hold id stays, so a cancellation can find the same seat. */
-    boolean book(HeldSeat held, Instant now) {
+    boolean book(HeldSeat held, Instant now, Instant worldNow) {
         Document filter = new Document("code", held.flight().code())
-                .append("departureAt", new Document("$gt", Date.from(now)))
+                .append("departureAt", new Document("$gt", Date.from(worldNow)))
                 .append("seats", new Document("$elemMatch", new Document("number", held.seat())
                         .append("holdId", held.holdId())
                         .append("holderId", held.userId())

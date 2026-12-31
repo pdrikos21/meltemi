@@ -6,6 +6,7 @@ import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -109,6 +110,19 @@ class AdminApiTests {
                 new Update().set("seats.$.expiresAt", Instant.parse("2040-01-01T10:00:00Z")), Flight.class);
         assertThat(admin.patch("/admin/flights/AT40081510/price", "{\"priceCents\":5000}").body())
                 .contains("\"priceCents\":5000,\"availableSeats\":220,\"heldSeats\":0");
+    }
+
+    @Test
+    void theValueOfSoldSeatsIncludesTheirLegroom() throws Exception {
+        admin.post("/admin/flights", flight("ATH", "JTR", "2040-08-15T10:00"));
+        for (String seat : List.of("12A", "14A", "26F")) {
+            mongo.updateFirst(Query.query(Criteria.where("code").is("AS40081510").and("seats.number").is(seat)),
+                    new Update().set("seats.$.state", "BOOKED"), Flight.class);
+        }
+
+        // Three times 149 euros, and two times 18 euros for legroom
+        assertThat(admin.get("/admin/flights").body())
+                .contains("\"heldSeats\":0,\"bookedSeats\":3,\"soldCents\":48300");
     }
 
     @Test

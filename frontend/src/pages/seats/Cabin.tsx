@@ -1,10 +1,13 @@
+import { Check, Clock, X } from "lucide-react";
 import { Fragment, type KeyboardEvent, useRef, useState } from "react";
 import type { Seat } from "../../api";
 import { formatShortPrice } from "../../format";
 import { t } from "../../language";
 import { Exits } from "./Aircraft";
+import { FABRIC } from "./cabin3d/colours";
+import type { View } from "./cabinChoice";
 import { LOOKS, SeatChange, SeatShape } from "./SeatShape";
-import { layoutOf, placeOf, type Row, seatAfterKey, SINGLE_AISLE, toRows } from "./seatPlan";
+import { layoutOf, legroomOf, placeOf, type Row, seatAfterKey, SINGLE_AISLE, toRows } from "./seatPlan";
 
 const ROW = "grid items-center justify-center";
 const ONE_AISLE = "grid-cols-[repeat(3,minmax(0,2.75rem))_1.75rem_repeat(3,minmax(0,2.75rem))] gap-1";
@@ -12,7 +15,7 @@ const TWO_AISLES =
   "grid-cols-[repeat(2,minmax(0,2.75rem))_1.25rem_repeat(4,minmax(0,2.75rem))_1.25rem_repeat(2,minmax(0,2.75rem))] gap-0.5 sm:gap-1 sm:grid-cols-[repeat(2,minmax(0,2.75rem))_1.75rem_repeat(4,minmax(0,2.75rem))_1.75rem_repeat(2,minmax(0,2.75rem))]";
 const HEADING = "text-center text-sm font-medium text-deep/75 tabular-nums";
 
-const isTaken = (seat: Seat) => seat.status === "HELD" || seat.status === "BOOKED";
+export const isTaken = (seat: Seat) => seat.status === "HELD" || seat.status === "BOOKED";
 
 /** Whether the seats change by themselves at this moment. */
 export function LiveSign({ live }: { live: boolean }) {
@@ -24,13 +27,29 @@ export function LiveSign({ live }: { live: boolean }) {
   );
 }
 
-export function Legend() {
+/** The signs that the seats of the 3D cabin carry. */
+function SignOf({ status }: { status: Exclude<Seat["status"], "FREE"> }) {
+  const Icon = { MINE: Check, HELD: Clock, BOOKED: X }[status];
+  return <Icon className="size-4.5" strokeWidth={2.5} />;
+}
+
+/** What the states look like. In 3D the colour is the fabric of the seat. */
+export function Legend({ view }: { view: View }) {
   return (
     <ul className="grid grid-cols-4 rounded-2xl bg-white py-3 text-sm shadow-lg shadow-aegean/10 sm:divide-x sm:divide-line sm:text-base">
       {(["FREE", "MINE", "HELD", "BOOKED"] as const).map((status) => (
         <li key={status} className="flex flex-col items-center justify-center gap-1 sm:flex-row sm:gap-3">
           <span aria-hidden="true" className="relative flex size-10 items-center justify-center">
-            <SeatShape status={status} />
+            {view === "2D" ? (
+              <SeatShape status={status} />
+            ) : (
+              <span
+                className={`flex size-8 items-center justify-center rounded-lg shadow-sm shadow-deep/30 ${status === "MINE" ? "text-white" : "text-deep/75"}`}
+                style={{ background: FABRIC[status] }}
+              >
+                {status !== "FREE" && <SignOf status={status} />}
+              </span>
+            )}
           </span>
           <span className="capitalize">{t(LOOKS[status].word)}</span>
         </li>
@@ -39,7 +58,7 @@ export function Legend() {
   );
 }
 
-type Props = {
+export type CabinProps = {
   seats: Seat[];
   priceCents: number;
   /** the seat whose answer we wait for */
@@ -47,11 +66,16 @@ type Props = {
   onChoose: (seat: Seat) => void;
 };
 
+type Props = CabinProps & {
+  /** called with every seat that gets the focus */
+  onVisit?: (seat: string) => void;
+};
+
 /**
  * The cabin from above. Tab enters it once and the arrow keys move inside it,
  * because hundreds of stops of the Tab key would lock out everyone who uses a keyboard.
  */
-export function Cabin({ seats, priceCents, busySeat, onChoose }: Props) {
+export function Cabin({ seats, priceCents, busySeat, onChoose, onVisit }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const [visited, setVisited] = useState<string>();
   const rows = toRows(seats);
@@ -75,18 +99,22 @@ export function Cabin({ seats, priceCents, busySeat, onChoose }: Props) {
       const busy = seat.number === busySeat;
       const place = placeOf(seat.number);
       const word = busy ? t("one moment") : t(LOOKS[seat.status].word);
+      const about = seat.extraCents ? `${place}, ${t("more legroom")}` : place;
       return (
         <div key={letter} role="gridcell">
           <button
             type="button"
             data-seat={seat.number}
-            aria-label={`${seat.number}, ${place}, ${word}`}
-            data-tip={`${seat.number}, ${place}, ${seat.status === "FREE" ? formatShortPrice(priceCents) : word}`}
+            aria-label={`${seat.number}, ${about}, ${word}`}
+            data-tip={`${seat.number}, ${about}, ${seat.status === "FREE" ? formatShortPrice(priceCents + (seat.extraCents ?? 0)) : word}`}
             // Taken seats stay reachable, so a screen reader can explore the whole cabin
             aria-disabled={isTaken(seat) || undefined}
             aria-pressed={seat.status === "MINE"}
             tabIndex={seat.number === entrance ? 0 : -1}
-            onFocus={() => setVisited(seat.number)}
+            onFocus={() => {
+              setVisited(seat.number);
+              onVisit?.(seat.number);
+            }}
             onClick={() => !isTaken(seat) && onChoose(seat)}
             // The margin keeps a focused seat above the panel at the bottom of a phone
             className={`seat-tip relative flex h-11 w-full items-center justify-center rounded-lg transition-transform ${isTaken(seat) ? "cursor-not-allowed" : "motion-safe:hover:scale-115"} ${busy ? "animate-pulse" : ""} scroll-my-72 hover:z-10 focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-deep lg:scroll-my-16`}
@@ -115,7 +143,13 @@ export function Cabin({ seats, priceCents, busySeat, onChoose }: Props) {
       </div>
       {rows.map((one) => (
         <Fragment key={one.number}>
-          {layout.exits.includes(one.number) && <Exits />}
+          {legroomOf(one) > 0 && (
+            <Exits>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs tracking-normal text-emerald-800">
+                {t("More legroom")}, +{formatShortPrice(legroomOf(one))}
+              </span>
+            </Exits>
+          )}
           <div role="row" className={row}>
             {layout.blocks.map((letters, index) => (
               <Fragment key={letters[0]}>

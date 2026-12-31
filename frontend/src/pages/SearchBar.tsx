@@ -4,9 +4,9 @@ import { type ReactNode, useId, useState } from "react";
 import { type FieldError, useForm } from "react-hook-form";
 import type { Airport, FlightSearch } from "../api";
 import { AirportOptions } from "../components/AirportOptions";
-import { localDay } from "../format";
 import { t, type Words } from "../language";
 import { searchSchema } from "./searchRules";
+import { useDay } from "../world";
 
 const CONTROL =
   "block h-8 w-full cursor-pointer appearance-none bg-transparent text-lg font-semibold text-deep outline-none";
@@ -67,6 +67,7 @@ export function SearchBar({ airports, values, onSearch }: Props) {
   });
   const { errors } = formState;
   const [turns, setTurns] = useState(0);
+  const day = useDay();
 
   function swap() {
     const { from, to } = getValues();
@@ -121,7 +122,7 @@ export function SearchBar({ airports, values, onSearch }: Props) {
           error={errors.date}
           narrow
         >
-          {(control) => <input type="date" min={localDay(0)} {...control} {...register("date")} />}
+          {(control) => <input type="date" min={day(0)} {...control} {...register("date")} />}
         </Part>
         <Part
           label={t("Return, if any")}

@@ -22,6 +22,7 @@ const SeatsPage = lazy(async () => ({ default: (await import("./pages/seats/Seat
 const CheckoutPage = lazy(async () => ({ default: (await import("./pages/bookings/CheckoutPage")).CheckoutPage }));
 const TicketPage = lazy(async () => ({ default: (await import("./pages/bookings/TicketPage")).TicketPage }));
 const TripPage = lazy(async () => ({ default: (await import("./pages/bookings/TripPage")).TripPage }));
+const ControlRoom = lazy(async () => ({ default: (await import("./pages/admin/ControlRoom")).ControlRoom }));
 const Timetable = lazy(async () => ({ default: (await import("./pages/admin/Timetable")).Timetable }));
 const Credits = lazy(async () => ({ default: (await import("./pages/Credits")).Credits }));
 const NewFlight = lazy(async () => ({ default: (await import("./pages/admin/NewFlight")).NewFlight }));
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="bookings/:code" element={<Guard allow="passenger">{() => <TicketPage />}</Guard>} />
         <Route path="trips/:code" element={<Guard allow="passenger">{() => <TripPage />}</Guard>} />
         <Route path="admin/flights" element={<Guard allow="admin">{() => <Timetable />}</Guard>} />
+        <Route path="admin/control" element={<Guard allow="admin">{() => <ControlRoom />}</Guard>} />
         <Route path="admin/flights/new" element={<Guard allow="admin">{() => <NewFlight />}</Guard>} />
         <Route path="admin/users/new" element={<Guard allow="admin">{() => <NewAdmin />}</Guard>} />
         {/* Whoever scans a ticket usually has no account */}

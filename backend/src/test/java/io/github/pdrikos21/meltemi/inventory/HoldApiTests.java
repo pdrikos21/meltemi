@@ -77,8 +77,9 @@ class HoldApiTests {
         assertThat(held.statusCode()).isEqualTo(201);
         assertThat(held.body()).contains("\"holdId\":\"h_", "\"seat\":\"12A\"",
                 "\"expiresAt\":\"2040-08-");
+        // The cabin says the same about the hold, and also what the seat costs
         assertThat(seats(maria)).contains("{\"number\":\"12A\",\"status\":\"MINE\"}", "\"availableSeats\":219",
-                "\"myHolds\":[" + held.body() + "]");
+                "\"myHolds\":[" + held.body().replace("}", ",\"priceCents\":6900}") + "]");
         assertThat(seats(nikos)).contains("{\"number\":\"12A\",\"status\":\"HELD\"}", "\"myHolds\":[]")
                 .doesNotContain("h_");
     }

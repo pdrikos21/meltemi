@@ -4,10 +4,9 @@ import static io.github.pdrikos21.meltemi.Together.allAtOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,11 +20,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DuplicateKeyException;
 
+import io.github.pdrikos21.meltemi.TestClock;
 import io.github.pdrikos21.meltemi.TestcontainersConfiguration;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = "meltemi.demo.enabled=true")
 class FlightSetupTests {
+
+    private static final String START = "2027-08-01T08:00:00Z";
 
     /** Stops the clock on 1 August 2027, so the timetable is always the same. */
     @TestConfiguration
@@ -33,8 +35,8 @@ class FlightSetupTests {
 
         @Bean
         @Primary
-        Clock fixedClock() {
-            return Clock.fixed(Instant.parse("2027-08-01T08:00:00Z"), ZoneOffset.UTC);
+        TestClock testClock() {
+            return new TestClock(START);
         }
     }
 
@@ -46,6 +48,9 @@ class FlightSetupTests {
 
     @Autowired
     private FlightRepository flights;
+
+    @Autowired
+    private TestClock clock;
 
     @Test
     void fillsTwoWeeksAndAddsNothingTheSecondTime() {
@@ -64,6 +69,25 @@ class FlightSetupTests {
         // Whichever was faster, every flight exists once and was counted once
         assertThat(created.getFirst() + created.getLast()).isEqualTo(ALL_FLIGHTS);
         assertThat(flights.count()).isEqualTo(ALL_FLIGHTS);
+    }
+
+    @Test
+    void aNewDayBringsItsFlights() {
+        setup.keepTimetableFull();
+        assertThat(flights.count()).isEqualTo(ALL_FLIGHTS);
+
+        clock.forward(Duration.ofDays(1));
+        try {
+            setup.keepTimetableFull();
+            // One more day at the end of the two weeks, and nothing twice
+            assertThat(flights.count()).isEqualTo(ALL_FLIGHTS + ALL_FLIGHTS / 14);
+            assertThat(flights.findByCode("AT27081610")).isPresent();
+        } finally {
+            // The other tests expect the timetable of the first day
+            clock.set(START);
+            flights.deleteAll();
+            setup.createDemoFlights();
+        }
     }
 
     @Test

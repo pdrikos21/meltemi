@@ -5,12 +5,12 @@ import { firstName } from "../components/AccountMenu";
 import { Hero } from "../components/Hero";
 import { useTitle } from "../components/Page";
 import { Problem } from "../components/Problem";
-import { localDay } from "../format";
 import { t } from "../language";
 import { Explore } from "./Explore";
 import { ResultsPage } from "./results/ResultsPage";
 import { SearchBar } from "./SearchBar";
 import { searchParams, searchSchema } from "./searchRules";
+import { useDay } from "../world";
 
 type FormProps = { values: FlightSearch; onSearch: (search: FlightSearch) => void };
 
@@ -50,10 +50,11 @@ function StartPage({ account, values, onSearch }: FormProps & { account: Account
 export function Search({ account }: { account: Account }) {
   // The search lives in the address, so the back button and shared links work
   const [params, setParams] = useSearchParams();
+  const day = useDay();
   const values = {
     from: params.get("from") ?? "ATH",
     to: params.get("to") ?? "",
-    date: params.get("date") ?? localDay(1),
+    date: params.get("date") ?? day(1),
     back: params.get("back") ?? "",
   };
   const search = searchSchema.safeParse(values);

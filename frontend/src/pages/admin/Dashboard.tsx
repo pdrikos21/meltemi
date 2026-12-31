@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, CalendarPlus, Euro, type LucideIcon, Ticket, Timer, UserPlus } from "lucide-react";
+import { CalendarClock, CalendarPlus, Euro, type LucideIcon, RadioTower, Ticket, Timer, UserPlus } from "lucide-react";
 import { Link } from "react-router";
 import { useCity } from "../../airports";
 import { type Account, fetchTimetable, type Flight } from "../../api";
@@ -35,10 +35,9 @@ function Numbers({ flights }: { flights: Flight[] }) {
         <Tile label={t("Upcoming flights")} value={formatNumber(flights.length)} icon={CalendarClock} />
         <Tile label={t("Seats sold")} value={formatNumber(total(flights, (flight) => flight.bookedSeats))} icon={Ticket} />
         <Tile label={t("Seats held now")} value={formatNumber(total(flights, (flight) => flight.heldSeats))} icon={Timer} />
-        {/* Exact, because the price of a flight cannot change after its first passenger */}
         <Tile
           label={t("Value of sold seats")}
-          value={formatPrice(total(flights, (flight) => flight.bookedSeats * flight.priceCents))}
+          value={formatPrice(total(flights, (flight) => flight.soldCents))}
           icon={Euro}
         />
       </dl>
@@ -75,6 +74,7 @@ function Numbers({ flights }: { flights: Flight[] }) {
 
 const SHORTCUTS = [
   { to: "/admin/flights", text: "Timetable", icon: CalendarClock },
+  { to: "/admin/control", text: "Control room", icon: RadioTower },
   { to: "/admin/flights/new", text: "New flight", icon: CalendarPlus },
   { to: "/admin/users/new", text: "Add administrator", icon: UserPlus },
 ] as const;

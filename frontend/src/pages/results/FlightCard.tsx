@@ -74,7 +74,7 @@ export function FlightCard({ flight, back, city }: { flight: SearchResult; back:
         <span className="absolute -top-3 -left-3 size-6 rounded-full bg-foam" aria-hidden="true" />
         <span className="absolute -top-3 -right-3 size-6 rounded-full bg-foam lg:hidden" aria-hidden="true" />
         <span className="absolute -bottom-3 -left-3 size-6 rounded-full bg-foam max-lg:hidden" aria-hidden="true" />
-        <p className="text-4xl font-bold tracking-tight tabular-nums">{formatPrice(flight.priceCents)}</p>
+        <p className="text-4xl font-bold tracking-tight tabular-nums">{formatPrice(flight.lowestPriceCents)}</p>
         <p className="text-deep/75">{t("per seat")}</p>
         <p className={`mb-4 ${availableSeats < 10 ? "font-semibold text-red-700" : "text-deep/75"}`}>
           {seatsText(availableSeats)}

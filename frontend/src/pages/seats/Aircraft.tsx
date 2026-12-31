@@ -79,11 +79,12 @@ function Wing({ right }: { right?: boolean }) {
 const WINDOWS =
   "absolute top-6 bottom-2 w-1 rounded-full bg-[repeating-linear-gradient(to_bottom,#7f97b8_0_1.25rem,transparent_1.25rem_3rem)]";
 
-/** The marks of an emergency exit, on both sides of the cabin. */
-export function Exits() {
+/** The marks of an emergency exit, on both sides of the cabin, with what is special about the row behind it. */
+export function Exits({ children }: { children?: ReactNode }) {
   return (
-    <div aria-hidden="true" className="flex justify-between text-[0.625rem] font-bold tracking-wider text-red-700">
+    <div aria-hidden="true" className="flex items-center justify-between text-[0.625rem] font-bold tracking-wider text-red-700">
       <span>&laquo; {t("EXIT")}</span>
+      {children}
       <span>{t("EXIT")} &raquo;</span>
     </div>
   );

@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "./account";
 import App from "./App";
-import { addDays } from "./format";
+import { addDays, localDay } from "./format";
 import { preferredLanguage, speak } from "./language";
 import { closeAllToasts } from "./toasts";
 
@@ -322,9 +322,11 @@ const flight = {
   arrival: "2027-08-13T10:55:00",
   durationMinutes: 55,
   priceCents: 6900,
+  lowestPriceCents: 6900,
   availableSeats: 220,
   heldSeats: 0,
   bookedSeats: 0,
+  soldCents: 0,
 };
 const sold = {
   ...flight,
@@ -333,6 +335,7 @@ const sold = {
   departure: "2027-08-14T08:00:00",
   availableSeats: 217,
   heldSeats: 1,
+  soldCents: 15600,
   bookedSeats: 2,
 };
 
@@ -388,8 +391,8 @@ test("an administrator starts with the numbers of the coming flights", async () 
   open("/");
 
   expect(await screen.findByRole("heading", { name: "Welcome, Meltemi" })).toBeTruthy();
-  // Two seats of 69 euros
-  expect(await screen.findByText("\u20ac138.00")).toBeTruthy();
+  // Two seats of 69 euros, and one of them has more legroom
+  expect(await screen.findByText("\u20ac156.00")).toBeTruthy();
   expect(await screen.findByText("Athens to London")).toBeTruthy();
   expect(screen.getByText("2 sold, 217 free")).toBeTruthy();
 });
@@ -522,6 +525,10 @@ test("a search from a link works, and can be tried again", async () => {
   expect(await screen.findByText("217 seats free")).toBeTruthy();
 });
 
+/** The rows behind the exits cost 18 euros more. */
+const legroom = (seat: string) => (/^(14|26)[A-F]$/.test(seat) ? { extraCents: 1800 } : {});
+const priceOf = (seat: string) => flight.priceCents + (legroom(seat).extraCents ?? 0);
+
 /** The cabin of the API: 36 rows of six seats and a last row without C and D. */
 function cabin(mine: Record<string, number>, others: Record<string, string> = {}) {
   const { heldSeats: _held, bookedSeats: _booked, ...result } = flight;
@@ -534,11 +541,16 @@ function cabin(mine: Record<string, number>, others: Record<string, string> = {}
     body: {
       flight: result,
       now: new Date(now).toISOString(),
-      seats: numbers.map((number) => ({ number, status: number in mine ? "MINE" : (others[number] ?? "FREE") })),
+      seats: numbers.map((number) => ({
+        number,
+        status: number in mine ? "MINE" : (others[number] ?? "FREE"),
+        ...legroom(number),
+      })),
       myHolds: Object.entries(mine).map(([seat, timeLeft]) => ({
         holdId: `h_${seat}`,
         seat,
         expiresAt: new Date(now + timeLeft).toISOString(),
+        priceCents: priceOf(seat),
       })),
     },
   };
@@ -557,6 +569,7 @@ function heldSeats(...flights: [typeof flight, Record<string, number>][]) {
       holdId: `h_${seat}`,
       seat,
       expiresAt: new Date(now + left).toISOString(),
+      priceCents: priceOf(seat),
     }));
   return {
     status: 200,
@@ -633,6 +646,18 @@ test("the arrow keys walk through the cabin", async () => {
   expect(focused()).toBe("37E");
   // Tab stops once inside the cabin
   expect(document.querySelectorAll("[data-seat][tabindex='0']")).toHaveLength(1);
+});
+
+test("a seat with more legroom says what it costs, and the total knows it", async () => {
+  signInPassenger();
+  answers["GET /flights/AT27081310/seats"] = cabin({ "14A": 500_000, "12A": 500_000 });
+  open("/flights/AT27081310/seats");
+  const seat = await screen.findByRole("button", { name: "14B, middle, more legroom, available" });
+  expect(seat.getAttribute("data-tip")).toBe("14B, middle, more legroom, \u20ac87");
+  expect(screen.getByRole("button", { name: "13B, middle, available" }).getAttribute("data-tip")).toContain("\u20ac69");
+  // One sign for each of the two rows
+  expect(screen.getAllByText("More legroom, +\u20ac18")).toHaveLength(2);
+  expect(screen.getAllByText("\u20ac156.00").length).toBeGreaterThan(0);
 });
 
 test("the seats change by themselves while the connection is open", async () => {
@@ -1045,4 +1070,86 @@ test("a new passenger has no bookings yet", async () => {
   open("/bookings");
 
   expect(await screen.findByText("You have no bookings yet.")).toBeTruthy();
+});
+
+const departure = {
+  code: "AT27081310",
+  origin: "ATH",
+  destination: "SKG",
+  stage: "CHECK_IN_OPEN",
+  departure: "2027-08-13T10:00:00",
+  expectedDeparture: "2027-08-13T10:00:00",
+  arrival: "2027-08-13T10:55:00",
+  expectedArrival: "2027-08-13T10:55:00",
+  delayMinutes: 0,
+  gate: "B1",
+};
+/** The time of the airline, this many days ahead of the real one. */
+const world = (speed: number, daysAhead = 0) => ({
+  status: 200,
+  body: {
+    now: new Date(Date.now() + daysAhead * 86_400_000).toISOString(),
+    realNow: new Date().toISOString(),
+    speed,
+  },
+});
+
+test("an administrator makes time fast, and delays a flight", async () => {
+  signInAdmin();
+  answers["GET /world"] = world(1);
+  answers["PUT /admin/world"] = world(60);
+  answers["GET /airports/ATH/departures"] = { status: 200, body: [departure] };
+  answers["PUT /admin/flights/AT27081310/operations"] = { status: 200, body: { ...departure, delayMinutes: 45 } };
+  const user = open("/admin/control");
+
+  // In real time nobody needs a notice about it
+  expect(await screen.findByText("Real time in Athens")).toBeTruthy();
+  expect(screen.queryByText("Simulated time in Athens:")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "60 times as fast" }));
+  expect(await screen.findByText("Simulated time in Athens:")).toBeTruthy();
+  expect(sentTo("PUT /admin/world")[0]?.body).toEqual({ speed: 60 });
+  expect(screen.getByRole("button", { name: "60 times as fast" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Back to real time" })).toBeTruthy();
+
+  expect(await screen.findByText("Check-in open")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Change AT27081310" }));
+  await user.type(screen.getByLabelText("Delay in minutes"), "999");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(screen.getByRole("alert").textContent).toBe("Write a delay from 0 to 300 minutes.");
+  expect(sentTo("PUT /admin/flights/AT27081310/operations")).toHaveLength(0);
+
+  await user.clear(screen.getByLabelText("Delay in minutes"));
+  await user.type(screen.getByLabelText("Delay in minutes"), "45");
+  await user.clear(screen.getByLabelText("Gate"));
+  await user.type(screen.getByLabelText("Gate"), "a7");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("The changes of AT27081310 were saved.")).toBeTruthy();
+  expect(sentTo("PUT /admin/flights/AT27081310/operations")[0]?.body).toEqual({ delayMinutes: 45, gate: "A7" });
+});
+
+test("a flight that has left its gate offers no change", async () => {
+  signInAdmin();
+  answers["GET /world"] = world(1);
+  answers["GET /airports/ATH/departures"] = {
+    status: 200,
+    body: [{ ...departure, stage: "TAXIING", delayMinutes: 20, expectedDeparture: "2027-08-13T10:20:00" }],
+  };
+  open("/admin/control");
+
+  expect(await screen.findByText("Taxiing")).toBeTruthy();
+  expect(screen.getByText("20 minutes late")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Change AT27081310" })).toBeNull();
+});
+
+test("a search starts from the day of the airline, not of the device", async () => {
+  signInPassenger();
+  answers["GET /world"] = world(1, 3);
+  open("/");
+
+  const date = (await screen.findByLabelText("Departure")) as HTMLInputElement;
+  const inThreeDays = new Date(Date.now() + 3 * 86_400_000);
+  await waitFor(() => expect(date.min).toBe(localDay(0, inThreeDays)));
+  // The first suggestion is the tomorrow of the airline
+  expect(date.value).toBe(localDay(1, inThreeDays));
+  expect(await screen.findByText("Simulated time in Athens:")).toBeTruthy();
 });

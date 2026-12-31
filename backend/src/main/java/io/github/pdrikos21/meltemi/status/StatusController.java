@@ -1,7 +1,5 @@
 package io.github.pdrikos21.meltemi.status;
 
-import java.time.Clock;
-
 import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Reports whether the API can reach a database that supports transactions and has flights to sell. */
 @RestController
@@ -24,12 +23,12 @@ public class StatusController {
 
     private final MongoTemplate mongo;
     private final FlightRepository flights;
-    private final Clock clock;
+    private final WorldClock world;
 
-    public StatusController(MongoTemplate mongo, FlightRepository flights, Clock clock) {
+    public StatusController(MongoTemplate mongo, FlightRepository flights, WorldClock world) {
         this.mongo = mongo;
         this.flights = flights;
-        this.clock = clock;
+        this.world = world;
     }
 
     @GetMapping
@@ -39,7 +38,7 @@ public class StatusController {
             Document hello = mongo.executeCommand(new Document("hello", 1));
             String replicaSet = hello.getString("setName");
             boolean writable = hello.getBoolean("isWritablePrimary", false);
-            long upcomingFlights = flights.countByArchivedAtIsNullAndDepartureAtAfter(clock.instant());
+            long upcomingFlights = flights.countByArchivedAtIsNullAndDepartureAtAfter(world.now());
             return ResponseEntity.ok(new SystemStatus("UP", "UP", replicaSet, replicaSet != null && writable,
                     upcomingFlights));
         } catch (DataAccessException e) {

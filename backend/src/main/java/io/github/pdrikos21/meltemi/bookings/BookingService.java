@@ -27,6 +27,7 @@ import io.github.pdrikos21.meltemi.inventory.HeldSeats;
 import io.github.pdrikos21.meltemi.payments.Payment;
 import io.github.pdrikos21.meltemi.payments.PaymentService;
 import io.github.pdrikos21.meltemi.web.ApiException;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Turns paid holds into tickets, and a ticket back into a free seat. */
 @Service
@@ -40,15 +41,17 @@ class BookingService {
     private final MongoTemplate mongo;
     private final Transactions transactions;
     private final Clock clock;
+    private final WorldClock world;
 
     BookingService(HeldSeats heldSeats, PaymentService payments, BookingRepository bookings, MongoTemplate mongo,
-            Transactions transactions, Clock clock) {
+            Transactions transactions, Clock clock, WorldClock world) {
         this.heldSeats = heldSeats;
         this.payments = payments;
         this.bookings = bookings;
         this.mongo = mongo;
         this.transactions = transactions;
         this.clock = clock;
+        this.world = world;
     }
 
     /**
@@ -159,7 +162,7 @@ class BookingService {
     /** Runs in a transaction: the seat, the refund, the booking, the key and the news are saved together. */
     private Booking cancelNow(Booking booking, String requestId) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        if (!booking.departureAt().isAfter(now)) {
+        if (!booking.departureAt().isAfter(world.now())) {
             throw new ApiException(HttpStatus.CONFLICT, "FLIGHT_DEPARTED");
         }
         // The hold id proves that the seat is still sold to this booking and not to the next passenger

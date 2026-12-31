@@ -272,6 +272,23 @@ class BookingApiTests {
     }
 
     @Test
+    void aSeatWithMoreLegroomCostsTheSameEverywhere() throws Exception {
+        TestBrowser maria = passenger("maria");
+        assertThat(maria.get(FLIGHT + "/seats").body()).contains(
+                "{\"number\":\"14A\",\"status\":\"FREE\",\"extraCents\":1800}", "{\"number\":\"13A\",\"status\":\"FREE\"}");
+        List<String> holds = List.of(hold(maria, "14A"), hold(maria, "12A"));
+        assertThat(maria.get("/holds").body()).contains("\"priceCents\":8700}", "\"priceCents\":6900}");
+
+        HttpResponse<String> paid = pay(maria, holds, GOOD_CARD);
+        assertThat(paid.body()).contains("\"amountCents\":15600");
+        List<String> tickets = codes(book(maria, holds, value(paid, "paymentId"), key()));
+
+        assertThat(bookings.findAll()).extracting(Booking::priceCents).containsExactlyInAnyOrder(8_700L, 6_900L);
+        cancel(maria, tickets.getFirst(), key());
+        assertThat(mongo.findAll(Payment.class)).extracting(Payment::refundedCents).containsExactly(8_700L);
+    }
+
+    @Test
     void aTicketFromBeforeTheTripsStillWorks() throws Exception {
         TestBrowser maria = passenger("maria");
         String code = ticket(maria, FLIGHT, "9A");

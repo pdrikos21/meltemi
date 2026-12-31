@@ -10,6 +10,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { Logo } from "./Logo";
 import { Page } from "./Page";
 import { Toasts } from "./Toasts";
+import { WorldBanner } from "./WorldBanner";
 
 /** The links of the header. Each one also lights up for the screens behind it. */
 function linksFor(account: Account): { to: string; text: Words; covers: (path: string) => boolean }[] {
@@ -18,6 +19,7 @@ function linksFor(account: Account): { to: string; text: Words; covers: (path: s
   if (account.role === "ADMIN") {
     return [
       { to: "/admin/flights", text: "Timetable", covers: (path) => path.startsWith("/admin/flights") },
+      { to: "/admin/control", text: "Control room", covers: (path) => path.startsWith("/admin/control") },
       { to: "/admin/users/new", text: "Add administrator", covers: (path) => path.startsWith("/admin/users") },
       own,
     ];
@@ -96,6 +98,7 @@ export function Layout() {
             </div>
           </div>
         </header>
+        <WorldBanner />
         <Toasts />
         {/* Most screens arrive with their first visit */}
         <Suspense

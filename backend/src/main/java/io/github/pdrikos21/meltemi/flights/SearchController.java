@@ -1,6 +1,5 @@
 package io.github.pdrikos21.meltemi.flights;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.pdrikos21.meltemi.web.ApiException;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Finds flights for passengers. */
 @RestController
@@ -25,11 +25,11 @@ class SearchController {
     private static final int MAX_DAYS = 31;
 
     private final FlightSummaries flights;
-    private final Clock clock;
+    private final WorldClock world;
 
-    SearchController(FlightSummaries flights, Clock clock) {
+    SearchController(FlightSummaries flights, WorldClock world) {
         this.flights = flights;
-        this.clock = clock;
+        this.world = world;
     }
 
     /** @param date day of departure as the clocks at the origin show it */
@@ -48,14 +48,15 @@ class SearchController {
             throw invalid("days");
         }
         Map<LocalDate, Long> lowest = withFreeSeats(from, to, start, days).stream().collect(Collectors.toMap(
-                flight -> LocalDate.ofInstant(flight.departureAt(), from.zone()), FlightSummary::priceCents, Math::min));
+                flight -> LocalDate.ofInstant(flight.departureAt(), from.zone()), FlightSummary::lowestPriceCents,
+                Math::min));
         return start.datesUntil(start.plusDays(days)).map(day -> new DayPrice(day, lowest.get(day))).toList();
     }
 
     /** Where a passenger can go from one airport in the coming weeks, the cheapest city first. */
     @GetMapping("/api/v1/destinations")
     List<Destination> destinations(@RequestParam("from") Airport from) {
-        Instant now = clock.instant();
+        Instant now = world.now();
         return flights.bestOffers(from, now, now.plus(MAX_DAYS, ChronoUnit.DAYS)).stream()
                 .map(offer -> Destination.of(from, offer)).toList();
     }
@@ -69,7 +70,7 @@ class SearchController {
         Instant firstMoment = start.atStartOfDay(from.zone()).toInstant();
         Instant end = start.plusDays(days).atStartOfDay(from.zone()).toInstant();
         return flights.find(Criteria.where("origin").is(from).and("destination").is(to)
-                .and("departureAt").gt(clock.instant()).gte(firstMoment).lt(end)
+                .and("departureAt").gt(world.now()).gte(firstMoment).lt(end)
                 .and("archivedAt").is(null))
                 .stream().filter(flight -> flight.availableSeats() > 0).toList();
     }

@@ -1,6 +1,6 @@
 import { Clock, X } from "lucide-react";
 import { type Hold, type SeatMap, timeLeft } from "../../api";
-import { formatCountdown, formatList, formatPrice } from "../../format";
+import { formatCountdown, formatList, formatPrice, formatShortPrice } from "../../format";
 import { t } from "../../language";
 import { LAST_MINUTE, useTime } from "../../time";
 import { NextStep } from "./NextStep";
@@ -17,7 +17,7 @@ type Props = {
 export function MySeats({ map, back, busySeat, onRelease }: Props) {
   const time = useTime();
   const holds = map.myHolds;
-  const total = formatPrice(map.flight.priceCents * holds.length);
+  const total = formatPrice(holds.reduce((sum, hold) => sum + hold.priceCents, 0));
   const ending = holds.filter((hold) => timeLeft(hold, map, time) <= LAST_MINUTE).map((hold) => hold.seat);
 
   return (
@@ -39,7 +39,14 @@ export function MySeats({ map, back, busySeat, onRelease }: Props) {
                 className={`appear flex items-center gap-2 rounded-xl pl-3 ${last ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
               >
                 <span className="font-bold text-deep tabular-nums lg:text-lg">{hold.seat}</span>
-                <span className="text-deep/75 capitalize max-lg:hidden">{placeOf(hold.seat)}</span>
+                <span className="text-deep/75 max-lg:hidden">
+                  <span className="inline-block first-letter:uppercase">{placeOf(hold.seat)}</span>
+                  {hold.priceCents > map.flight.priceCents && (
+                    <span className="whitespace-nowrap">
+                      , +{formatShortPrice(hold.priceCents - map.flight.priceCents)}
+                    </span>
+                  )}
+                </span>
                 <span className="ml-auto flex items-center gap-1.5 font-semibold">
                   <Clock className="size-4 max-lg:hidden" aria-hidden="true" />
                   <span className="tabular-nums">{formatCountdown(timeLeft(hold, map, time))}</span>

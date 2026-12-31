@@ -13,6 +13,6 @@ import io.github.pdrikos21.meltemi.flights.SearchResult;
  */
 record MyHolds(Instant now, List<HeldFlight> flights) {
 
-    record HeldFlight(SearchResult flight, List<Hold> holds) {
+    record HeldFlight(SearchResult flight, List<SeatMap.MyHold> holds) {
     }
 }

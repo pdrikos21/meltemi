@@ -3,9 +3,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { type FlightSearch, fetchDays } from "../../api";
-import { addDays, formatShortPrice, localDay, shortDay } from "../../format";
+import { addDays, formatShortPrice, shortDay } from "../../format";
 import { t } from "../../language";
 import { searchParams } from "../searchRules";
+import { useDay } from "../../world";
 
 const DAYS = 5;
 
@@ -15,7 +16,7 @@ const ARROW =
 /** Five days around the chosen one, each with its lowest price. */
 export function DayStrip({ search }: { search: FlightSearch }) {
   const { from, to, date, back } = search;
-  const today = localDay(0);
+  const today = useDay()(0);
   // The chosen day stands in the middle, unless that would show days that have passed
   const middle = addDays(date, -2);
   const start = middle < today && date >= today ? today : middle;

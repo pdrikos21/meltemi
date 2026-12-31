@@ -10,7 +10,7 @@ import { allHolds, firstToEnd } from "./useCheckout";
 type City = (code: string) => string;
 
 export const totalOf = (checkout: Checkout) =>
-  checkout.flights.reduce((sum, { flight, holds }) => sum + flight.priceCents * holds.length, 0);
+  allHolds(checkout).reduce((sum, hold) => sum + hold.priceCents, 0);
 
 /** True when a flight leaves from the airport of the flight before, but earlier than that one lands. */
 const isTooEarly = (flights: HeldFlight[], index: number) => {
@@ -43,8 +43,9 @@ function FlightSeats({ held, city, tooEarly }: { held: HeldFlight; city: City; t
           <li key={hold.holdId} className="appear flex justify-between gap-4">
             <span>
               <span className="font-semibold">{t("Seat {{seat}}", { seat: hold.seat })}</span>, {placeOf(hold.seat)}
+              {hold.priceCents > flight.priceCents && `, ${t("more legroom")}`}
             </span>
-            <span className="tabular-nums">{formatPrice(flight.priceCents)}</span>
+            <span className="tabular-nums">{formatPrice(hold.priceCents)}</span>
           </li>
         ))}
       </ul>

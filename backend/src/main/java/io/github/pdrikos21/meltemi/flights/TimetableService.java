@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import io.github.pdrikos21.meltemi.web.ApiException;
+import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** What administrators do with the flights. */
 @Service
@@ -23,17 +24,20 @@ class TimetableService {
     private final FlightRepository flights;
     private final FlightSummaries summaries;
     private final Clock clock;
+    private final WorldClock world;
 
-    TimetableService(MongoTemplate mongo, FlightRepository flights, FlightSummaries summaries, Clock clock) {
+    TimetableService(MongoTemplate mongo, FlightRepository flights, FlightSummaries summaries, Clock clock,
+            WorldClock world) {
         this.mongo = mongo;
         this.flights = flights;
         this.summaries = summaries;
         this.clock = clock;
+        this.world = world;
     }
 
     /** Flights that have not departed, the next one first. */
     List<FlightSummary> upcoming() {
-        return summaries.find(Criteria.where("archivedAt").is(null).and("departureAt").gt(clock.instant()));
+        return summaries.find(Criteria.where("archivedAt").is(null).and("departureAt").gt(world.now()));
     }
 
     FlightSummary create(NewFlightRequest request) {
@@ -42,7 +46,7 @@ class TimetableService {
         }
         LocalDateTime departure = request.departure();
         if (!request.origin().hasLocalTime(departure)
-                || !departure.atZone(request.origin().zone()).toInstant().isAfter(clock.instant())) {
+                || !departure.atZone(request.origin().zone()).toInstant().isAfter(world.now())) {
             throw invalid("departure");
         }
         Flight flight = Flight.schedule(request.origin(), request.destination(), departure,
