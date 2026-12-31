@@ -223,10 +223,14 @@ export type Booking = Omit<Flight, "code" | "availableSeats" | "heldSeats" | "bo
   cardLast4: string;
   bookedAt: string;
   cancelledAt: string | null;
+  checkedIn: boolean;
+  /** true after the ticket passed the gate */
+  boarded: boolean;
+  canCheckIn: boolean;
   canCancel: boolean;
 };
 
-export type CheckResult = "VALID" | "CANCELLED" | "DEPARTED";
+export type CheckResult = "VALID" | "NOT_CHECKED_IN" | "BOARDED" | "CANCELLED" | "GATE_CLOSED" | "DEPARTED";
 /** What anybody who scans a ticket may know about it. */
 export type TicketCheck = Pick<Booking, "flightCode" | "origin" | "destination" | "departure" | "seat" | "passenger"> & {
   result: CheckResult;
@@ -250,6 +254,8 @@ export const fetchBooking = (code: string, signal?: AbortSignal) =>
   get<Booking>(`/bookings/${encodeURIComponent(code)}`, signal);
 export const cancelBooking = (code: string, key: string) =>
   change<Booking>("POST", `/bookings/${encodeURIComponent(code)}/cancel`, undefined, { "Idempotency-Key": key });
+
+export const checkIn = (code: string) => change<Booking>("POST", `/bookings/${encodeURIComponent(code)}/check-in`);
 
 /** An empty destination means all of them. */
 export const fetchBookings = ({ destination, sort }: HistoryFilter, signal?: AbortSignal) =>
@@ -325,6 +331,34 @@ export type Operations = { delayMinutes: number | null; gate: string | null };
 
 export const changeOperations = (code: string, operations: Operations) =>
   change<FlightStatus>("PUT", `/admin/flights/${code}/operations`, operations);
+
+/** One line of the list at a gate */
+export type ExpectedPassenger = { seat: string; passenger: string; checkedIn: boolean; boarded: boolean };
+export type BoardingAnswer =
+  | "BOARDED"
+  | "ALREADY_BOARDED"
+  | "NOT_CHECKED_IN"
+  | "WRONG_FLIGHT"
+  | "CANCELLED"
+  | "BOARDING_NOT_OPEN"
+  | "GATE_CLOSED";
+/**
+ * What a gate shows after a scan. Only BOARDED lets the passenger through.
+ * @property flightCode the flight of the ticket, which can be another one
+ */
+export type BoardingResult = {
+  result: BoardingAnswer;
+  flightCode: string;
+  seat: string;
+  passenger: string;
+  boardedAt: string | null;
+};
+
+export const fetchPassengers = (flight: string, signal?: AbortSignal) =>
+  get<ExpectedPassenger[]>(`/admin/flights/${encodeURIComponent(flight)}/passengers`, signal);
+/** @param scanId the same for a repeated request, so a lost answer does not look like a used ticket */
+export const board = (flight: string, ticket: string, scanId: string) =>
+  change<BoardingResult>("POST", `/admin/flights/${encodeURIComponent(flight)}/boarding`, { ticket, scanId });
 
 /** Returns the temporary password. The API never shows it a second time. */
 export const createAdmin = async (fullName: string, email: string) =>

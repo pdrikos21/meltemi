@@ -10,7 +10,7 @@ import {
   fetchBoard,
   type Operations,
 } from "../../api";
-import { Button } from "../../components/Button";
+import { Button, ButtonLink } from "../../components/Button";
 import { FormMessage } from "../../components/FormMessage";
 import { useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
@@ -206,11 +206,20 @@ function DepartureRow({ flight }: { flight: FlightStatus }) {
         <p>
           <StagePill stage={flight.stage} />
         </p>
-        <div className="sm:min-w-28 sm:text-right">
+        <div className="flex flex-wrap gap-2 sm:min-w-56 sm:justify-end">
           {canChange && !open && (
-            <Button secondary onClick={() => setOpen(true)} aria-label={t("Change {{flight}}", { flight: flight.code })}>
-              {t("Change")}
-            </Button>
+            <>
+              <Button secondary onClick={() => setOpen(true)} aria-label={t("Change {{flight}}", { flight: flight.code })}>
+                {t("Change")}
+              </Button>
+              <ButtonLink
+                to={`/admin/gate/${flight.code}`}
+                secondary={flight.stage !== "BOARDING"}
+                label={t("Gate of {{flight}}", { flight: flight.code })}
+              >
+                {t("Gate")}
+              </ButtonLink>
+            </>
           )}
         </div>
       </div>

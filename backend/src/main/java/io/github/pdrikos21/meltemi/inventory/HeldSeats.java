@@ -62,7 +62,7 @@ public class HeldSeats {
      * @return false when the hold has ended or the seat is already sold
      */
     public boolean book(HeldSeat held) {
-        return seats.book(held, clock.instant(), world.now());
+        return seats.book(held, clock.instant(), Flight.onSaleAfter(world.now()));
     }
 
     /**

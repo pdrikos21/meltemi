@@ -379,7 +379,9 @@ class BookingApiTests {
 
         assertThat(cancel(passenger("nikos"), code, key()).statusCode()).isEqualTo(404);
 
-        // The flight leaves Athens at 10:00, which is 07:00 in UTC
+        // The flight leaves Athens at 10:00, which is 07:00 in UTC, and its gate closes 15 minutes before
+        clock.set("2040-08-13T06:45:00Z");
+        assertThat(cancel(maria, code, key()).body()).contains("GATE_CLOSED");
         clock.set("2040-08-13T07:00:00Z");
         assertThat(cancel(maria, code, key()).body()).contains("FLIGHT_DEPARTED");
         assertThat(maria.get("/bookings/" + code).body())
@@ -387,26 +389,26 @@ class BookingApiTests {
     }
 
     @Test
-    void theGateChecksATicketWithoutAnAccount() throws Exception {
+    void everybodyWithTheQrCodeCanCheckTheTicket() throws Exception {
         TestBrowser maria = passenger("maria");
         String code = ticket(maria, FLIGHT, "8A");
         String check = "/boarding/" + value(maria.get("/bookings/" + code), "boardingToken");
-        TestBrowser gate = new TestBrowser(port);
+        TestBrowser visitor = new TestBrowser(port);
 
         assertThat(check).matches("/boarding/[\\w-]{22}");
-        // Everything that the gate learns, and nothing more
-        assertThat(gate.get(check).body()).isEqualTo("""
-                {"result":"VALID","flightCode":"AT40081310","origin":"ATH","destination":"SKG",\
+        // Everything that a visitor learns, and nothing more
+        assertThat(visitor.get(check).body()).isEqualTo("""
+                {"result":"NOT_CHECKED_IN","flightCode":"AT40081310","origin":"ATH","destination":"SKG",\
                 "departure":"2040-08-13T10:00:00","seat":"8A","passenger":"Eleni P."}""");
-        assertThat(gate.get("/boarding/" + code).statusCode()).isEqualTo(404);
+        assertThat(visitor.get("/boarding/" + code).statusCode()).isEqualTo(404);
 
         String other = ticket(maria, FLIGHT, "8B");
         String otherCheck = "/boarding/" + value(maria.get("/bookings/" + other), "boardingToken");
         cancel(maria, other, key());
-        assertThat(gate.get(otherCheck).body()).contains("\"result\":\"CANCELLED\"");
+        assertThat(visitor.get(otherCheck).body()).contains("\"result\":\"CANCELLED\"");
 
         clock.set("2040-08-13T07:00:00Z");
-        assertThat(gate.get(check).body()).contains("\"result\":\"DEPARTED\"");
+        assertThat(visitor.get(check).body()).contains("\"result\":\"DEPARTED\"");
     }
 
     @Test

@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Clock, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, Clock, type LucideIcon, PlaneTakeoff } from "lucide-react";
 import { useParams } from "react-router";
+import { useAccount } from "../../account";
 import { useCity } from "../../airports";
 import { type CheckResult, checkTicket } from "../../api";
+import { ButtonLink } from "../../components/Button";
 import { Page } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { dayOf, formatDay, timeOf } from "../../format";
@@ -11,9 +13,27 @@ import { t, type Words } from "../../language";
 const RESULTS: Record<CheckResult, { title: Words; text: Words; icon: LucideIcon; style: string }> = {
   VALID: {
     title: "Valid ticket",
-    text: "The passenger can board.",
+    text: "The passenger is checked in and can board.",
     icon: CircleCheck,
     style: "bg-emerald-100 text-emerald-900",
+  },
+  NOT_CHECKED_IN: {
+    title: "Valid ticket",
+    text: "The passenger still has to check in before boarding.",
+    icon: Clock,
+    style: "bg-amber-50 text-amber-900",
+  },
+  BOARDED: {
+    title: "Used ticket",
+    text: "The passenger is on board, so nobody else can use it.",
+    icon: PlaneTakeoff,
+    style: "bg-foam text-deep",
+  },
+  GATE_CLOSED: {
+    title: "The gate has closed",
+    text: "Nobody can board this flight any more.",
+    icon: CircleX,
+    style: "bg-red-50 text-red-800",
   },
   CANCELLED: {
     title: "Cancelled ticket",
@@ -33,6 +53,7 @@ const RESULTS: Record<CheckResult, { title: Words; text: Words; icon: LucideIcon
 export function CheckPage() {
   const { token = "" } = useParams();
   const city = useCity();
+  const { data: account } = useAccount();
   const check = useQuery({ queryKey: ["check", token], queryFn: ({ signal }) => checkTicket(token, signal) });
 
   if (!check.data) {
@@ -72,6 +93,11 @@ export function CheckPage() {
           </div>
         ))}
       </dl>
+      {account?.role === "ADMIN" && (
+        <div className="mt-4">
+          <ButtonLink to={`/admin/gate/${flightCode}?ticket=${token}`}>{t("Take it to the gate")}</ButtonLink>
+        </div>
+      )}
     </Page>
   );
 }

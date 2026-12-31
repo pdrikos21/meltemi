@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.pdrikos21.meltemi.accounts.SignedInUser;
+import io.github.pdrikos21.meltemi.flights.Flight;
 import io.github.pdrikos21.meltemi.flights.FlightRepository;
 import io.github.pdrikos21.meltemi.web.ApiException;
 import io.github.pdrikos21.meltemi.web.IdempotencyKey;
@@ -47,9 +48,9 @@ class InventoryController {
     @GetMapping("/flights/{code}/seats")
     SeatMap seats(@PathVariable("code") String code, @AuthenticationPrincipal SignedInUser user) {
         Instant now = clock.instant();
-        Instant worldNow = world.now();
+        Instant leavesAfter = Flight.onSaleAfter(world.now());
         return flights.findByCode(code)
-                .filter(flight -> flight.archivedAt() == null && flight.departureAt().isAfter(worldNow))
+                .filter(flight -> flight.archivedAt() == null && flight.departureAt().isAfter(leavesAfter))
                 .map(flight -> SeatMap.of(flight, user.id(), now))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "FLIGHT_NOT_FOUND"));
     }

@@ -27,7 +27,7 @@ function linksFor(account: Account): HeaderLink[] {
   if (account.role === "ADMIN") {
     return [
       { to: "/admin/flights", text: "Timetable", covers: (path) => path.startsWith("/admin/flights") },
-      { to: "/admin/control", text: "Control room", covers: (path) => path.startsWith("/admin/control") },
+      { to: "/admin/control", text: "Control room", covers: (path) => /^\/admin\/(control|gate)/.test(path) },
       { to: "/admin/users/new", text: "Add administrator", covers: (path) => path.startsWith("/admin/users") },
       own,
     ];

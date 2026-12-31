@@ -1,6 +1,7 @@
 package io.github.pdrikos21.meltemi.bookings;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.validation.Valid;
@@ -19,9 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.pdrikos21.meltemi.accounts.SignedInUser;
 import io.github.pdrikos21.meltemi.flights.Airport;
+import io.github.pdrikos21.meltemi.flights.Operations;
+import io.github.pdrikos21.meltemi.flights.Stage;
 import io.github.pdrikos21.meltemi.web.ApiException;
 import io.github.pdrikos21.meltemi.web.IdempotencyKey;
-import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** The bookings of the signed-in passenger. */
 @RestController
@@ -30,12 +32,15 @@ class BookingController {
 
     private final BookingService bookings;
     private final BookingHistory history;
-    private final WorldClock world;
+    private final BoardingService boarding;
+    private final Operations operations;
 
-    BookingController(BookingService bookings, BookingHistory history, WorldClock world) {
+    BookingController(BookingService bookings, BookingHistory history, BoardingService boarding,
+            Operations operations) {
         this.bookings = bookings;
         this.history = history;
-        this.world = world;
+        this.boarding = boarding;
+        this.operations = operations;
     }
 
     @PostMapping
@@ -43,7 +48,7 @@ class BookingController {
     List<BookingView> confirm(@AuthenticationPrincipal SignedInUser user,
             @RequestHeader(name = IdempotencyKey.HEADER, defaultValue = "") String key,
             @Valid @RequestBody BookingRequest body) {
-        return bookings.confirm(user.id(), IdempotencyKey.check(key), body).stream().map(this::view).toList();
+        return views(bookings.confirm(user.id(), IdempotencyKey.check(key), body));
     }
 
     /** @param sort newest or oldest, by the moment of the booking */
@@ -56,7 +61,7 @@ class BookingController {
             case "oldest" -> true;
             default -> throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "sort");
         };
-        return history.find(user.id(), destination, oldestFirst).stream().map(this::view).toList();
+        return views(history.find(user.id(), destination, oldestFirst));
     }
 
     @GetMapping("/extremes")
@@ -67,7 +72,7 @@ class BookingController {
     /** The tickets that were bought together, cancelled ones included. */
     @GetMapping("/trips/{tripCode}")
     List<BookingView> trip(@PathVariable("tripCode") String tripCode, @AuthenticationPrincipal SignedInUser user) {
-        return bookings.trip(user.id(), tripCode).stream().map(this::view).toList();
+        return views(bookings.trip(user.id(), tripCode));
     }
 
     @GetMapping("/{code}")
@@ -81,8 +86,19 @@ class BookingController {
         return view(bookings.cancel(user.id(), IdempotencyKey.check(key), code));
     }
 
+    @PostMapping("/{code}/check-in")
+    BookingView checkIn(@PathVariable("code") String code, @AuthenticationPrincipal SignedInUser user) {
+        return view(boarding.checkIn(bookings.find(user.id(), code)));
+    }
+
+    /** Asks for all the flights together, because a long history has many. */
+    private List<BookingView> views(List<Booking> found) {
+        Map<String, Stage> stages = operations.stagesOf(found.stream().map(Booking::flightCode).toList());
+        return found.stream().map(booking -> BookingView.of(booking, stages.get(booking.flightCode()))).toList();
+    }
+
     private BookingView view(Booking booking) {
-        return BookingView.of(booking, world.now());
+        return views(List.of(booking)).getFirst();
     }
 
     private BookingView viewOrNull(Optional<Booking> booking) {

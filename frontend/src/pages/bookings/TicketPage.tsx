@@ -7,9 +7,11 @@ import { ButtonLink } from "../../components/Button";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { t } from "../../language";
+import { useRefresh } from "../../world";
 import { FlightNow } from "../live/FlightNow";
 import { BoardingPass } from "./BoardingPass";
 import { Cancellation } from "./Cancellation";
+import { CheckIn } from "./CheckIn";
 import { Success } from "./Success";
 import { TakeAlong } from "./TakeAlong";
 
@@ -21,6 +23,8 @@ export function TicketPage() {
   const booking = useQuery({
     queryKey: ["booking", code],
     queryFn: ({ signal }) => fetchBooking(code, signal),
+    // The check-in opens and the gate closes by time alone
+    refetchInterval: useRefresh(),
   });
   useTitle(t("Your boarding pass"));
 
@@ -51,6 +55,7 @@ export function TicketPage() {
         <Success text={t("Seat {{seat}} is yours. Have a good flight!", { seat: booking.data.seat })} />
       )}
       {confirmed && <FlightNow code={flightCode} />}
+      <CheckIn tickets={[booking.data]} />
       <div className={fresh && confirmed ? "print-out" : "appear"}>
         <BoardingPass booking={booking.data} city={city} />
       </div>

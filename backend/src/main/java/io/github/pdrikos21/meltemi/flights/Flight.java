@@ -1,5 +1,6 @@
 package io.github.pdrikos21.meltemi.flights;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,6 +33,8 @@ public record Flight(
         String gate,
         Integer delayMinutes) {
 
+    private static final Duration SALE_ENDS = Duration.ofMinutes(45);
+
     /** Creates a new flight with every seat available. The duration decides which aircraft flies it. */
     public static Flight schedule(Airport origin, Airport destination, LocalDateTime localDeparture,
             int durationMinutes, long priceCents) {
@@ -50,6 +53,16 @@ public record Flight(
         return new Flight(null, FlightCode.of(origin, destination, localDeparture), origin, destination,
                 localDeparture.atZone(origin.zone()).toInstant(), durationMinutes, priceCents,
                 Aircraft.forFlightOf(durationMinutes).seats(), null, null, null);
+    }
+
+    /**
+     * Flights that leave after this moment can still be bought.
+     *
+     * <p>The sale ends before the boarding begins, so whoever buys the last seat can still check in and find the
+     * gate. It goes by the timetable, because nobody should buy a ticket only because the flight is late.
+     */
+    public static Instant onSaleAfter(Instant worldNow) {
+        return worldNow.plus(SALE_ENDS);
     }
 
     /** What this seat costs in total. Everybody who needs the price of a seat asks here. */

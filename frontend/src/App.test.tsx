@@ -719,6 +719,9 @@ const ticket = {
   cardLast4: "4242",
   bookedAt: "2099-08-01T08:00:00Z",
   cancelledAt: null,
+  checkedIn: false,
+  boarded: false,
+  canCheckIn: false,
   canCancel: true,
 };
 const cancelled = { ...ticket, status: "CANCELLED", cancelledAt: "2099-08-02T08:00:00Z", canCancel: false };
@@ -1223,4 +1226,108 @@ test("a ticket shows the gate and the new time of its flight", async () => {
   expect(notice.textContent).toContain("Boarding");
   expect(notice.textContent).toContain("Gate B1");
   expect(notice.textContent).toContain("New time 10:45");
+});
+
+test("a passenger checks in, and the ticket says so", async () => {
+  signInPassenger();
+  const checkedIn = { ...ticket, checkedIn: true };
+  answers["GET /bookings/K7MQ2X"] = [
+    { status: 200, body: { ...ticket, canCheckIn: true } },
+    { status: 200, body: checkedIn },
+  ];
+  // The first answer gets lost on the way
+  answers["POST /bookings/K7MQ2X/check-in"] = [{ status: 503 }, { status: 200, body: checkedIn }];
+  const user = open("/bookings/K7MQ2X");
+
+  await user.click(await screen.findByRole("button", { name: "Check in for seat 12A" }));
+
+  expect(
+    await screen.findByText("Checked in: 12A. Show the QR code at the gate.", undefined, { timeout: 3000 }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Check in for seat 12A" })).toBeNull();
+  expect(sentTo("POST /bookings/K7MQ2X/check-in")).toHaveLength(2);
+});
+
+test("a family checks in with one press, except for the flight back", async () => {
+  signInPassenger();
+  const trip = [
+    { ...ticket, tripSize: 3, canCheckIn: true },
+    { ...ticket, code: "P3NQ7R", tripSize: 3, seat: "12B", passenger: "Nikos Papadakis", canCheckIn: true },
+    // Its check-in opens days later
+    { ...ticket, code: "V8KD4T", tripSize: 3, flightCode: "TA27082012", origin: "SKG", destination: "ATH" },
+  ];
+  answers["GET /bookings/trips/K7MQ2X"] = { status: 200, body: trip };
+  answers["POST /bookings/K7MQ2X/check-in"] = { status: 200, body: trip[0] };
+  answers["POST /bookings/P3NQ7R/check-in"] = { status: 200, body: trip[1] };
+  const user = open("/trips/K7MQ2X");
+
+  await user.click(await screen.findByRole("button", { name: "Check in 2 tickets" }));
+
+  await waitFor(() => expect(sentTo("POST /bookings/P3NQ7R/check-in")).toHaveLength(1));
+  expect(sentTo("POST /bookings/K7MQ2X/check-in")).toHaveLength(1);
+  expect(sentTo("POST /bookings/V8KD4T/check-in")).toHaveLength(0);
+});
+
+test("the gate lets a ticket through once, also when its answer gets lost", async () => {
+  signInAdmin();
+  const waiting = { seat: "12A", passenger: "Maria Papadaki", checkedIn: true, boarded: false };
+  const missing = { seat: "14C", passenger: "Nikos Papadakis", checkedIn: false, boarded: false };
+  const scanned = { flightCode: "AT27081310", seat: "12A", passenger: "Maria Papadaki" };
+  const moment = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  answers["GET /world"] = world(1);
+  answers["GET /flights/AT27081310/status"] = {
+    status: 200,
+    body: {
+      flight: { ...departure, stage: "BOARDING" },
+      starts: { BOARDING: moment(-10), GATE_CLOSED: moment(14.5) },
+    },
+  };
+  answers["GET /admin/flights/AT27081310/passengers"] = [
+    { status: 200, body: [waiting, missing] },
+    { status: 200, body: [{ ...waiting, boarded: true }, missing] },
+  ];
+  answers["POST /admin/flights/AT27081310/boarding"] = [
+    { status: 503 },
+    { status: 200, body: { ...scanned, result: "BOARDED", boardedAt: "2027-08-13T09:30:00" } },
+    { status: 200, body: { ...scanned, result: "ALREADY_BOARDED", boardedAt: "2027-08-13T09:30:00" } },
+    { status: 404, body: { code: "TICKET_UNKNOWN", fields: [] } },
+  ];
+  const user = open("/admin/gate/AT27081310");
+
+  expect(await screen.findByText("0 of 2 on board")).toBeTruthy();
+  expect(screen.getByText("The gate closes in 15 min")).toBeTruthy();
+  const code = screen.getByLabelText("Booking code");
+  await user.type(code, "http://localhost:5173/check/q3VbT0mZ8kXo1Yc5nR7sWg{Enter}");
+
+  expect(await screen.findByText("Welcome on board", undefined, { timeout: 3000 })).toBeTruthy();
+  expect(await screen.findByText("1 of 2 on board")).toBeTruthy();
+  const [first, second] = sentTo("POST /admin/flights/AT27081310/boarding");
+  expect(first?.body).toMatchObject({ ticket: "q3VbT0mZ8kXo1Yc5nR7sWg" });
+  // The same scan, so the API can give the same answer
+  expect(second?.body).toEqual(first?.body);
+
+  await user.type(code, "K7MQ2X{Enter}");
+  expect(await screen.findByText("This ticket has been used")).toBeTruthy();
+  expect(screen.getByText("It passed the gate at 09:30.")).toBeTruthy();
+  expect(sentTo("POST /admin/flights/AT27081310/boarding")[2]?.body).not.toEqual(first?.body);
+
+  await user.type(code, "nothing{Enter}");
+  expect((await screen.findByRole("alert")).textContent).toBe("This is not a ticket of Meltemi.");
+});
+
+test("a gate without a camera still has a field for the code", async () => {
+  signInAdmin();
+  answers["GET /world"] = world(1);
+  answers["GET /flights/AT27081310/status"] = {
+    status: 200,
+    body: { flight: departure, starts: { BOARDING: "2099-08-13T06:20:00Z", GATE_CLOSED: "2099-08-13T06:45:00Z" } },
+  };
+  answers["GET /admin/flights/AT27081310/passengers"] = { status: 200, body: [] };
+  const user = open("/admin/gate/AT27081310?ticket=K7MQ2X");
+
+  await user.click(await screen.findByRole("button", { name: "Scan with the camera" }));
+
+  expect((await screen.findByRole("alert")).textContent).toMatch(/^This device has no camera/);
+  expect((screen.getByLabelText("Booking code") as HTMLInputElement).value).toBe("K7MQ2X");
+  expect(screen.getByText("Nobody has bought a seat on this flight.")).toBeTruthy();
 });

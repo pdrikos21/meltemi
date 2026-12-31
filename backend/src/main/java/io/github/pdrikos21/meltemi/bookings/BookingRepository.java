@@ -19,6 +19,8 @@ interface BookingRepository extends MongoRepository<Booking, String> {
     /** The tickets of one payment, in the order in which people fly. */
     List<Booking> findByTripCodeOrderByDepartureAtAscIdAsc(String tripCode);
 
+    List<Booking> findByFlightCodeAndStatus(String flightCode, BookingStatus status);
+
     boolean existsByHoldIdInAndUserId(List<String> holdIds, String userId);
 
     List<Booking> findByUserId(String userId, Sort sort);

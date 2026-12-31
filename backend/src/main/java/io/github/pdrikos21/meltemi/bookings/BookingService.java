@@ -22,12 +22,13 @@ import org.springframework.stereotype.Service;
 
 import io.github.pdrikos21.meltemi.config.Transactions;
 import io.github.pdrikos21.meltemi.flights.Flight;
+import io.github.pdrikos21.meltemi.flights.Operations;
+import io.github.pdrikos21.meltemi.flights.Stage;
 import io.github.pdrikos21.meltemi.inventory.HeldSeat;
 import io.github.pdrikos21.meltemi.inventory.HeldSeats;
 import io.github.pdrikos21.meltemi.payments.Payment;
 import io.github.pdrikos21.meltemi.payments.PaymentService;
 import io.github.pdrikos21.meltemi.web.ApiException;
-import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Turns paid holds into tickets, and a ticket back into a free seat. */
 @Service
@@ -41,17 +42,17 @@ class BookingService {
     private final MongoTemplate mongo;
     private final Transactions transactions;
     private final Clock clock;
-    private final WorldClock world;
+    private final Operations operations;
 
     BookingService(HeldSeats heldSeats, PaymentService payments, BookingRepository bookings, MongoTemplate mongo,
-            Transactions transactions, Clock clock, WorldClock world) {
+            Transactions transactions, Clock clock, Operations operations) {
         this.heldSeats = heldSeats;
         this.payments = payments;
         this.bookings = bookings;
         this.mongo = mongo;
         this.transactions = transactions;
         this.clock = clock;
-        this.world = world;
+        this.operations = operations;
     }
 
     /**
@@ -149,7 +150,7 @@ class BookingService {
                     held.size(), BoardingToken.random(), seat.userId(), seat.holdId(), flight.code(), flight.origin(),
                     flight.destination(), flight.departureAt(), flight.durationMinutes(), seat.seat(),
                     request.tickets().get(i).passenger(), seat.priceCents(), payment.id(), payment.cardLast4(),
-                    BookingStatus.CONFIRMED, now, null));
+                    BookingStatus.CONFIRMED, now, null, null, null, null));
             mongo.insert(OutboxEvent.bookingConfirmed(booking));
             trip.add(booking);
         }
@@ -162,17 +163,24 @@ class BookingService {
     /** Runs in a transaction: the seat, the refund, the booking, the key and the news are saved together. */
     private Booking cancelNow(Booking booking, String requestId) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        if (!booking.departureAt().isAfter(world.now())) {
-            throw new ApiException(HttpStatus.CONFLICT, "FLIGHT_DEPARTED");
+        Stage stage = operations.stageOf(booking.flightCode());
+        if (stage.compareTo(Stage.GATE_CLOSED) >= 0) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    stage == Stage.GATE_CLOSED ? "GATE_CLOSED" : "FLIGHT_DEPARTED");
         }
         // The hold id proves that the seat is still sold to this booking and not to the next passenger
         if (!heldSeats.takeBack(booking.flightCode(), booking.seat(), booking.holdId())) {
             throw new SeatNotSold();
         }
-        payments.refund(booking.paymentId(), booking.priceCents());
-        Booking cancelled = mongo.findAndModify(Query.query(Criteria.where("id").is(booking.id())),
+        // The gate may scan the ticket at the same moment, and only one of the two can win
+        Booking cancelled = mongo.findAndModify(
+                Query.query(Criteria.where("id").is(booking.id()).and("boardedAt").is(null)),
                 new Update().set("status", BookingStatus.CANCELLED).set("cancelledAt", now),
                 FindAndModifyOptions.options().returnNew(true), Booking.class);
+        if (cancelled == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_BOARDED");
+        }
+        payments.refund(booking.paymentId(), booking.priceCents());
         mongo.insert(new CompletedRequest(requestId, booking.code(), now.plus(REMEMBER_REQUESTS)));
         mongo.insert(OutboxEvent.bookingCancelled(cancelled));
         return cancelled;

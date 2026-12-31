@@ -57,7 +57,7 @@ class SearchController {
     @GetMapping("/api/v1/destinations")
     List<Destination> destinations(@RequestParam("from") Airport from) {
         Instant now = world.now();
-        return flights.bestOffers(from, now, now.plus(MAX_DAYS, ChronoUnit.DAYS)).stream()
+        return flights.bestOffers(from, Flight.onSaleAfter(now), now.plus(MAX_DAYS, ChronoUnit.DAYS)).stream()
                 .map(offer -> Destination.of(from, offer)).toList();
     }
 
@@ -70,7 +70,7 @@ class SearchController {
         Instant firstMoment = start.atStartOfDay(from.zone()).toInstant();
         Instant end = start.plusDays(days).atStartOfDay(from.zone()).toInstant();
         return flights.find(Criteria.where("origin").is(from).and("destination").is(to)
-                .and("departureAt").gt(world.now()).gte(firstMoment).lt(end)
+                .and("departureAt").gt(Flight.onSaleAfter(world.now())).gte(firstMoment).lt(end)
                 .and("archivedAt").is(null))
                 .stream().filter(flight -> flight.availableSeats() > 0).toList();
     }

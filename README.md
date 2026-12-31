@@ -24,6 +24,8 @@ The web app speaks English and Greek.
 | A late request for an ended hold cannot touch the next passenger | `HoldApiTests.anEndedHoldNeverHurtsTheNextPassenger` |
 | Many cancellations of one booking free one seat and give one refund | `BookingApiTests.onlyOneOfManyCancellationsGivesTheMoneyBack` |
 | A flight leaves in the time of the airline, but a hold still ends after ten real minutes | `WorldApiTests.aFlightLeavesInTheTimeOfTheAirlineButAHoldEndsInRealTime` |
+| A ticket passes the gate once, also with eight copies at the same moment | `GateApiTests.aTicketPassesTheGateOnce` |
+| A ticket is used or refunded, but never both | `GateApiTests.aTicketIsUsedOrCancelledButNeverBoth` |
 | The map shows the flights that are in the air, and no other | `WorldApiTests.theMapKnowsEveryFlightInTheAir` |
 | Every flight goes through all thirteen stages, in order and after any delay | `FlightPlanTests.aFlightPassesEveryStageInOrder` |
 | The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
@@ -94,7 +96,7 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../inventory` | Holds. The only code that changes the state of a seat |
 | `backend/.../live` | Tells the viewers of a flight when something changed |
 | `backend/.../payments` | The payment simulator |
-| `backend/.../bookings` | Confirmation, cancellation, history, ticket check for the gate |
+| `backend/.../bookings` | Confirmation, cancellation, history, check-in and the gate |
 | `frontend/src/pages` | One folder or file for each screen |
 
 ## Photos

@@ -69,7 +69,7 @@ class HoldService {
         Instant now = clock.instant();
         Query query = Query.query(Criteria.where("seats").elemMatch(Criteria.where("holderId").is(userId)
                 .and("state").is(SeatState.HELD).and("expiresAt").gt(now))
-                .and("departureAt").gt(world.now())).with(Sort.by("departureAt", "code"));
+                .and("departureAt").gt(Flight.onSaleAfter(world.now()))).with(Sort.by("departureAt", "code"));
         return new MyHolds(now, mongo.find(query, Flight.class).stream()
                 .map(flight -> SeatMap.of(flight, userId, now))
                 .map(map -> new MyHolds.HeldFlight(map.flight(), map.myHolds())).toList());
@@ -103,12 +103,12 @@ class HoldService {
     }
 
     private void takeSeat(HoldRequest request, Instant now) {
-        if (!seats.hold(request, now, world.now(), MAX_HOLDS)) {
+        if (!seats.hold(request, now, Flight.onSaleAfter(world.now()), MAX_HOLDS)) {
             Flight flight = flights.findByCode(request.flightCode()).orElse(null);
             if (!isKeptBy(request, flight)) {
                 // Forget the request, so the same key can succeed later
                 requests.deleteById(request.holdId());
-                throw reason(request, flight, now, world.now());
+                throw reason(request, flight, now, Flight.onSaleAfter(world.now()));
             }
         }
         mongo.updateFirst(Query.query(Criteria.where("holdId").is(request.holdId())),
@@ -120,8 +120,8 @@ class HoldService {
         return flight != null && flight.seats().stream().anyMatch(seat -> request.holdId().equals(seat.holdId()));
     }
 
-    private static ApiException reason(HoldRequest request, Flight flight, Instant now, Instant worldNow) {
-        if (flight == null || flight.archivedAt() != null || !flight.departureAt().isAfter(worldNow)) {
+    private static ApiException reason(HoldRequest request, Flight flight, Instant now, Instant leavesAfter) {
+        if (flight == null || flight.archivedAt() != null || !flight.departureAt().isAfter(leavesAfter)) {
             return new ApiException(HttpStatus.NOT_FOUND, "FLIGHT_NOT_FOUND");
         }
         Seat seat = flight.seats().stream()

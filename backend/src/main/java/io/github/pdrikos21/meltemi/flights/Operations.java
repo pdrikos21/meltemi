@@ -2,8 +2,12 @@ package io.github.pdrikos21.meltemi.flights;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -17,7 +21,7 @@ import io.github.pdrikos21.meltemi.world.WorldClock;
 
 /** Says where the flights are, and lets administrators delay a flight or move it to another gate. */
 @Service
-class Operations {
+public class Operations {
 
     static final int MAX_DELAY_MINUTES = 300;
 
@@ -35,6 +39,20 @@ class Operations {
     Operations(MongoTemplate mongo, WorldClock world) {
         this.mongo = mongo;
         this.world = world;
+    }
+
+    /** What a flight is doing now, for everybody who has to know whether something is still possible. */
+    public Stage stageOf(String code) {
+        return stagesOf(List.of(code)).get(code);
+    }
+
+    /** The same for many flights with one question. With a flight that nobody knows, nothing is possible any more. */
+    public Map<String, Stage> stagesOf(Collection<String> codes) {
+        Instant now = world.now();
+        Map<String, Stage> known = plans(Criteria.where("code").in(codes)).stream()
+                .collect(Collectors.toMap(FlightPlan::code, plan -> plan.stageAt(now)));
+        return codes.stream().distinct().collect(Collectors.toMap(Function.identity(),
+                code -> known.getOrDefault(code, Stage.COMPLETED)));
     }
 
     FlightCourse course(String code) {

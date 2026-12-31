@@ -37,6 +37,9 @@ class BookingSetup implements ApplicationRunner {
         bookings.createIndex(new Index().on("tripCode", Sort.Direction.ASC).named("trip"));
         bookings.createIndex(new Index().on("userId", Sort.Direction.ASC).on("bookedAt", Sort.Direction.DESC)
                 .named("history"));
+        // Matches the list of the gate
+        bookings.createIndex(new Index().on("flightCode", Sort.Direction.ASC).on("status", Sort.Direction.ASC)
+                .named("flight"));
         mongo.indexOps(CompletedRequest.class)
                 .createIndex(new Index().on("deleteAt", Sort.Direction.ASC).expire(0).named("expiry"));
         mongo.indexOps(OutboxEvent.class).createIndex(new Index().on("publishedAt", Sort.Direction.ASC)

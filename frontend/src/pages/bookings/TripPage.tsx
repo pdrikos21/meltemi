@@ -6,7 +6,9 @@ import { fetchTrip } from "../../api";
 import { Page, useTitle } from "../../components/Page";
 import { Problem } from "../../components/Problem";
 import { t } from "../../language";
+import { useRefresh } from "../../world";
 import { BoardingPass } from "./BoardingPass";
+import { CheckIn } from "./CheckIn";
 import { Success } from "./Success";
 import { TakeAlong } from "./TakeAlong";
 
@@ -16,7 +18,12 @@ export function TripPage() {
   // Fresh from the payment, or opened later
   const { fresh = false } = (useLocation().state ?? {}) as { fresh?: boolean };
   const city = useCity();
-  const trip = useQuery({ queryKey: ["trip", code], queryFn: ({ signal }) => fetchTrip(code, signal) });
+  const trip = useQuery({
+    queryKey: ["trip", code],
+    queryFn: ({ signal }) => fetchTrip(code, signal),
+    // The check-in opens and the gate closes by time alone
+    refetchInterval: useRefresh(),
+  });
   useTitle(t("Your trip"));
 
   if (!trip.data) {
@@ -44,6 +51,7 @@ export function TripPage() {
       {fresh && confirmed.length > 0 && (
         <Success text={t("Your {{number}} tickets are ready. Have a good flight!", { number: confirmed.length })} />
       )}
+      <CheckIn tickets={trip.data} />
       {confirmed.length > 0 && (
         <div className="mb-8 flex flex-wrap gap-3 print:hidden">
           <TakeAlong tickets={confirmed} />

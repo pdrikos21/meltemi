@@ -2,6 +2,22 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## A ticket passes the gate with one atomic update
+
+The update marks the ticket as used and checks in the same moment that nobody has used or cancelled it. So of two people with the same QR code only one gets on board, at any gate and through any instance.
+Every scan has an id. When the answer gets lost and the gate asks again with the same id, it hears "on board" again and not "already used".
+A cancellation checks in its own update that the ticket is unused. So a ticket is used or refunded, but never both.
+
+## The QR code opens a page, and only a gate uses the ticket
+
+The code holds an address with a random token, so any phone can check a ticket. Opening it changes nothing, because a passenger who tries the own code must not lose the flight.
+Only an administrator at the gate of a flight uses the ticket. The camera reads the code inside the browser, and no picture leaves it.
+
+## The sale ends 45 minutes before the departure of the timetable
+
+The gate closes 15 minutes before the departure. Whoever buys the last seat still needs the time to check in and to walk there.
+A delay does not open the sale again, but it moves the boarding, the end of the check-in and the last moment for a cancellation.
+
 ## The map moves the aircraft, not the API
 
 The API sends the moments when a flight takes off, stops climbing, starts to descend and lands. The browser calculates the place, the altitude and the speed from them, sixty times a second when the time is fast.
