@@ -33,7 +33,11 @@ export function Status() {
         {isError && <p className="pb-4 text-red-700">{t("The API did not answer. Start the backend, then check again.")}</p>}
         {status && !isError && (
           <ul className="-mt-4 divide-y divide-line">
-            <Row label="API" ok={status.api === "UP"} detail={status.api === "UP" ? t("Running") : t("Down")} />
+            <Row
+              label="API"
+              ok={status.api === "UP"}
+              detail={status.api === "UP" ? t("Running, instance {{name}}", { name: status.instance }) : t("Down")}
+            />
             <Row
               label="MongoDB"
               ok={status.database === "UP"}

@@ -1,15 +1,54 @@
+# docker compose up --build                  the whole Meltemi with one instance of the API
+# docker compose up --build --scale api=2    the same with two
+# docker compose up -d --wait mongo redis rabbitmq
+#                                            only what the API needs, for working on the code
 name: meltemi
 
 services:
+  # The web app and the door to the API: http://localhost:8088
+  web:
+    image: meltemi-web
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # Reachable only from this computer
+      - "127.0.0.1:${MELTEMI_PORT:-8088}:80"
+
+  # It has no port and no name of its own, so there can be as many as somebody wants
+  api:
+    image: meltemi-api
+    build: ./backend
+    restart: unless-stopped
+    # Longer than Spring waits for the open requests
+    stop_grace_period: 40s
+    mem_limit: 768m
+    depends_on:
+      mongo:
+        condition: service_healthy
+      # Meltemi starts without these two as well
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/meltemi?replicaSet=rs0&serverSelectionTimeoutMS=3000
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-meltemi}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-meltemi}
+      MELTEMI_ADMIN_EMAIL: ${MELTEMI_ADMIN_EMAIL:-admin@meltemi.example}
+      MELTEMI_ADMIN_PASSWORD: ${MELTEMI_ADMIN_PASSWORD:-}
+      MELTEMI_DEMO: ${MELTEMI_DEMO:-true}
+
   mongo:
     image: mongo:8.0
     hostname: mongo
     restart: unless-stopped
     # Transactions only work on a replica set, so we run one with a single member
     command: ["--replSet", "rs0", "--bind_ip_all"]
-    ports:
-      # Reachable only from this computer
-      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -33,8 +72,6 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb",
               "--maxmemory-policy", "allkeys-lru"]
-    ports:
-      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -49,10 +86,6 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-meltemi}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-meltemi}
-    ports:
-      - "127.0.0.1:5672:5672"
-      # A page where a person can look at the queues
-      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:

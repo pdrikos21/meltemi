@@ -10,6 +10,8 @@ export type Account = {
 
 export type SystemStatus = {
   api: string;
+  /** Which instance of the API answered */
+  instance: string;
   database: string;
   cache: string;
   messages: string;

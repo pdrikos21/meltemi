@@ -450,7 +450,7 @@ export default {
   "Checking the system...": "Έλεγχος του συστήματος...",
   "The API did not answer. Start the backend, then check again.":
     "Το API δεν απάντησε. Ξεκινήστε το backend και ελέγξτε ξανά.",
-  Running: "Λειτουργεί",
+  "Running, instance {{name}}": "Λειτουργεί, instance {{name}}",
   Down: "Εκτός λειτουργίας",
   Connected: "Συνδεδεμένη",
   "Not reachable": "Δεν απαντά",

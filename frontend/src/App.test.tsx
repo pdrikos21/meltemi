@@ -45,6 +45,7 @@ const newAdmin = {
 const admin = { ...newAdmin, mustChangePassword: false };
 const healthy = {
   api: "UP",
+  instance: "a1b2c3",
   database: "UP",
   cache: "UP",
   messages: "UP",
@@ -222,11 +223,12 @@ test("the status page tells an unreachable database apart from an unreachable AP
   ];
   const user = open("/status");
   expect(await screen.findByText("Not reachable")).toBeTruthy();
-  expect(screen.getByText("Running")).toBeTruthy();
+  expect(screen.getByText(/^Running/)).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Check again" }));
   expect(await screen.findByText("Ready on replica set rs0")).toBeTruthy();
   expect(screen.getByText("84 scheduled")).toBeTruthy();
+  expect(screen.getByText("Running, instance a1b2c3")).toBeTruthy();
 });
 
 test("closing an account shows the code, even after the session is gone", async () => {
@@ -1346,7 +1348,7 @@ test("the status page says that people can book without Redis and RabbitMQ", asy
 
   expect(await screen.findByText("Away, MongoDB answers alone")).toBeTruthy();
   expect(screen.getByText("Away, notifications wait")).toBeTruthy();
-  expect(screen.getByText("Running")).toBeTruthy();
+  expect(screen.getByText(/^Running/)).toBeTruthy();
 });
 
 test("the bell counts what a passenger has not seen", async () => {

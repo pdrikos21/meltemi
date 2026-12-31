@@ -37,15 +37,18 @@ public class StatusController {
     private final SharedCache cache;
     private final RabbitTemplate rabbit;
     private final boolean messagesEnabled;
+    private final String instance;
 
     public StatusController(MongoTemplate mongo, FlightRepository flights, WorldClock world, SharedCache cache,
-            RabbitTemplate rabbit, @Value("${meltemi.messages.enabled}") boolean messagesEnabled) {
+            RabbitTemplate rabbit, @Value("${meltemi.messages.enabled}") boolean messagesEnabled,
+            @Value("${meltemi.instance}") String instance) {
         this.mongo = mongo;
         this.flights = flights;
         this.world = world;
         this.cache = cache;
         this.rabbit = rabbit;
         this.messagesEnabled = messagesEnabled;
+        this.instance = instance;
     }
 
     @GetMapping
@@ -58,13 +61,13 @@ public class StatusController {
             String replicaSet = hello.getString("setName");
             boolean writable = hello.getBoolean("isWritablePrimary", false);
             long upcomingFlights = flights.countByArchivedAtIsNullAndDepartureAtAfter(world.now());
-            return ResponseEntity.ok(new SystemStatus("UP", "UP", redis, messages, replicaSet,
+            return ResponseEntity.ok(new SystemStatus("UP", instance, "UP", redis, messages, replicaSet,
                     replicaSet != null && writable, upcomingFlights));
         } catch (DataAccessException e) {
             // The details stay in our log; the client only learns that the database is down
             log.warn("MongoDB is not reachable", e);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(new SystemStatus("UP", "DOWN", redis, messages, null, false, 0));
+                    .body(new SystemStatus("UP", instance, "DOWN", redis, messages, null, false, 0));
         }
     }
 

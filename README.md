@@ -31,6 +31,7 @@ The web app speaks English and Greek.
 | A ticket is used or refunded, but never both | `GateApiTests.aTicketIsUsedOrCancelledButNeverBoth` |
 | The map shows the flights that are in the air, and no other | `WorldApiTests.theMapKnowsEveryFlightInTheAir` |
 | Every flight goes through all thirteen stages, in order and after any delay | `FlightPlanTests.aFlightPassesEveryStageInOrder` |
+| Whoever guesses a password locks only the own address, through any instance | `TwoInstancesTests.aGuesserDoesNotLockAPassengerWhoIsSomewhereElse` |
 | The price never changes after a passenger took a seat | `TwoInstancesTests.thePriceNeverChangesUnderAPassenger` |
 | The card number reaches neither the database nor the log | `BookingApiTests.aPaidHoldBecomesATicket` |
 
@@ -40,8 +41,9 @@ The backend tests use real HTTP and a real MongoDB, RabbitMQ and Redis in contai
 
 ~~~mermaid
 flowchart LR
-    web[Web app] --> one[API instance 1]
-    web --> two[API instance 2]
+    web[Web app] --> nginx[Nginx]
+    nginx --> one[API instance 1]
+    nginx --> two[API instance 2]
     one --> mongo[(MongoDB replica set)]
     two --> mongo
     one -. cache .-> redis[(Redis)]
@@ -65,15 +67,39 @@ flowchart LR
   MongoDB when somebody buys.
 - **Scale:** everything that decides is in MongoDB. Sessions live there too, so any request can go to any instance.
   Without Redis or RabbitMQ the sales go on.
+- **Two instances:** Nginx asks Docker which instances run. When one of them dies, the next request goes to the other.
 
 The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
 
-## Run it locally
+## Run everything with Docker
+
+You need only Docker Desktop. Copy `.env.example` to `.env`, choose a password for the first administrator, and then:
+
+~~~
+docker compose up --build
+~~~
+
+Meltemi opens at http://localhost:8088. The first time takes some minutes, because Docker downloads the libraries.
+
+### With two instances of the API
+
+~~~
+docker compose up --build --scale api=2
+~~~
+
+Press "Check again" at http://localhost:8088/status and the name of the instance changes. Stop one of them with
+`docker kill meltemi-api-1`, and everything goes on with the other.
+
+`node scripts/restart-check.mjs` does this and more by itself: it books with 60 passengers while it stops the instances,
+MongoDB, Redis and RabbitMQ one after the other, and then compares every ticket. The last results are in
+[docs/restart-check.md](docs/restart-check.md). It uses a database of its own and removes it at the end.
+
+## Work on the code
 
 You need Java 21, Node.js and Docker Desktop.
 
 1. Settings: copy `.env.example` to `.env` and choose a password for the first administrator
-2. MongoDB, Redis and RabbitMQ: `docker compose up -d --wait`
+2. MongoDB, Redis and RabbitMQ: `docker compose up -d --wait mongo redis rabbitmq`
 3. API: `cd backend`, then `.\mvnw.cmd spring-boot:run` (`./mvnw spring-boot:run` on macOS and Linux)
 4. Web app: `cd frontend`, then `npm install` and `npm run dev`
 
@@ -112,6 +138,8 @@ Create an account with a made-up passport such as `AB1234567`, and pay with one 
 | `backend/.../bookings` | Confirmation, cancellation, history, check-in and the gate |
 | `backend/.../notifications` | Hears the news about bookings from RabbitMQ and tells the passengers |
 | `backend/.../cache` | Shared answers in Redis, and what happens without it |
+| `frontend/nginx.conf` | The door to the web app and to every instance of the API |
+| `scripts` | The check that restarts everything while passengers book |
 | `frontend/src/pages` | One folder or file for each screen |
 
 ## Photos

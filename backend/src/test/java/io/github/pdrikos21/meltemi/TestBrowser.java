@@ -59,6 +59,12 @@ public class TestBrowser {
         return change("POST", path, json);
     }
 
+    /** The same through Nginx, which tells the API where the visitor really is. */
+    public HttpResponse<String> postFrom(String address, String path, String json)
+            throws IOException, InterruptedException {
+        return change("POST", path, json, "X-Forwarded-For", address);
+    }
+
     /**
      * Opens a WebSocket with the cookies of this browser.
      *

@@ -165,6 +165,22 @@ class TwoInstancesTests {
     }
 
     @Test
+    void aGuesserDoesNotLockAPassengerWhoIsSomewhereElse() throws Exception {
+        TestBrowser.passenger(first, "careful");
+        TestBrowser guesser = new TestBrowser(first);
+        String wrong = "{\"login\":\"careful\",\"password\":\"wrong\"}";
+        for (int i = 0; i < 10; i++) {
+            // Changing the instance does not help, because they count together
+            TestBrowser next = i % 2 == 0 ? guesser : guesser.through(second);
+            assertThat(next.postFrom("203.0.113.7", "/auth/login", wrong).statusCode()).isEqualTo(401);
+        }
+
+        assertThat(guesser.postFrom("203.0.113.7", "/auth/login", wrong).statusCode()).isEqualTo(429);
+        assertThat(new TestBrowser(second).postFrom("198.51.100.4", "/auth/login",
+                "{\"login\":\"careful\",\"password\":\"password1\"}").statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void onlyOurOwnPagesOpenTheSocket() throws Exception {
         String path = "/flights/AT40100110/live";
         String ourSite = "http://localhost:" + first;

@@ -1,0 +1,14 @@
+# Docker Compose adds this file by itself. It opens the services to programs on this computer, for example to an API
+# that runs outside of Docker. Nothing else in the network can reach them.
+services:
+  mongo:
+    ports:
+      - "127.0.0.1:27017:27017"
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+  rabbitmq:
+    ports:
+      - "127.0.0.1:5672:5672"
+      # A page where a person can look at the queues
+      - "127.0.0.1:15672:15672"

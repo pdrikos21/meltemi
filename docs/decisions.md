@@ -2,6 +2,26 @@
 
 Why Meltemi is built the way it is. Newest first.
 
+## Nginx never sends a booking twice by itself
+
+When an instance is gone, Nginx gives the request to the next one. It does this with a POST only if no instance has received it yet.
+When an instance dies in the middle of a request, nobody knows whether the booking was saved. The web app gets an error and repeats the request with the same `Idempotency-Key`, and only the API can tell whether it is the first time.
+
+## Any instance can answer any request
+
+Nginx takes the instances in turn and does not remember who talked to whom. Sessions, holds and the counters of wrong passwords are in MongoDB.
+So an instance can disappear at any moment, and nobody has to sign in again.
+
+## Only Nginx says where a visitor is
+
+Behind Nginx every request comes from Nginx, so it writes the real address into a header and throws away what the visitor wrote there.
+Without this, all the visitors would share ten attempts for a password, or somebody could invent a new address for every guess.
+
+## The data of MongoDB are in a volume of Docker, not in a folder
+
+The database writes many small files and needs the locks of Linux. A folder of Windows gives it neither fast nor safely, and a volume survives a new container in the same way.
+`scripts/restart-check.mjs` replaces the container and checks that the bookings are still there.
+
 ## The news about a booking wait in an outbox
 
 A booking and its event are saved in one transaction. A job sends the events to RabbitMQ and marks each one after RabbitMQ has confirmed it. So no booking waits for RabbitMQ, and no event is lost while it is away.
